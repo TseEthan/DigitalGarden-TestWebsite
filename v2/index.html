@@ -238,6 +238,7 @@ p{margin:0 0 var(--s3); color:var(--ink-2); text-wrap:pretty}
 .reader-back:hover{color:var(--moss-deep)} .reader-back:hover .arr{transform:translateX(-4px)}
 .reader-title{font-size:clamp(2.3rem,4.6vw,3.4rem); line-height:1.05; letter-spacing:-.018em; margin-bottom:var(--s3)}
 .page[data-page^="article-"] .reader-title{font-size:clamp(1.85rem,3.7vw,2.72rem)}   /* article headlines ~20% smaller */
+.page[data-page="horus"] .reader-title{font-size:clamp(1.61rem,3.22vw,2.38rem)}   /* HORUS headline 30% smaller */
 .reader-title .acro{color:var(--moss-deep)}
 .uc-status{display:inline-flex; align-items:center; gap:.5rem; font-size:.9rem; font-weight:600; color:var(--clay-deep); margin:0 0 var(--s5); padding:.4rem .9rem; border:1px dashed var(--line-2); border-radius:999px; background:oklch(0.60 0.11 50 / .05)}
 .reader-body{font-size:1.13rem; line-height:1.75; max-width:var(--reader-w)}
@@ -270,6 +271,8 @@ p{margin:0 0 var(--s3); color:var(--ink-2); text-wrap:pretty}
 .reader-body p:last-child{margin-bottom:0}
 .editable-note{margin-top:var(--s6); padding:var(--s4); border:1px dashed var(--line-2); border-radius:4px; font-size:.82rem; letter-spacing:.01em; color:var(--ink-3); line-height:1.7; background:oklch(0.52 0.072 150 / .03)}
 .editable-note b{color:var(--moss-deep); font-weight:600}
+.horus-map{margin:var(--s6) 0 0; padding:0}
+.horus-map iframe{display:block; width:100%; height:1500px; border:0; background:transparent; color-scheme:normal}
 
 /* mobile */
 .toc-toggle{display:none; position:fixed; top:var(--s3); right:var(--s3); z-index:var(--z-toggle); font-size:.78rem; letter-spacing:.1em; text-transform:uppercase; font-weight:600; color:var(--ground); background:var(--ink); border:0; cursor:pointer; padding:.8rem 1.1rem; min-height:44px; border-radius:4px; align-items:center; gap:.6rem}
@@ -375,6 +378,7 @@ body.night .horus-cite:hover{background:oklch(0.258 0.020 152 / .94)}
 .horus-note .hlq summary{padding-left:1.5rem; padding-right:1.7rem}
 .horus-note .hlq-a{padding:.1rem 1.7rem 0 1.5rem; max-width:none}
 .horus-note .hlq + .hlq{margin-top:0}
+.horus-note > .hlq:first-child{margin-top:0; border-top:0}
 .horus-note .hlq-a p{margin:0}
 .horus-note .hlq-a p + p{margin-top:.85em}
 .horus-note .q-pair{margin:.95em 0; padding-left:.85rem; border-left:2px solid var(--line-2)}
@@ -811,10 +815,11 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
             <span class="horus-word">Horus</span>
           </div>
           <h1 class="reader-title anim" id="horus-h"><span class="acro">HORUS</span> — Habits, Objectives, Routines, Utilization, Synthesis</h1>
-          <p class="uc-status anim d1">🚧 currently under construction — come back soon!</p>
           <div class="reader-body anim d2">
             <p>A personalized AI operating system built around my goals, workflow, and decision-making. HORUS is my primary interface across a stack centered on Claude and Notion.</p>
-            <div class="editable-note">The architecture and routines will be documented here as the system settles.</div>
+            <figure class="horus-map">
+              <iframe id="horusMap" src="/assets/horus/system-map.html" title="HORUS system map: noise in, proof out. An interactive diagram of Capture, Organize, Distill, Express and Review." loading="eager"></iframe>
+            </figure>
           </div>
           <blockquote class="horus-manifesto anim d3" id="horusManifesto">
             <span class="m-lead">Our identities have momentum.</span> <span class="m-clay">Work</span> gives it velocity. <span class="m-clay">Life</span> gives it mass. And <span class="m-clay">Today</span> is where that momentum lives, because the present is the only moment we ever occupy, even as the mind stretches across past, present, and future. Holding all of it at once is why <span class="m-clay">10x'ing our identities</span> is so hard. HORUS is my force multiplier: sensing, nudging, and co-piloting that <span class="m-clay">identity momentum</span>, so the system does the holding, while I do the living.
@@ -824,8 +829,13 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
             <span class="cite-src">Own Your Intelligence <span class="cite-arr" aria-hidden="true">↗</span></span>
           </a>
           <div class="horus-note anim d5">
-            <p>If you’re going to build a “personal AGI,” the corpus it learns from has to come from <span class="n-clay">you first</span>, before any AI touches it. Take a concept you’re trying to learn and handwrite your own interpretation of it, even if that takes 30 hours.</p>
-            <p>I’d rather you avoid “AI to build AI.” The moment you let a model do in 30 minutes what would’ve taken you 30 hours, you lose your grip on what critics call the “critical-thinking muscle.” It stops being an extension of you and becomes an idealized approximation of you. <span class="n-close">The imperfection is the point. Imperfection is the truest version of you.</span></p>
+            <details class="hlq">
+              <summary>If you’re going to build a “personal AGI”…</summary>
+              <div class="hlq-a">
+                <p>If you’re going to build a “personal AGI,” the corpus it learns from has to come from <span class="n-clay">you first</span>, before any AI touches it. Take a concept you’re trying to learn and handwrite your own interpretation of it, even if that takes 30 hours.</p>
+                <p>I’d rather you avoid “AI to build AI.” The moment you let a model do in 30 minutes what would’ve taken you 30 hours, you lose your grip on what critics call the “critical-thinking muscle.” It stops being an extension of you and becomes an idealized approximation of you. <span class="n-close">The imperfection is the point. Imperfection is the truest version of you.</span></p>
+              </div>
+            </details>
             <details class="hlq">
               <summary>But Ethan, doesn’t “handwriting it yourself” defeat the purpose of AI being useful?</summary>
               <div class="hlq-a">Ask yourself: “What am I optimizing for?” We optimize for outcomes. My contrarian take: optimize for <span class="n-clay">identity momentum</span> instead. A personal AGI that’s truly you compounds the specific, hard-earned way you see things. Those 30 hours aren’t wasted. They’re the reason the result is yours.</div>
@@ -1782,6 +1792,12 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
   if (skipIntro){ intro.classList.add('done'); revealApp(); }
   else { (document.readyState==='loading') ? document.addEventListener('DOMContentLoaded', runIntro) : runIntro(); }
 })();
+
+/* HORUS system map iframe: size to its content */
+window.addEventListener('message', function (e) {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'horus-map-height') return;
+  var f = document.getElementById('horusMap'); if (f) f.style.height = e.data.height + 'px';
+});
 </script>
 </body>
 </html>

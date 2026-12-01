@@ -214,6 +214,8 @@ p{margin:0 0 var(--s3); color:var(--ink-2); text-wrap:pretty}
 .sys-half-num{font-size:.74rem; letter-spacing:.16em; font-weight:600; color:var(--clay-deep)}
 .sys-half-title{font-family:var(--display); font-size:clamp(1.7rem,3.4vw,2.5rem); line-height:1.1; letter-spacing:-.015em; margin:0}
 .sys-half .big-q{border-top:0; padding-top:0; margin-top:var(--s7)}
+.sys-half + .sys-half{margin-top:var(--s6)}   /* tighter gap between Technology and Human */
+.sys-half > .frameworks:last-child{margin-bottom:0}
 .human-layer{max-width:46rem; margin-top:var(--s5)}
 .hl-lede{max-width:58ch; color:var(--ink-2); margin:0 0 var(--s5)}
 .hl-group{margin-bottom:var(--s5)}
@@ -343,8 +345,8 @@ body.horus-scene:not(.night) .page[data-page="horus"] .uc-status{text-shadow:0 0
 body.horus-scene .horus-lockup .horus-eye{filter:drop-shadow(0 0 13px oklch(0.745 0.085 150 / .55))}
 .horus-lockup .horus-word{font-family:var(--display); font-size:1.1rem; letter-spacing:.34em; text-indent:.34em; text-transform:uppercase; color:var(--ink)}
 /* the manifesto — hero caption over the sea */
-.horus-manifesto{margin:var(--s7) 0 0; max-width:35rem; font-family:var(--display); font-weight:400;
-  font-size:clamp(0.92rem,1.75vw,1.3rem); line-height:1.5; letter-spacing:-.002em; color:var(--ink); border:0; padding:0}
+.horus-manifesto{margin:var(--s7) 0 0; max-width:30rem; font-family:var(--display); font-weight:400;
+  font-size:clamp(0.9rem,1.4vw,1.05rem);   /* ~20% smaller */ line-height:1.5; letter-spacing:-.002em; color:var(--ink); border:0; padding:0}
 .horus-manifesto .m-lead{color:var(--moss-deep)}
 .horus-manifesto .m-clay{color:var(--clay-deep)}
 body.horus-scene.night .horus-manifesto{text-shadow:0 1px 26px oklch(0.205 0.016 152 / .97), 0 0 4px oklch(0.205 0.016 152 / .92)}
@@ -758,7 +760,6 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
           </a>
         </div>
 
-        <p class="come-back anim d3"><span class="jit" role="img" aria-label="brain">🧠</span>Feel free to inquire how it's coming along or if you want to trade ideas. Come back soon!</p>
         </div>
 
         <div class="sys-half">

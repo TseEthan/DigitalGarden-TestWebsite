@@ -203,8 +203,8 @@ p{margin:0 0 var(--s3); color:var(--ink-2); text-wrap:pretty}
 /* Soft pulsing glow on the HORUS card to invite a click */
 .frameworks .fw{position:relative}
 .frameworks .fw::after{content:""; position:absolute; inset:-1px; border-radius:inherit; pointer-events:none;
-  border:1px solid oklch(from var(--moss) l c h / .55);
-  box-shadow:0 0 18px 2px oklch(from var(--moss) l c h / .30), 0 0 44px 6px oklch(from var(--moss) l c h / .12);
+  border:1px solid oklch(from var(--clay) l c h / .55);
+  box-shadow:0 0 18px 2px oklch(from var(--clay) l c h / .30), 0 0 44px 6px oklch(from var(--clay) l c h / .12);
   opacity:.15; animation:fw-glow 3.2s ease-in-out infinite}
 .frameworks .fw:hover::after,.frameworks .fw:focus-visible::after{animation:none; opacity:1; transition:opacity .35s ease}
 @keyframes fw-glow{0%,100%{opacity:.15} 50%{opacity:1}}

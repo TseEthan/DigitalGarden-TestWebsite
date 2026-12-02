@@ -438,8 +438,6 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
 .nd-card:hover,.nd-card:focus-visible{transform:translateY(-3px); border-color:var(--clay); box-shadow:var(--shadow-lift)}
 /* one column of .fx-row: (40rem minus the 1.5rem gap) / 2 */
 .nd-strategy{width:100%; max-width:15.5rem}
-/* the bottom card mirrors Strategy: the bracket that split the work rejoins it here */
-.nd-ops{width:100%; max-width:15.5rem; margin-bottom:72px}
 /* the category name leads; the tagline takes the small-caps kicker treatment */
 .nd-card .cl{font-family:var(--display); font-size:1.2rem; font-weight:400; letter-spacing:-.01em; line-height:1.1;
   text-transform:none; color:var(--ink); display:block; margin-bottom:.4rem; transition:color .3s ease}
@@ -589,7 +587,6 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
             <path class="ln" data-ln="stem"></path>
             <path class="ln" data-ln="bracket"></path>
             <path class="ln" data-ln="join"></path>
-            <path class="ln" data-ln="tail"></path>
           </svg>
 
           <div class="fx-nodes">
@@ -602,7 +599,7 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
               <span class="cl">Strategy</span>
               <h3>Where to go</h3></button>
 
-            <div class="fx-row gap-v">
+            <div class="fx-row gap-arrow">
               <button type="button" class="nd nd-card" data-node="operations" data-tip="operations">
                 <span class="cl">Operations</span>
                 <h3>How to get there</h3></button>
@@ -610,10 +607,6 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
                 <span class="cl">Growth</span>
                 <h3>Who to reach<br>How to win them</h3></button>
             </div>
-
-            <button type="button" class="nd nd-card nd-ops" data-node="product" data-tip="product">
-              <span class="cl">Product</span>
-              <h3>What to build<br>How to build it</h3></button>
 
             <div class="nd nd-term" data-node="progress">Someone better off</div>
           </div>
@@ -1459,15 +1452,13 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
       text:'What do people need <em>now</em>? And how do we fulfill that need in the next 5 years instead of 50?' },
     'strategy':   { place:['right','left','top','bottom'],
       text:'<b>Turning complexity into direction.</b> Using research, evidence, and ontologies to uncover the truth and communicate our next steps.' },
-    'product':    { place:['right','bottom','left','top'],
-      text:'<b>Turning signal into solutions.</b> Building, designing, and iterating answers around user pain points and systemic bottlenecks.' },
     'growth':     { place:['bottom','right','top','left'],
       text:'<b>Turning attention into adoption.</b> Uniting sales, business development, and marketing into a go-to-market engine.' },
     'operations': { place:['bottom','left','top','right'],
       text:'<b>Turning process into leverage.</b> Tailoring infrastructure, processes, and workflows that make everything repeatable.' }
   };
   const LIT = { 'north-star':['stem'], 'strategy':['stem','bracket'],
-                'operations':['bracket','join'], 'growth':['bracket','join'], 'product':['join','tail'] };
+                'operations':['bracket','join'], 'growth':['bracket','join'] };
 
   const fxStage = $('.fx-stage');
   if (fxStage) (function(){
@@ -1536,22 +1527,20 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
       const q=sel=>{ const b=fxStage.querySelector(sel).getBoundingClientRect();
         return {l:b.left-R.left,r:b.right-R.left,t:b.top-R.top,b:b.bottom-R.top,cx:b.left+b.width/2-R.left}; };
       const hum=q('[data-node=humanity]'), str=q('[data-node=strategy]'),
-            pro=q('.fx-row > .nd-card:first-child'), gro=q('[data-node=growth]'),
-            ops=q('.nd-ops'), prg=q('[data-node=progress]');
+            ops=q('[data-node=operations]'), gro=q('[data-node=growth]'),
+            prg=q('[data-node=progress]');
       const set=(n,d)=>{ const el=fxStage.querySelector('[data-ln='+n+']'); if(el) el.setAttribute('d',d); };
       const aY=str.t-12;
       set('stem','M '+hum.cx+' '+(hum.b+10)+' L '+hum.cx+' '+aY+
                  ' M '+(hum.cx-5.5)+' '+(aY-8)+' L '+hum.cx+' '+aY+' L '+(hum.cx+5.5)+' '+(aY-8));
-      const barY=str.b+(pro.t-str.b)/2, barL=pro.l-16, barR=gro.r+16;
+      const barY=str.b+(ops.t-str.b)/2, barL=ops.l-16, barR=gro.r+16;
       set('bracket','M '+str.cx+' '+(str.b+8)+' L '+str.cx+' '+barY+
                     ' M '+barL+' '+(barY+15)+' L '+barL+' '+barY+' L '+barR+' '+barY+' L '+barR+' '+(barY+15));
-      /* the same bracket, flipped: Operations and Growth rejoin into Product */
-      const joinY=pro.b+(ops.t-pro.b)/2;
+      /* the same bracket, flipped: Operations and Growth rejoin and point to the outcome */
+      const joinY=ops.b+(prg.t-ops.b)/2-8, tY=prg.t-12;
       set('join','M '+barL+' '+(joinY-15)+' L '+barL+' '+joinY+' L '+barR+' '+joinY+' L '+barR+' '+(joinY-15)+
-                 ' M '+ops.cx+' '+joinY+' L '+ops.cx+' '+(ops.t-8));
-      const tY=prg.t-12;
-      set('tail','M '+ops.cx+' '+(ops.b+10)+' L '+ops.cx+' '+tY+
-                 ' M '+(ops.cx-5.5)+' '+(tY-8)+' L '+ops.cx+' '+tY+' L '+(ops.cx+5.5)+' '+(tY-8));
+                 ' M '+str.cx+' '+joinY+' L '+str.cx+' '+tY+
+                 ' M '+(str.cx-5.5)+' '+(tY-8)+' L '+str.cx+' '+tY+' L '+(str.cx+5.5)+' '+(tY-8));
     }
     function light(key){
       const on=key?(LIT[key]||[]):[];
@@ -1602,7 +1591,7 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
     function fxShow(el,key){ if(allOn){ light(key); return; } if(openKey&&openKey!==key) hideTip(openKey);
       openKey=key; fill(key); placeTip(key); light(key); }
     function fxHide(){ if(allOn){ light(null); return; } if(openKey){ hideTip(openKey); openKey=null; } light(null); }
-    const ALL_ORDER=['product','operations','growth','strategy','north-star'];
+    const ALL_ORDER=['operations','growth','strategy','north-star'];
     function setAll(on){
       allOn=on;
       if(on) fxStage.dataset.all='1'; else delete fxStage.dataset.all;

@@ -438,7 +438,7 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
 .nd-card:hover,.nd-card:focus-visible{transform:translateY(-3px); border-color:var(--clay); box-shadow:var(--shadow-lift)}
 /* one column of .fx-row: (40rem minus the 1.5rem gap) / 2 */
 .nd-strategy{width:100%; max-width:15.5rem}
-/* Operations mirrors Strategy: the bracket that split the work rejoins it here */
+/* the bottom card mirrors Strategy: the bracket that split the work rejoins it here */
 .nd-ops{width:100%; max-width:15.5rem; margin-bottom:72px}
 /* the category name leads; the tagline takes the small-caps kicker treatment */
 .nd-card .cl{font-family:var(--display); font-size:1.2rem; font-weight:400; letter-spacing:-.01em; line-height:1.1;
@@ -603,17 +603,17 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
               <h3>Where to go</h3></button>
 
             <div class="fx-row gap-v">
-              <button type="button" class="nd nd-card" data-node="product" data-tip="product">
-                <span class="cl">Product</span>
-                <h3>What to build<br>How to build it</h3></button>
+              <button type="button" class="nd nd-card" data-node="operations" data-tip="operations">
+                <span class="cl">Operations</span>
+                <h3>How to get there</h3></button>
               <button type="button" class="nd nd-card" data-node="growth" data-tip="growth">
                 <span class="cl">Growth</span>
                 <h3>Who to reach<br>How to win them</h3></button>
             </div>
 
-            <button type="button" class="nd nd-card nd-ops" data-node="operations" data-tip="operations">
-              <span class="cl">Operations</span>
-              <h3>How to get there</h3></button>
+            <button type="button" class="nd nd-card nd-ops" data-node="product" data-tip="product">
+              <span class="cl">Product</span>
+              <h3>What to build<br>How to build it</h3></button>
 
             <div class="nd nd-term" data-node="progress">Someone better off</div>
           </div>
@@ -1459,15 +1459,15 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
       text:'What do people need <em>now</em>? And how do we fulfill that need in the next 5 years instead of 50?' },
     'strategy':   { place:['right','left','top','bottom'],
       text:'<b>Turning complexity into direction.</b> Using research, evidence, and ontologies to uncover the truth and communicate our next steps.' },
-    'product':    { place:['bottom','left','top','right'],
+    'product':    { place:['right','bottom','left','top'],
       text:'<b>Turning signal into solutions.</b> Building, designing, and iterating answers around user pain points and systemic bottlenecks.' },
     'growth':     { place:['bottom','right','top','left'],
       text:'<b>Turning attention into adoption.</b> Uniting sales, business development, and marketing into a go-to-market engine.' },
-    'operations': { place:['right','bottom','left','top'],
+    'operations': { place:['bottom','left','top','right'],
       text:'<b>Turning process into leverage.</b> Tailoring infrastructure, processes, and workflows that make everything repeatable.' }
   };
   const LIT = { 'north-star':['stem'], 'strategy':['stem','bracket'],
-                'product':['bracket','join'], 'growth':['bracket','join'], 'operations':['join','tail'] };
+                'operations':['bracket','join'], 'growth':['bracket','join'], 'product':['join','tail'] };
 
   const fxStage = $('.fx-stage');
   if (fxStage) (function(){
@@ -1536,8 +1536,8 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
       const q=sel=>{ const b=fxStage.querySelector(sel).getBoundingClientRect();
         return {l:b.left-R.left,r:b.right-R.left,t:b.top-R.top,b:b.bottom-R.top,cx:b.left+b.width/2-R.left}; };
       const hum=q('[data-node=humanity]'), str=q('[data-node=strategy]'),
-            pro=q('[data-node=product]'), gro=q('[data-node=growth]'),
-            ops=q('[data-node=operations]'), prg=q('[data-node=progress]');
+            pro=q('.fx-row > .nd-card:first-child'), gro=q('[data-node=growth]'),
+            ops=q('.nd-ops'), prg=q('[data-node=progress]');
       const set=(n,d)=>{ const el=fxStage.querySelector('[data-ln='+n+']'); if(el) el.setAttribute('d',d); };
       const aY=str.t-12;
       set('stem','M '+hum.cx+' '+(hum.b+10)+' L '+hum.cx+' '+aY+
@@ -1545,7 +1545,7 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
       const barY=str.b+(pro.t-str.b)/2, barL=pro.l-16, barR=gro.r+16;
       set('bracket','M '+str.cx+' '+(str.b+8)+' L '+str.cx+' '+barY+
                     ' M '+barL+' '+(barY+15)+' L '+barL+' '+barY+' L '+barR+' '+barY+' L '+barR+' '+(barY+15));
-      /* the same bracket, flipped: Product and Growth rejoin into Operations */
+      /* the same bracket, flipped: Operations and Growth rejoin into Product */
       const joinY=pro.b+(ops.t-pro.b)/2;
       set('join','M '+barL+' '+(joinY-15)+' L '+barL+' '+joinY+' L '+barR+' '+joinY+' L '+barR+' '+(joinY-15)+
                  ' M '+ops.cx+' '+joinY+' L '+ops.cx+' '+(ops.t-8));
@@ -1602,7 +1602,7 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
     function fxShow(el,key){ if(allOn){ light(key); return; } if(openKey&&openKey!==key) hideTip(openKey);
       openKey=key; fill(key); placeTip(key); light(key); }
     function fxHide(){ if(allOn){ light(null); return; } if(openKey){ hideTip(openKey); openKey=null; } light(null); }
-    const ALL_ORDER=['operations','product','growth','strategy','north-star'];
+    const ALL_ORDER=['product','operations','growth','strategy','north-star'];
     function setAll(on){
       allOn=on;
       if(on) fxStage.dataset.all='1'; else delete fxStage.dataset.all;

@@ -30,7 +30,7 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--paper)}dialog::backd
 #list li button:hover{color:var(--brick)}#list li span{display:block;margin-top:.25rem;font-family:var(--body);font-size:1rem;color:var(--ink-2)}
 .close{border:0;border-radius:8px;padding:.7rem 1.1rem;background:var(--wood);color:var(--cream);font-weight:600}
 #reader{margin:0 0 0 auto;height:100%;max-height:none;width:min(47rem,100%);max-width:none;overflow-y:auto;overscroll-behavior:contain;padding:1.5rem clamp(1.4rem,5vw,4.2rem) 5rem}
-#reader .close{position:sticky;top:0;z-index:1}
+#reader .close{position:sticky;top:0;z-index:1}#reader .leaf .close{position:static}
 #reader[open]{animation:slide .45s cubic-bezier(.16,1,.3,1)}@keyframes slide{from{transform:translateX(6%);opacity:0}}
 article{margin-top:2.6rem}article h2#readH{font-size:clamp(2rem,4.4vw,2.9rem);margin:.6rem 0 2.2rem}.meta{color:var(--ink-2);font-weight:500}
 .reader-body{font-size:1.12rem;line-height:1.75;max-width:38rem}.reader-body p{margin:0 0 1.2rem;color:var(--ink-2)}
@@ -48,3 +48,22 @@ article{margin-top:2.6rem}article h2#readH{font-size:clamp(2rem,4.4vw,2.9rem);ma
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:900px){header{top:4.6rem}#listBtn{top:4.7rem;left:auto;right:1.1rem}}
 @media (max-width:640px){#hint{top:8.4rem}}
+
+/* reading inside the book: the text sits on the open pages, which the scene draws underneath */
+#reader.book{position:fixed;inset:auto;left:var(--x);top:var(--y);width:var(--w);height:var(--h);margin:0;padding:0;max-width:none;max-height:none;background:transparent;overflow:hidden;animation:none;color:var(--ink)}
+#reader.book::backdrop{background:transparent}
+#reader.book article{margin:0;height:100%;overflow-y:auto;scrollbar-width:none;display:grid;grid-template-columns:1fr 1fr;column-gap:calc(var(--gut) + 2 * var(--pad));align-items:start;padding:0 var(--pad);opacity:0;transition:opacity .6s ease;outline:none;
+  -webkit-mask-image:linear-gradient(transparent,#000 var(--pad),#000 calc(100% - var(--pad)),transparent);mask-image:linear-gradient(transparent,#000 var(--pad),#000 calc(100% - var(--pad)),transparent)}
+#reader.book article::-webkit-scrollbar{display:none}
+#reader.book.ready article{opacity:1}
+#reader.book .leaf{position:sticky;top:0;padding-top:calc(var(--pad) * 1.6)}
+#reader.book .reader-body{padding:calc(var(--pad) * 1.6) 0 calc(var(--pad) * 2.4);font-size:clamp(.95rem,calc(var(--pw) * .033),1.12rem);line-height:1.7;max-width:none}
+#reader.book article h2#readH{font-size:clamp(1.7rem,calc(var(--pw) * .085),2.7rem);margin:.5rem 0 1.4rem}
+#reader.book .leaf .close{margin-bottom:1.6rem}
+#reader.book.one article{grid-template-columns:1fr}
+#reader.book.one .leaf{position:static}
+#reader.book.one .reader-body{padding-top:.4rem}
+body::before,header,#listBtn,#pad,#hint{transition:opacity .5s}
+body.reading::before,body.reading header,body.reading #listBtn,body.reading #pad,body.reading #hint{opacity:0;pointer-events:none}
+#reader.book .leaf .pull{font-family:var(--display);font-size:clamp(1.15rem,calc(var(--pw) * .05),1.6rem);line-height:1.35;margin:2.2rem 0 0;padding-top:1.4rem;border-top:1px solid var(--line);color:var(--ink)}
+#reader.book.one .leaf .pull{margin-top:1rem}

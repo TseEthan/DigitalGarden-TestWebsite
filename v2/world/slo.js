@@ -1,5 +1,6 @@
 // San Luis Obispo from the hills above town, drawn in code: Madonna Mountain, Bishop Peak, and green hills rolling away behind them.
 import * as THREE from 'three';
+import { makeWind } from './wind.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, small = innerWidth < 760;
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg'), antialias: true });
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, .3, 9000);
@@ -8,22 +9,22 @@ const T = { value: 0 }, EYE = 120, deg = Math.PI / 180, dirOf = (az, el) => new 
 const SUN = { value: dirOf(21.5, 9.8) }, KEY = { value: new THREE.Vector3(.78, .5, .12).normalize() };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 
-const GLSL = `uniform float uT;uniform vec3 uSun,uKey;
+const GLSL = `uniform float uT;uniform vec2 uCl;uniform vec3 uSun,uKey;
 float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*43.7);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n2(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}
 vec3 air(vec3 d){float e=max(d.y,0.),s=max(dot(d,uSun),0.);vec3 c=mix(vec3(.80,.89,.94),vec3(.45,.69,.89),smoothstep(0.,.22,e));c=mix(c,vec3(.20,.46,.76),smoothstep(.14,.62,e));
   c=mix(c,vec3(1.,.87,.62),pow(s,9.)*.62*(1.-smoothstep(.1,.6,e)*.6));return mix(c,vec3(1.,.94,.78),pow(s,90.)*.55);}
 vec3 haze(vec3 c,vec3 P,vec3 E){vec3 d=P-E;float l=length(d);d/=l;float k=1.-exp(-l*.00021);return mix(c,air(vec3(d.x,.02,d.z)),k*.92);}
-float cloudShade(vec3 P){return mix(.80,1.,smoothstep(.36,.56,fbm(P.xz*.0022+vec2(uT*.006,0.))));}
+float cloudShade(vec3 P){return mix(.80,1.,smoothstep(.36,.56,fbm(P.xz*.0022-uCl*.0025)));}
 vec3 lit(vec3 c,vec3 N,vec3 P){float k=max(dot(N,uKey),0.),s=.5+.5*N.y;return c*(vec3(.50,.58,.72)*s*.78+vec3(1.22,1.04,.74)*k*cloudShade(P)+vec3(.12,.10,.06));}`;
-const U = { uT: T, uSun: SUN, uKey: KEY };
+const CL = { value: new THREE.Vector2(96, 0) }, U = { uT: T, uCl: CL, uSun: SUN, uKey: KEY }; // CL: how far the clouds have been carried by the wind, in metres
 const add = (g, vs, fs, o = {}) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: vs, fragmentShader: GLSL + fs, ...o })); scene.add(m); return m; };
 
 /* sky: deep blue overhead, thin combed cloud, a low sun just above Bishop Peak */
 const dome = add(new THREE.SphereGeometry(8000, 48, 32), `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   `varying vec3 v;void main(){vec3 d=normalize(v);float e=max(d.y,0.),s=max(dot(d,uSun),0.);vec3 c=air(d);
-  vec2 p=d.xz/(e+.16);p=mat2(.92,.39,-.39,.92)*p;float w=fbm(p*vec2(.5,1.9)+vec2(uT*.005,0.)+fbm(p*.8)*1.1),b=fbm(p*vec2(1.1,3.6)+3.+vec2(uT*.007,0.));
+  vec2 p=d.xz/(e+.16);p=mat2(.92,.39,-.39,.92)*p;float w=fbm(p*vec2(.5,1.9)-uCl*.0021+fbm(p*.8)*1.1),b=fbm(p*vec2(1.1,3.6)+3.-uCl*.0029);
   float m=smoothstep(.47,.74,w*.72+b*.34)*smoothstep(.015,.14,e);vec3 cl=mix(vec3(.94,.97,1.),vec3(1.,.90,.70),pow(s,5.));c=mix(c,cl,m*.82);
   c+=vec3(1.,.93,.74)*(smoothstep(.99972,.99986,s)*1.1+pow(s,900.)*.42);gl_FragColor=vec4(min(c,1.),1.);}`, { side: THREE.BackSide, depthWrite: false }); dome.renderOrder = -9;
 
@@ -73,20 +74,37 @@ for (const [g, l] of [[new THREE.IcosahedronGeometry(1, 1), trees], [new THREE.I
 { const pts = [], seg = (a, b) => { for (let i = 0; i <= 14; i++) pts.push([a[0] + (b[0] - a[0]) * i / 14, a[1] + (b[1] - a[1]) * i / 14]); }; seg([-1, 0], [-1, 1]); seg([-1, 1], [0, .25]); seg([0, .25], [1, 1]); seg([1, 1], [1, 0]);
   const on = (x, y) => { let z = -820; while (land(x, z) < y && z > -1180) z -= 1.5; return z; }; many(new THREE.BoxGeometry(1, 1, 1), pts.map(([u, w]) => { const x = 2 + u * 7.5, y = 116 + w * 14; return [x, y + .8, on(x, y) + 1.5, 2, 2, 3, 0, '#f4f1e4']; }), `void main(){gl_FragColor=vec4(haze(K*.96,P,cameraPosition),1.);}`); }
 
-/* the near hill, knee-deep in spring grass */
+/* the near hill, knee-deep in spring grass, moving in wind you can push around */
+let wind = null, grass = null;
 const hill = (x, z) => EYE - 3.3 + x * .045 - Math.pow(Math.max(0, -z - 4) / 26, 2) * 4.6 + (vn(x * .16, z * .16) - .5) * .8;
 { const g = new THREE.PlaneGeometry(90, 52, 90, 52).rotateX(-Math.PI / 2).translate(8, 0, -22), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hill(p.getX(i), p.getZ(i))); g.computeVertexNormals();
   add(g, `varying vec3 P,N;void main(){P=position;N=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, `varying vec3 P,N;void main(){vec3 c=mix(vec3(.30,.42,.13),vec3(.46,.54,.18),fbm(P.xz*.4));gl_FragColor=vec4(lit(c,normalize(N),P),1.);}`);
   const n = small ? 15000 : 34000, b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -.62, .5, 0, .62, .5, 0, 0, 1, 0], 3)); b.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]); const ig = new THREE.InstancedBufferGeometry(); ig.index = b.index; ig.setAttribute('position', b.attributes.position); const at = [], sh = [];
   for (let i = 0; i < n; i++) { const z = -2.5 - Math.pow(rnd(), .8) * 30, x = (rnd() - .5) * (10 + -z * 1.9) + -z * .12, s = rnd(); at.push(x, hill(x, z) - .05, z, rnd() * 6.283); sh.push(.35 + s * .55 + (rnd() < .035 ? .55 : 0), .012 + rnd() * .014, rnd(), rnd()); }
+  // the wind: off for reduced motion (the grass keeps its gentle sway) and on machines that can't run it
+  const bl = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const h = clamp((sh[i * 4] - .35) / 1.1); bl.set([at[i * 4], at[i * 4 + 2], h, 2.4 - 1.1 * h], i * 4); }
+  wind = reduce ? null : makeWind(renderer, { x0: -36, x1: 46, z0: -34, z1: -1, nx: small ? 64 : 128, nz: small ? 32 : 64, iters: small ? 10 : 18, height: hill, blades: bl });
+  if (wind) ig.setAttribute('aI', new THREE.InstancedBufferAttribute(wind.index, 2));
   ig.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(at), 4)); ig.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(sh), 4)); ig.instanceCount = n;
-  const gr = add(ig, `attribute vec4 aA,aS;uniform float uT;varying float vY,vR;varying vec3 P;void main(){float y=position.y,c=cos(aA.w),s=sin(aA.w);float wd=aS.y*(1.+max(0.,-aA.z-5.)*.07);vec3 p=vec3(position.x*wd*c,y*aS.x,position.x*wd*s);float g=sin(uT*.9+aA.x*.22+aA.z*.16)*.5+sin(uT*1.3+aA.x*.5+aS.z*2.)*.10;float b=y*y*aS.x;p.x+=b*(.16+.26*g+(aS.w-.5)*.6);p.z+=b*(aS.z-.5)*.6;p.y-=b*.10;p+=aA.xyz;P=p;vY=y;vR=aS.z;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    `varying float vY,vR;varying vec3 P;void main(){vec3 a=vec3(.20,.31,.08),b=mix(vec3(.60,.72,.20),vec3(.90,.82,.40),smoothstep(.45,.95,vR));vec3 c=mix(a,b,pow(vY,.8));c=mix(c,mix(a,b,.55),.55*smoothstep(6.,24.,-P.z));float s=max(dot(normalize(P-cameraPosition),uSun),0.);c+=vec3(.34,.26,.05)*vY*vY*(.35+pow(s,3.));gl_FragColor=vec4(c*mix(.86,1.05,cloudShade(P)),1.);}`, { side: THREE.DoubleSide }); gr.frustumCulled = false; }
+  const gr = wind ? add(ig, `attribute vec4 aA,aS;attribute vec2 aI;uniform sampler2D uState;varying float vY,vR,vB;varying vec3 P;void main(){float y=position.y,c=cos(aA.w),s=sin(aA.w);float wd=aS.y*(1.+max(0.,-aA.z-5.)*.07);vec3 p=vec3(position.x*wd*c,y*aS.x,position.x*wd*s);vec4 st=texture2D(uState,aI);vec2 bd=st.xy+vec2((aS.w-.5)*.5,(aS.z-.5)*.5);float b=y*y*aS.x;p.x+=b*bd.x;p.z+=b*bd.y;p.y-=b*dot(bd,bd)*.5;p+=aA.xyz;P=p;vY=y;vR=aS.z;vB=length(st.xy);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    `varying float vY,vR,vB;varying vec3 P;void main(){vec3 a=vec3(.20,.31,.08),b=mix(vec3(.60,.72,.20),vec3(.90,.82,.40),smoothstep(.45,.95,vR));vec3 c=mix(a,b,pow(vY,.8));c=mix(c,mix(a,b,.55),.55*smoothstep(6.,24.,-P.z));float s=max(dot(normalize(P-cameraPosition),uSun),0.);c+=vec3(.34,.26,.05)*vY*vY*(.35+pow(s,3.));c=mix(c,c*1.28+vec3(.05,.06,.02),clamp(vB*1.3-.15,0.,1.)*vY*.6);gl_FragColor=vec4(c*mix(.86,1.05,cloudShade(P)),1.);}`, { uniforms: { ...U, uState: { value: null } }, side: THREE.DoubleSide }) : add(ig, `attribute vec4 aA,aS;uniform float uT;varying float vY,vR;varying vec3 P;void main(){float y=position.y,c=cos(aA.w),s=sin(aA.w);float wd=aS.y*(1.+max(0.,-aA.z-5.)*.07);vec3 p=vec3(position.x*wd*c,y*aS.x,position.x*wd*s);float g=sin(uT*.9+aA.x*.22+aA.z*.16)*.5+sin(uT*1.3+aA.x*.5+aS.z*2.)*.10;float b=y*y*aS.x;p.x+=b*(.16+.26*g+(aS.w-.5)*.6);p.z+=b*(aS.z-.5)*.6;p.y-=b*.10;p+=aA.xyz;P=p;vY=y;vR=aS.z;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    `varying float vY,vR;varying vec3 P;void main(){vec3 a=vec3(.20,.31,.08),b=mix(vec3(.60,.72,.20),vec3(.90,.82,.40),smoothstep(.45,.95,vR));vec3 c=mix(a,b,pow(vY,.8));c=mix(c,mix(a,b,.55),.55*smoothstep(6.,24.,-P.z));float s=max(dot(normalize(P-cameraPosition),uSun),0.);c+=vec3(.34,.26,.05)*vY*vY*(.35+pow(s,3.));gl_FragColor=vec4(c*mix(.86,1.05,cloudShade(P)),1.);}`, { side: THREE.DoubleSide }); gr.frustumCulled = false; grass = gr; }
 
 /* picture */
 let mx = 0, my = 0, cx = 0, cy = 0; addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; } });
 const look = new THREE.Vector3();
-function draw(now) { const t = reduce ? 0 : now / 1000; T.value = t + 40; const wide = camera.aspect > 1; cx += (mx - cx) * .04; cy += (my - cy) * .04;
+// the pointer pushes the air: right where it touches the grass, or more gently on the column of grass below it
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), last = { x: 0, z: 0, t: -1 };
+function touch(px, py) {
+  if (!wind) return; ndc.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2); ray.setFromCamera(ndc, camera); const o = ray.ray.origin, d = ray.ray.direction; let x = 0, z = 0, k = 0;
+  for (let t = 1; t < 90; t += .35) { const X = o.x + d.x * t, Y = o.y + d.y * t, Z = o.z + d.z * t; if (Y < hill(X, Z)) { x = X; z = Z; k = 1; break; } }
+  if (!k && d.z < -.05) { const t = (-20 - o.z) / d.z; x = o.x + d.x * t; z = -20; k = .5; } if (!k) return;
+  const now = performance.now() / 1000, dt = now - last.t; if (last.t > 0 && dt > .004 && dt < .2) { const vx = (x - last.x) / dt, vz = (z - last.z) / dt; wind.push(x, z, vx * .8, vz * .8, k < 1 ? 5.5 : 1.6 + Math.hypot(x - o.x, z - o.z) * .07, k); }
+  last.x = x; last.z = z; last.t = now;
+}
+addEventListener('pointermove', (e) => touch(e.clientX, e.clientY), { passive: true }); addEventListener('touchmove', (e) => { const p = e.touches[0]; if (p) touch(p.clientX, p.clientY); }, { passive: true });
+let then = 0;
+function draw(now) { const t = reduce ? 0 : now / 1000, dt = Math.min(.1, Math.max(0, t - then)); then = t; T.value = t + 40; if (wind) { wind.step(dt, t); grass.material.uniforms.uState.value = wind.state(); CL.value.addScaledVector(wind.base, dt); } else if (!reduce) CL.value.set(96 + t * 2.4, 0); const wide = camera.aspect > 1; cx += (mx - cx) * .04; cy += (my - cy) * .04;
   camera.position.set((reduce ? 0 : Math.sin(t * .09) * .9 + cx * 2.6), EYE - (reduce ? 0 : cy * .7), 0); look.copy(dirOf(wide ? -2.2 : 11, wide ? 2.6 : 17)).multiplyScalar(1000).add(camera.position); if (!reduce) { look.x += cx * 26; look.y -= cy * 12; } camera.lookAt(look); dome.position.copy(camera.position); renderer.render(scene, camera); }
 const size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect > 1 ? 38 : 58; camera.updateProjectionMatrix(); if (reduce) draw(0); };
 addEventListener('resize', size); size(); if (!reduce) renderer.setAnimationLoop(draw);

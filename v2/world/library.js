@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ESSAYS } from './essays.js';
+import { makeEthan, REST } from './ethan.js';
 
 const $ = (id) => document.getElementById(id), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -188,27 +189,17 @@ const shaftM = new THREE.MeshBasicMaterial({ map: shaftT, transparent: true, opa
 const DN = 340, dustG = new THREE.BufferGeometry(); dustG.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: DN }, () => [(rnd() - .5) * 15, rnd() * 9, (rnd() - .5) * 38]).flat(), 3)); const dust = new THREE.Points(dustG, new THREE.PointsMaterial({ map: haloT, color: '#ffe0ae', size: .07, transparent: true, opacity: .65, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(dust);
 
 /* ---------- people ---------- */
-function person({ coat, pants = '#33302f', hair = '#1d1512', skin = '#c99673', shoe = '#e9dfcd', me }) {
+function person({ coat, pants = '#33302f', hair = '#1d1512', skin = '#c99673', shoe = '#e9dfcd' }) {
   const m = (c) => new THREE.MeshLambertMaterial({ color: c }), K = { coat: m(coat), pants: m(pants), hair: m(hair), skin: m(skin), shoe: m(shoe) }, g = new THREE.Group(), body = new THREE.Group(); g.add(body); const mesh = (geo, mat, x, y, z, par = body) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); par.add(o); return o; };
-  const prof = (me ? [[.17, -.11], [.172, -.04], [.163, .1], [.172, .24], [.186, .36], [.194, .43], [.186, .485], [.155, .53], [.105, .565], [.06, .6], [0, .6]] : [[0, .0], [.15, .0], [.165, .08], [.16, .2], [.19, .38], [.2, .47], [.15, .55], [.065, .6], [0, .6]]).map((a) => new THREE.Vector2(...a)); mesh(new THREE.LatheGeometry(prof, 28).scale(me ? 1.14 : 1.08, 1, .7), K.coat, 0, .88, 0);
-  mesh(new THREE.CylinderGeometry(.05, .055, .12, 10), K.skin, 0, 1.49, 0); const head = new THREE.Group(); head.position.set(0, 1.62, 0); body.add(head); mesh(new THREE.SphereGeometry(.125, 28, 22).scale(me ? .88 : .92, me ? 1.1 : 1.08, me ? .96 : 1), K.skin, 0, 0, 0, head); if (!me) mesh(new THREE.SphereGeometry(.14, 20, 14, 0, 2 * PI, 0, PI * .56).scale(.96, 1.04, 1.04), K.hair, 0, .022, .016, head).rotation.x = .42; for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(me ? .022 : .028, 12, 10).scale(.6, 1.15, .9), K.skin, s * .111, -.008, .012, head);
-  if (!me) mesh(new THREE.TorusGeometry(.085, .03, 8, 18).rotateX(PI / 2 - .2), K.coat, 0, 1.455, .012);
+  const prof = [[0, .0], [.15, .0], [.165, .08], [.16, .2], [.19, .38], [.2, .47], [.15, .55], [.065, .6], [0, .6]].map((a) => new THREE.Vector2(...a)); mesh(new THREE.LatheGeometry(prof, 28).scale(1.08, 1, .7), K.coat, 0, .88, 0);
+  mesh(new THREE.CylinderGeometry(.05, .055, .12, 10), K.skin, 0, 1.49, 0); const head = new THREE.Group(); head.position.set(0, 1.62, 0); body.add(head); mesh(new THREE.SphereGeometry(.125, 28, 22).scale(.92, 1.08, 1), K.skin, 0, 0, 0, head); mesh(new THREE.SphereGeometry(.14, 20, 14, 0, 2 * PI, 0, PI * .56).scale(.96, 1.04, 1.04), K.hair, 0, .022, .016, head).rotation.x = .42; for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(.028, 12, 10).scale(.6, 1.15, .9), K.skin, s * .111, -.008, .012, head);
+  mesh(new THREE.TorusGeometry(.085, .03, 8, 18).rotateX(PI / 2 - .2), K.coat, 0, 1.455, .012);
   const limb = (r0, r1, len, mat, x, y, par) => { const o = new THREE.Group(); o.position.set(x, y, 0); par.add(o); mesh(new THREE.CapsuleGeometry(r0, len - r0, 5, 12).scale(1, 1, 1), mat, 0, -len / 2, 0, o); return o; };
   const legs = [], arms = []; for (const s of [-1, 1]) { const th = limb(.078, .07, .44, K.pants, s * .088, .9, body), shn = limb(.062, .05, .42, K.pants, 0, -.44, th); mesh(new RoundedBoxGeometry(.11, .085, .25, 3, .035), K.shoe, 0, -.415, -.045, shn); legs.push([th, shn]); const ua = limb(.054, .05, .29, K.coat, s * .222, 1.37, body), fa = limb(.046, .04, .25, K.coat, 0, -.28, ua); mesh(new THREE.SphereGeometry(.045, 10, 8), K.skin, 0, -.29, 0, fa); ua.rotation.z = s * .1; arms.push([ua, fa]); }
-  if (me) { // the model faces -z, so its own left is -x
-    // hair sculpted from one sphere: short back and sides, fuller on top, the front swept across the forehead
-    const hg = new THREE.SphereGeometry(1, 160, 120), hp = hg.attributes.position, d = new THREE.Vector3(); for (let i = 0; i < hp.count; i++) { d.fromBufferAttribute(hp, i); const c = -d.z, front = .46 + .30 * d.x + .05 * d.x * d.x, line = c > 0 ? .02 + (front - .02) * ss(.12, .72, c) : .02 - .62 * ss(.0, .75, -c), on = ss(line - .035, line + .075, d.y), top = ss(.15, .95, d.y), lift = top * (.020 + .012 * ss(-.2, .9, c) - .008 * d.x) + .0022 * Math.sin((d.x * .9 + d.z * .9) * 20 + d.y * 7) * ss(.45, .8, d.y); const r = .098 + on * (.037 + lift); hp.setXYZ(i, d.x * r * .94, d.y * r * 1.07 + .002, d.z * r * 1.0 + .003); } hg.computeVertexNormals(); mesh(hg, K.hair, 0, 0, 0, head);
-    mesh(new THREE.SphereGeometry(.088, 22, 16).scale(.98, .86, .98), K.skin, 0, -.062, -.018, head); // jaw
-    const dark = m('#1b1312'), lip = m('#9a4c42'); for (const s of [-1, 1]) { mesh(new THREE.SphereGeometry(.0098, 12, 10).scale(1.45, .82, .5), dark, s * .04, .004, -.1125, head).rotation.y = s * -.3; const br = mesh(new THREE.CapsuleGeometry(.0042, .026, 4, 8).rotateZ(PI / 2), K.hair, s * .042, .031, -.1105, head); br.rotation.set(0, s * -.34, s * -.07); }
-    mesh(new THREE.SphereGeometry(.0125, 12, 10).scale(.95, 1.05, 1), K.skin, 0, -.022, -.121, head); const smile = mesh(new THREE.TorusGeometry(.032, .0036, 8, 20, PI * .62), lip, 0, -.038, -.104, head); smile.rotation.set(.12, 0, PI + PI * .19);
-    // open collar, button line, cuffs
-    for (const s of [-1, 1]) { const col = mesh(new RoundedBoxGeometry(.07, .014, .075, 2, .006), K.coat, s * .04, 1.462, -.058); col.rotation.set(-.85, s * .5, s * .42); } const back = mesh(new THREE.CylinderGeometry(.062, .072, .05, 20, 1, true, -PI / 2, PI), new THREE.MeshLambertMaterial({ color: coat, side: THREE.DoubleSide }), 0, 1.487, .004); back.scale.z = 1.1;
-    const trimM = m('#b9b2a5'); for (let i = 0; i < 5; i++) { const y = 1.35 - i * .105, u = [.128, .134, .126, .117, .115][i]; mesh(new THREE.SphereGeometry(.0065, 8, 6).scale(1, 1, .5), trimM, 0, y, -u - .002); } for (const [, fa] of arms) mesh(new THREE.CylinderGeometry(.0455, .0445, .04, 16), K.coat, 0, -.24, 0, fa);
-    for (const [ua] of arms) { ua.position.x *= .9; ua.position.y -= .012; ua.rotation.z *= 1.35; } // rounded shoulders
-  }
   return { g, body, head, legs, arms };
 }
-const you = person({ coat: '#dcdfe4', pants: '#456489', hair: '#17110f', skin: '#e2b090', shoe: '#cfcabf', me: true }); scene.add(you.g);
+// you: the same Ethan as on the Systems and Contact pages. He faces +z, the walk below was written for -z, so he is turned around inside g
+const me = makeEthan({ standing: true }), pose = { ...REST, lean: .03, Rc: .35, Lc: .35, el: -.1 }, you = { g: new THREE.Group() }; me.root.position.y = .935; me.root.rotation.y = PI; you.g.add(me.root); scene.add(you.g);
 const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: tex(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(20,8,4,.75)'); g.addColorStop(1, 'rgba(20,8,4,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }, false), transparent: true, depthWrite: false })); blob.position.y = .015; scene.add(blob);
 const readers = [[1, 1, 1.1, '#8d4a3a', '#2b1b14', '#8a5a3e'], [-1, 2, -1.1, '#c2a265', '#4a2e1c', '#e0b594'], [1, 3, -1.1, '#3f5872', '#15100e', '#b98560'], [-1, 0, 1.1, '#5d6b4a', '#6b4526', '#e6c0a2'], [1, 4, 1.1, '#75506a', '#1a1210', '#6f452f']].map(([s, r, dz, coat, hair, skin]) => { const p = person({ coat, hair, skin, pants: '#3a3433' }); p.g.position.set(s * (TX + 1.04), -.4, ROWS[r] + dz); p.g.rotation.y = s * PI / 2; for (const [a, b] of p.legs) { a.rotation.x = 1.5; b.rotation.x = -1.5; } for (const [a, b] of p.arms) { a.rotation.x = .75; b.rotation.x = .75; } p.body.rotation.x = -.06; p.head.rotation.x = -.42; scene.add(p.g); const bk = new THREE.Mesh(new THREE.BoxGeometry(.3, .03, .4), new THREE.MeshLambertMaterial({ color: '#f1e6cf' })); bk.position.set(s * (TX + .42), .81, ROWS[r] + dz); scene.add(bk); return p; });
 
@@ -255,8 +246,10 @@ function step(dt, t) {
   near = null; let best = 1.5; for (const o of lit) { const d = Math.hypot(pos.x - o.stand.x, pos.z - o.stand.z); if (d < best) { best = d; near = o; } }
   let want = heading; if (on) want = Math.atan2(-tx, -tz); else if (near && real < .3) want = Math.atan2(-(near.book.x - pos.x), -(near.book.z - pos.z)); let da = ((want - heading + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; heading += da * (1 - Math.exp(-dt * (on ? 11 : 4)));
   gait += (clamp(real / 3.3, 0, 1.35) - gait) * (1 - Math.exp(-dt * 9)); phase += real * dt * 2.35; const s = Math.sin(phase), c = Math.cos(phase);
-  [[1, 0], [-1, 1]].forEach(([d, i]) => { const [th, shn] = you.legs[i], [ua, fa] = you.arms[i]; th.rotation.x = s * d * .62 * gait + .04; shn.rotation.x = -(.06 + Math.max(0, c * d) * .95) * gait; ua.rotation.x = -s * d * .5 * gait + .04; fa.rotation.x = .18 + .4 * gait; });
-  const br = reduce ? 0 : Math.sin(t * 1.7) * .004; you.body.position.y = Math.abs(c) * .045 * gait - .02 * gait + br; you.body.rotation.x = -.05 * gait; you.body.rotation.z = s * .018 * gait; you.head.rotation.x = near && !on ? -.3 : 0; you.g.position.copy(pos); you.g.rotation.y = heading; blob.position.x = pos.x; blob.position.z = pos.z;
+  // legs swing (signs flipped because he faces +z); hands hang at his sides and swing against the legs
+  [[1, 0], [-1, 1]].forEach(([d, i]) => { const [th, shn] = me.legs[i]; th.rotation.x = -(s * d * .62 * gait + .04); shn.rotation.x = (.06 + Math.max(0, c * d) * .95) * gait; });
+  for (const [k, A] of [[-1, 'R'], [1, 'L']]) { pose[A + 'x'] = k * .235; pose[A + 'y'] = -.05 + .03 * gait; pose[A + 'z'] = .03 + k * s * .2 * gait; pose[A + 'Nx'] = -k; pose[A + 'Ny'] = 0; pose[A + 'Nz'] = .2; }
+  const br = reduce ? 0 : Math.sin(t * 1.7) * .004; pose.rise = Math.abs(c) * .045 * gait - .02 * gait + br; pose.lean = .03 + .05 * gait; pose.roll = -s * .018 * gait; pose.hx += ((near && !on ? .3 : 0) - pose.hx) * (1 - Math.exp(-dt * 6)); me.apply(pose, reduce ? 0 : t, dt); you.g.position.copy(pos); you.g.rotation.y = heading; blob.position.x = pos.x; blob.position.z = pos.z;
 }
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (now - (frame.t || now)) / 1000), t = now / 1000; frame.t = now; idle = reader.open ? idle + dt : 0; if (idle > 2 && !window.__snap) return; step(dt, t);

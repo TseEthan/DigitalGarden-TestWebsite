@@ -251,6 +251,32 @@ function fitText() {
   const w = x1 - x0, pw = one ? w : (w - 0) / 2, st = reader.style; st.setProperty('--x', x0.toFixed(1) + 'px'); st.setProperty('--y', y0.toFixed(1) + 'px'); st.setProperty('--w', w.toFixed(1) + 'px'); st.setProperty('--h', (y1 - y0).toFixed(1) + 'px'); st.setProperty('--pw', pw.toFixed(1) + 'px'); st.setProperty('--pad', (pw * .075).toFixed(1) + 'px'); st.setProperty('--gut', '0px');
 }
 
+
+/* ---------- one object on each essay's desk, from its story ---------- */
+const LEVERS = [];
+for (const o of lit) {
+  const g = new THREE.Group(), L2 = (c, o2 = {}) => new THREE.MeshLambertMaterial({ color: c, ...o2 }), add = (geo, m, x, y, z, par = g) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); k.castShadow = true; par.add(k); return k; };
+  g.position.set(o.x + o.s * .02, .785, o.z - .95); g.rotation.y = -o.s * PI / 2; scene.add(g);
+  if (o.essay.slug === 'public-health') { // the degree: textbooks, a mortarboard, a rolled diploma
+    let y = 0; for (const [w, h, d, c, r] of [[.3, .055, .22, '#2c4658', .05], [.27, .045, .2, '#7d2f26', -.08], [.24, .05, .18, '#38513f', .12]]) { add(new THREE.BoxGeometry(w, h, d), L2(c), 0, y + h / 2, 0).rotation.y = r; add(new THREE.BoxGeometry(w - .012, h - .01, d - .006), L2('#efe3c8'), .006, y + h / 2, 0).rotation.y = r; y += h; }
+    const cap = new THREE.Group(); cap.position.set(0, y, 0); cap.rotation.y = .5; g.add(cap); add(new THREE.CylinderGeometry(.075, .08, .06, 20), L2('#1b1714'), 0, .03, 0, cap); add(new THREE.BoxGeometry(.24, .012, .24), L2('#1b1714'), 0, .066, 0, cap).rotation.y = PI / 4; add(new THREE.SphereGeometry(.01, 8, 6), L2('#c99a4c'), 0, .076, 0, cap);
+    const ts = add(new THREE.CylinderGeometry(.004, .004, .12, 5), L2('#c99a4c'), .1, .02, 0, cap); ts.rotation.z = .15; add(new THREE.CylinderGeometry(.012, .006, .04, 8), L2('#c99a4c'), .108, -.05, 0, cap);
+    const dp = add(new THREE.CylinderGeometry(.022, .022, .32, 16).rotateZ(PI / 2), L2('#f3ead6'), .05, .022, .2); dp.rotation.y = .4; add(new THREE.TorusGeometry(.024, .005, 6, 16).rotateY(PI / 2), L2('#8e332f'), 0, 0, 0, dp);
+  } else if (o.essay.slug === 'unstuck') { // the microgreens: a tray of sprouts, thick enough to look like a lawn
+    add(new THREE.BoxGeometry(.52, .05, .32), L2('#1d1a17'), 0, .025, 0); add(new THREE.BoxGeometry(.49, .02, .29), L2('#3b2a1c'), 0, .045, 0);
+    const N = 900, stem = new THREE.InstancedMesh(new THREE.CylinderGeometry(.0018, .0022, 1, 4).translate(0, .5, 0), L2('#d9e6b8'), N), leafG = new THREE.SphereGeometry(1, 6, 4).scale(.011, .002, .006), leafs = new THREE.InstancedMesh(leafG, L2('#5c9a3a', { emissive: '#1d3410' }), N * 2), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = V3(0, 0, 0), sc = V3(1, 1, 1), c = new THREE.Color();
+    for (let i = 0; i < N; i++) { const x = (rnd() - .5) * .46, z = (rnd() - .5) * .26, h = .045 + rnd() * .035, lx = (rnd() - .5) * .25, lz = (rnd() - .5) * .25; e.set(lx, 0, lz); q.setFromEuler(e); stem.setMatrixAt(i, m4.compose(v.set(x, .055, z), q, sc.set(1, h, 1))); const top = V3(0, h, 0).applyQuaternion(q).add(V3(x, .055, z)), a = rnd() * PI;
+      for (const k of [0, 1]) { e.set(0, a + k * PI, .35); q.setFromEuler(e); const off = V3(Math.cos(a + k * PI) * .009, 0, -Math.sin(a + k * PI) * .009); leafs.setMatrixAt(i * 2 + k, m4.compose(v.copy(top).add(off), q, sc.set(1, 1, 1))); leafs.setColorAt(i * 2 + k, c.setHSL(.26 + rnd() * .05, .45, .38 + rnd() * .12)); } }
+    g.add(stem, leafs);
+  } else { // the lever: a little effort on the long side lifts the heavy block, when you come close
+    add(new THREE.BoxGeometry(.5, .02, .16), L2('#5b2a1a'), 0, .01, 0); const f = new THREE.Shape([[-.05, 0], [.05, 0], [0, .09]].map((a) => new THREE.Vector2(...a))); add(new THREE.ExtrudeGeometry(f, { depth: .06, bevelEnabled: false }).translate(0, 0, -.03), L2('#c99a4c'), 0, .02, 0);
+    const beam = new THREE.Group(); beam.position.set(0, .11, 0); g.add(beam); add(new THREE.BoxGeometry(.62, .016, .05), L2('#8a5a3a'), .1, 0, 0, beam);
+    add(new THREE.BoxGeometry(.075, .075, .075), L2('#3a3632', { emissive: '#0d0b09' }), -.17, .046, 0, beam); add(new THREE.SphereGeometry(.022, 16, 12), L2('#c99a4c'), .38, .03, 0, beam);
+    const rest = Math.atan2(.11 - .02 - .038, .2), lo = -Math.atan2(.11 - .02 - .022 - .008, .38); LEVERS.push({ o, beam, a: rest, v: 0, rest, lo });
+  }
+}
+function stepLevers(dt) { for (const L of LEVERS) { const want = near === L.o || openAt === L.o ? L.lo : L.rest; L.v += ((want - L.a) * 38 - L.v * 6.5) * dt; L.a += L.v * dt; if (L.a > L.rest) { L.a = L.rest; L.v *= -.25; } if (L.a < L.lo) { L.a = L.lo; L.v *= -.3; } L.beam.rotation.z = L.a; } }
+
 /* ---------- merge everything static ---------- */
 for (const [k, list] of bins) { const m = new THREE.Mesh(mergeGeometries(list), M[k]); m.castShadow = k !== 'floor'; m.receiveShadow = true; scene.add(m); }
 
@@ -373,10 +399,10 @@ function frame(now) {
   const tall = camera.aspect < 1, a = yaw + dYaw, fx = -Math.sin(a), fz = -Math.cos(a), back = tall ? 5.1 : 4.1;
   wantC.set(pos.x - fx * back, (tall ? 2.25 : 1.95) - pitch * 1.1, pos.z - fz * back); wantC.x = clamp(wantC.x, -W + .6, W - .6); wantC.y = Math.max(.5, wantC.y); boom(wantC); if (wantC.x < -W + 2.6 && Math.abs(wantC.z - HEARTH) < 3.6) wantC.x = -W + 2.6;
   wantL.set(pos.x + fx * 5, (tall ? 1.75 : 2.3) + pitch * 8, pos.z + fz * 5);
-  stepBook(dt); upK += ((openAt && rd.o ? 1 : 0) - upK) * (reduce || window.__snap ? 1 : 1 - Math.exp(-dt * 3.2));
+  stepBook(dt); stepLevers(Math.min(dt, .033)); upK += ((openAt && rd.o ? 1 : 0) - upK) * (reduce || window.__snap ? 1 : 1 - Math.exp(-dt * 3.2));
   if (openAt && rd.o) { const one = camera.aspect < 1.05, tn = Math.tan(camera.fov * PI / 360), hw = (one ? PW / 2 + .02 : PW + GUT / 2 + .03) / (one ? .97 : .7), hh = (PH / 2 + .035) / (one ? .8 : .72), dist = Math.max(hh / tn, hw / (tn * camera.aspect)); CEN.copy(RB.position); if (one) CEN.addScaledVector(RIGHT, GUT / 2 + PW / 2); wantL.copy(CEN); wantC.copy(CEN); wantC.y += dist; wantC.addScaledVector(UP, -.0005); } you.g.visible = !openAt || cam.distanceTo(pos) > 2.2; 
   if (intro < 1) { intro = Math.min(1, intro + dt / 5.2); const e = ss(0, 1, intro), q = 1 - e; wantC.lerp(tmp.set(2.4, 12.5, -13), q * q); wantL.lerp(tmp.set(-1.5 * q, 10.5, 4), q); wantC.y += Math.sin(e * PI) * .8; cam.copy(wantC); look.copy(wantL); }
-  const k = first || reduce || window.__snap ? 1 : 1 - Math.exp(-dt * (openAt ? 3.2 : 7)); first = false; cam.lerp(wantC, k); look.lerp(wantL, k); camera.position.copy(cam); camera.up.copy(UPY).lerp(UP, ss(.55, 1, upK)).normalize(); camera.lookAt(look); fitText();
+  const k = first || reduce || window.__snap ? 1 : 1 - Math.exp(-dt * (openAt ? 3.2 : 7)); first = false; cam.lerp(wantC, k); look.lerp(wantL, k); camera.position.copy(cam); camera.up.copy(UPY).lerp(UP, ss(.55, 1, upK)).normalize(); camera.lookAt(look); if (window.__peek) { camera.up.set(0, 1, 0); camera.position.set(...window.__peek.slice(0, 3)); camera.lookAt(...window.__peek.slice(3)); } fitText();
   lit.sort((p, q) => p.stand.distanceToSquared(pos) - q.stand.distanceToSquared(pos)); pool.forEach((l, i) => l.position.set(lit[i].x - lit[i].s * .15, 1.35, lit[i].z));
   if (!reduce) { for (const f of fire.children) { const p = f.userData.p; f.scale.set(1, .8 + .35 * Math.sin(t * 7 + p) + .15 * Math.sin(t * 13.3 + p * 2), 1); f.rotation.x = Math.sin(t * 4 + p) * .12; } fireLight.intensity = 24 + Math.sin(t * 9) * 3 + Math.sin(t * 14.7) * 2.4; readers.forEach((p, i) => liveReader(p, i, t, dt)); }
   const d = new Date(), S = d.getSeconds() + (reduce ? 0 : d.getMilliseconds() / 1000), mi = d.getMinutes() + S / 60; clock.s.rotation.z = -S / 30 * PI; clock.m.rotation.z = -mi / 30 * PI; clock.h.rotation.z = -(d.getHours() % 12 + mi / 60) / 6 * PI;

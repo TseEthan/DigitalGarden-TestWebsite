@@ -48,7 +48,7 @@ const lam = (color, map, size, o = {}) => Object.assign(new THREE.MeshLambertMat
 const M = {
   stone: lam('#dfb886', stoneT, 4), trim: lam('#efd0a0', null, 4), brick: lam('#984231', brickT, 1.7), plaster: lam('#e6c99c', null, 4, { emissive: '#6e5232' }), timber: lam('#2f1b14', woodT, 1.5), wood: lam('#6d3a22', woodT, 1.2), dark: lam('#1c120e', null, 1),
   floor: Object.assign(new THREE.MeshPhongMaterial({ color: '#7c7d76', map: floorT, shininess: 34, specular: '#4d3a28' }), { userData: { size: 2.4 } }),
-  books: lam('#ffffff', booksT, 1, { emissive: '#3a2110', emissiveMap: booksT }), leather: lam('#8e332f', null, 1), brass: lam('#c99a4c', null, 1), cream: lam('#e8dcc0', null, 1), coal: lam('#120b09', null, 1),
+  books: lam('#ffffff', booksT, 1, { emissive: '#3a2110', emissiveMap: booksT }), leather: lam('#8e332f', null, 1), brass: lam('#c99a4c', null, 1), cream: lam('#e8dcc0', null, 1), coal: lam('#120b09', null, 1), iron: lam('#2a201b', null, 1),
 };
 const bins = new Map(); const _n = new THREE.Vector3();
 function put(mat, g, keepUV) {
@@ -189,6 +189,36 @@ for (const e of [-1, 1]) for (const x of [-5.6, -3.7, -1.8, 1.8, 3.7, 5.6]) { co
 
 
 
+/* ---------- the gallery: a balcony along the sunny wall, reached by an iron spiral stair ---------- */
+const GLY = 5.2, GLX = W - 2, GLZ = L - .4; // gallery floor height, its inner edge, its half length
+const STC = V3(GLX - 1.02, 0, -16.8), STR = 1, STW = .64, TURN = PI * 2.5, NT = 24; // stair centre and radius, the line you walk, how far it winds, how many treads
+const helix = (u, r = STW, lift = 0) => { const a = -PI / 2 - (1 - u) * TURN; return V3(STC.x + Math.cos(a) * r, GLY * clamp((u * NT + .5) / (NT + 1)) + lift, STC.z + Math.sin(a) * r); };
+const STB0 = V3(STC.x - STW - .35, 0, STC.z + STR + 1.4), STB = V3(STC.x - STW, 0, STC.z + STR + .45), STT = V3(GLX + .45, GLY, STC.z - STW), STT2 = V3(GLX + .78, GLY, STC.z - STW + .6);
+const GX0 = GLX + .12 + .3, GX1 = W - .5 - .3, GZ1 = GLZ - .1 - .3; // where you can stand up there
+{
+  const gap = [STC.z - 1, STC.z - .2], cx = (GLX + W) / 2;
+  box('wood', cx, GLY - .1, 0, W - GLX, .2, 2 * GLZ); box('trim', GLX + .03, GLY - .2, 0, .16, .44, 2 * GLZ); box('trim', GLX - .01, GLY - .02, 0, .24, .07, 2 * GLZ); box('trim', GLX + .02, GLY - .43, 0, .2, .06, 2 * GLZ); box('plaster', (GLX + .1 + W) / 2, GLY - .215, 0, W - GLX - .1, .03, 2 * GLZ); for (let z = -GLZ + .5; z < GLZ; z += 1.6) box('trim', (GLX + .1 + W) / 2, GLY - .26, z, W - GLX - .1, .07, .1); // a warm plaster soffit with light ribs, so the underside never reads as a black band
+  // the rail, open where the stair arrives
+  for (const [z0, z1] of [[-GLZ, gap[0]], [gap[1], GLZ]]) { const zc = (z0 + z1) / 2, len = z1 - z0; box('wood', GLX + .07, GLY + 1, zc, .1, .07, len); box('iron', GLX + .07, GLY + .12, zc, .05, .04, len); for (let z = z0 + .08; z < z1 - .04; z += .15) cyl('iron', GLX + .07, GLY + .56, z, .013, .013, .88, 5); }
+  for (const z of [-GLZ + .05, gap[0], gap[1], -12, -4, 4, 12, GLZ - .05]) box('wood', GLX + .07, GLY + .53, z, .11, 1.06, .11);
+  // iron brackets carry it, a pair either side of each pier
+  for (const z of [-19.35, -12.5, -11.5, -4.5, -3.5, 3.5, 4.5, 11.5, 12.5, 19.35]) { put('iron', new THREE.TorusGeometry(1, .03, 6, 22, PI / 2).scale(1.2, 1.5, 1).translate(W - 1.48, GLY - 1.75, z)); box('iron', W - .3, GLY - 1.2, z, .05, 1.5, .07); box('iron', W - .88, GLY - .23, z, 1.2, .05, .07); }
+  // low bookcases under the high windows
+  for (const bz of BAYS) { const z0 = bz - 2.55, z1 = bz + 2.55, len = z1 - z0; box('dark', W - .13, GLY + .6, bz, .04, 1.2, len); box('wood', W - .31, GLY + 1.2, bz, .42, .05, len + .04); for (const o of [-1, 1]) box('wood', W - .31, GLY + .6, bz + o * len / 2, .4, 1.2, .05);
+    for (let k = 0; k < 3; k++) { const y = GLY + .06 + k * .38; box('wood', W - .31, y - .025, bz, .38, .05, len); shelf(W - .5, z0 + .04, W - .5, z1 - .04, y, -1, 0, .32, .25); } }
+  // the stair: wooden treads winding round an iron column, a brass rail on the outside
+  const da = TURN / NT, w = da / 2 + .03;
+  for (let i = 0; i < NT; i++) { const a = -PI / 2 - TURN + (i + .5) * da, top = GLY * (i + 1) / (NT + 1), sh = new THREE.Shape(); sh.moveTo(Math.cos(-w) * .06, Math.sin(-w) * .06); sh.absarc(0, 0, STR, -w, w, false); sh.lineTo(Math.cos(w) * .06, Math.sin(w) * .06);
+    put('wood', new THREE.ExtrudeGeometry(sh, { depth: .06, bevelEnabled: false, curveSegments: 6 }).rotateX(PI / 2).rotateY(-a).translate(STC.x, top, STC.z)); const bx = STC.x + Math.cos(a) * (STR - .05), bz = STC.z + Math.sin(a) * (STR - .05); cyl('iron', bx, top + .46, bz, .012, .012, .92, 5); }
+  cyl('iron', STC.x, (GLY + 1.1) / 2, STC.z, .065, .065, GLY + 1.1, 12); cyl('iron', STC.x, .03, STC.z, .22, .24, .06, 18); put('brass', new THREE.SphereGeometry(.09, 14, 10).translate(STC.x, GLY + 1.18, STC.z));
+  const rail = []; for (let k = 0; k <= 96; k++) rail.push(helix(k / 96, STR - .05, .92)); rail.push(V3(STC.x + .4, GLY + 1, STC.z - STR + .03), V3(GLX + .07, GLY + 1, STC.z - STR + .03));
+  put('brass', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail), 220, .024, 6)); cyl('brass', rail[0].x, .5, rail[0].z, .03, .035, 1.02, 10);
+  // the landing, railed on both sides
+  box('wood', (STC.x + GLX) / 2 + .05, GLY - .05, STC.z - .6, GLX - STC.x + .1, .1, .8);
+  box('wood', (STC.x + .2 + GLX) / 2, GLY + 1, STC.z - .2, GLX - STC.x - .2, .06, .06); for (let x = STC.x + .25; x < GLX; x += .15) for (const z of [STC.z - .2, STC.z - STR + .03]) cyl('iron', x, GLY + .5, z, .012, .012, 1, 5);
+  CIRC.push([STC.x, STC.z, STR + .02]);
+}
+
 /* ---------- real books: every shelf run filled one book at a time ---------- */
 {
   // three spine designs; each book is tinted by its own color, so no two shelves repeat
@@ -273,8 +303,8 @@ const readers = [[1, 1, 1.1, '#8d4a3a', '#2b1b14', '#8a5a3e'], [-1, 2, -1.1, '#c
 /* ---------- walking ---------- */
 const pos = V3(0, 0, 15.2), vel = V3(0, 0, 0); let heading = 0, yaw = 0, dYaw = 0, pitch = 0, phase = 0, gait = 0, near = null, moved = 0, openAt = null, intro = reduce ? 1 : 0;
 const keys = new Set(), ALIAS = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight' }, code = (e) => ALIAS[e.code] || e.code, padB = [...document.querySelectorAll('#pad button')], busy = () => $('reader').open || $('list').open;
-const press = (k, on) => { if (on) { path = null; then = null; if (sit && k.startsWith('Arrow')) standUp(); } on ? keys.add(k) : keys.delete(k); padB.find((b) => b.dataset.k === k)?.classList.toggle('on', on); if (on) intro = Math.max(intro, .999); };
-addEventListener('keydown', (e) => { if (busy() || e.metaKey || e.ctrlKey || e.altKey) return; const k = code(e); if (k.startsWith('Arrow')) { e.preventDefault(); press(k, true); } else if (k.startsWith('Shift')) keys.add('Shift'); else if ((k === 'Enter' || k === 'Space') && !e.target.closest?.('button')) { if (sit) { e.preventDefault(); standUp(); } else if (near) { e.preventDefault(); openEssay(near.essay); } else if (seatNear) { e.preventDefault(); goSit(seatNear); } } });
+const press = (k, on) => { if (on) { path = null; then = null; if (stair && k.startsWith('Arrow')) { stair.auto = false; stair.then = null; } if (sit && k.startsWith('Arrow')) standUp(); } on ? keys.add(k) : keys.delete(k); padB.find((b) => b.dataset.k === k)?.classList.toggle('on', on); if (on) intro = Math.max(intro, .999); };
+addEventListener('keydown', (e) => { if (busy() || e.metaKey || e.ctrlKey || e.altKey) return; const k = code(e); if (k.startsWith('Arrow')) { e.preventDefault(); press(k, true); } else if (k.startsWith('Shift')) keys.add('Shift'); else if ((k === 'Enter' || k === 'Space') && !e.target.closest?.('button')) { if (sit) { e.preventDefault(); standUp(); } else if (near) { e.preventDefault(); openEssay(near.essay); } else if (seatNear) { e.preventDefault(); goSit(seatNear); } else if (stairNear()) { e.preventDefault(); stairLabel.onclick(); } } });
 addEventListener('keyup', (e) => { const k = code(e); if (k.startsWith('Arrow')) press(k, false); else if (k.startsWith('Shift')) keys.delete('Shift'); });
 const letGo = () => { for (const k of [...keys]) press(k, false); }; addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
 for (const b of padB) { b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(b.dataset.k, true); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => press(b.dataset.k, false)); b.addEventListener('contextmenu', (e) => e.preventDefault()); b.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); press(b.dataset.k, true); } }); b.addEventListener('keyup', (e) => { if (e.code === 'Enter' || e.code === 'Space') press(b.dataset.k, false); }); }
@@ -282,7 +312,7 @@ for (const b of padB) { b.addEventListener('pointerdown', (e) => { e.preventDefa
 const cv = $('room'), ray = new THREE.Raycaster(); let drag = null;
 cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, far: 0 }; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
 cv.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.far += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; dYaw += dx * .0045; pitch = clamp(pitch + dy * .0035, -.35, 1.15); if (drag.far > 6) intro = Math.max(intro, .999); });
-const drop = (e) => { if (drag && drag.far < 6 && e.type === 'pointerup') { ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera); const h = ray.intersectObjects(lit.map((o) => o.mesh))[0]; if (sit) standUp(); else if (h) goRead(h.object.userData.spot); else { const f = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), tmp), S = f && SEATS.find((q) => Math.hypot(f.x - q.x, f.z - q.z) < .75); if (S) goSit(S); else if (f && ray.ray.direction.y < -.02) walkTo(f.clone()); } } drag = null; cv.classList.remove('drag'); }; cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
+const drop = (e) => { if (drag && drag.far < 6 && e.type === 'pointerup') { ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera); const h = ray.intersectObjects(lit.map((o) => o.mesh))[0], hit = tapAt(ray); if (sit) standUp(); else if (h && hit?.[0] !== 'gallery') goRead(h.object.userData.spot); else if (hit) { const [kind, f] = hit, S = kind === 'floor' && SEATS.find((q) => Math.hypot(f.x - q.x, f.z - q.z) < .75); if (S) goSit(S); else if (kind === 'floor') goTo(f, false); else if (kind === 'gallery') goTo(f, true); else if (lvl) goTo(V3(STB0.x - .3, 0, STB0.z + .9), false); else goTo(STT2, true); } } drag = null; cv.classList.remove('drag'); }; cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
 const R = .3;
 function collide(p) {
   for (const [x0, x1, z0, z1] of SOLID) { const a = x0 - R, b = x1 + R, c = z0 - R, d = z1 + R; if (p.x > a && p.x < b && p.z > c && p.z < d) { const o = [p.x - a, b - p.x, p.z - c, d - p.z], i = o.indexOf(Math.min(...o)); if (i === 0) p.x = a; else if (i === 1) p.x = b; else if (i === 2) p.z = c; else p.z = d; } }
@@ -306,8 +336,8 @@ function route(from, to) {
 }
 let path = null, then = null;
 const ring = new THREE.Mesh(new THREE.RingGeometry(.2, .26, 40).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#fff1d6', transparent: true, opacity: 0, depthWrite: false })); ring.position.y = .02; scene.add(ring);
-function walkTo(p, after = null) { const r = route(pos, p); if (!r || !r.length) { if (after) after(); return; } path = r; then = after; const end = r[r.length - 1]; ring.position.x = end.x; ring.position.z = end.z; ring.userData.on = !after; intro = Math.max(intro, .999); $('hint').classList.add('off'); }
-const goRead = (o) => { if (Math.hypot(pos.x - o.stand.x, pos.z - o.stand.z) < .5) { openEssay(o.essay); return; } walkTo(o.stand, () => openEssay(o.essay)); };
+function walkTo(p, after = null) { const r = route(pos, p); if (!r || !r.length) { if (after) after(); return; } path = r; then = after; const end = r[r.length - 1]; ring.position.set(end.x, .02, end.z); ring.userData.on = !after; intro = Math.max(intro, .999); $('hint').classList.add('off'); }
+const goRead = (o) => { if (!lvl && !stair && Math.hypot(pos.x - o.stand.x, pos.z - o.stand.z) < .5) { openEssay(o.essay); return; } goTo(o.stand, false, () => openEssay(o.essay)); };
 
 /* ---------- reading ---------- */
 const reader = $('reader'), list = $('list'); if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'Tap anywhere to walk there. Drag to look around.';
@@ -325,12 +355,12 @@ bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragm
 const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, w < 700 ? 1.5 : 1.75); renderer.setPixelRatio(d); renderer.setSize(w, h, false); composer.setPixelRatio(d); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 70 : 58; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 const cam = V3(0, 2, 19), look = V3(0, 3, 0), wantC = V3(0, 0, 0), wantL = V3(0, 0, 0), tmp = V3(0, 0, 0); let first = true, idle = 0; addEventListener('resize', () => { idle = 0; });
 // the camera never ends up inside a wall: it slides in along the line toward you until the view is clear
-const camBlocked = (x, y, z) => Math.abs(x) > W - .45 || Math.abs(z) > L + 5.8 || WALLS.some(([a, b, c, d, y0, y1]) => x > a - .22 && x < b + .22 && z > c - .22 && z < d + .22 && y > y0 - .1 && y < y1);
-const _h = V3(0, 0, 0), _p = V3(0, 0, 0); function boom(c) { _h.set(pos.x, 1.6, pos.z); let ok = _h.clone(); for (let i = 1; i <= 20; i++) { _p.copy(_h).lerp(c, i / 20); if (camBlocked(_p.x, _p.y, _p.z)) break; ok.copy(_p); } c.copy(ok); }
+const camBlocked = (x, y, z) => Math.abs(x) > W - .45 || (x > GLX - .15 && Math.abs(y - GLY + .05) < .42 && Math.abs(z) < GLZ) || (Math.hypot(x - STC.x, z - STC.z) < STR + .2 && y < GLY + 1.3) || Math.abs(z) > L + 5.8 || WALLS.some(([a, b, c, d, y0, y1]) => x > a - .22 && x < b + .22 && z > c - .22 && z < d + .22 && y > y0 - .1 && y < y1);
+const _h = V3(0, 0, 0), _p = V3(0, 0, 0); function boom(c) { _h.set(pos.x, pos.y + 1.6, pos.z); let ok = _h.clone(); for (let i = 1; i <= 20; i++) { _p.copy(_h).lerp(c, i / 20); if (camBlocked(_p.x, _p.y, _p.z)) break; ok.copy(_p); } c.copy(ok); }
 
 /* ---------- sitting by the fire ---------- */
 let sit = null, seatNear = null, slow = 0; // sit: { s: the seat, k: 0 standing .. 1 settled, out: getting up }
-const goSit = (S) => walkTo(V3(S.x + S.fx * .78, 0, S.z + S.fz * .78), () => { sit = { s: S, k: 0, out: false }; $('hint').classList.add('off'); });
+const goSit = (S) => goTo(V3(S.x + S.fx * .78, 0, S.z + S.fz * .78), false, () => { sit = { s: S, k: 0, out: false }; $('hint').classList.add('off'); });
 const standUp = () => { if (sit && !sit.out) { sit.out = true; yaw = sit.s.r; dYaw = 0; pitch = 0; } };
 const seatLabel = document.createElement('button'); seatLabel.type = 'button'; seatLabel.className = 'seat'; seatLabel.hidden = true; seatLabel.onclick = () => (sit ? standUp() : seatNear && goSit(seatNear)); $('labels').append(seatLabel);
 const angle = (a) => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
@@ -343,29 +373,73 @@ function stepSit(dt) {
   pose.rise = 0; pose.lean = .03 - .13 * b; pose.roll = 0; pose.hx += (-.05 * b - pose.hx) * Math.min(1, dt * 4); pose.lid = .32 * b; pose.mc = .5 + .32 * b; me.root.position.y = .935 - (.935 - .57) * b;
   if (sit.out && sit.k <= 0) { sit = null; slow = 1.5; me.root.position.y = .935; pose.lid = 0; pose.mc = .5; for (const [th] of me.legs) th.rotation.y = 0; }
 }
+/* ---------- the stair: one winding track between the floor and the gallery ---------- */
+let lvl = 0, stair = null; // lvl: 0 on the floor, 1 on the gallery; stair: where you are on the track, which way you're going, what happens at the end
+const TRACK = [STB0, STB]; for (let k = 0; k <= 72; k++) TRACK.push(helix(k / 72)); TRACK.push(STT, STT2);
+function climb(dir, auto = false, after = null) {
+  const pts = TRACK.map((p) => p.clone()); if (dir > 0) pts[0].set(pos.x, 0, pos.z); else pts[pts.length - 1].set(pos.x, GLY, pos.z);
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  stair = { pts, cum, len: cum[cum.length - 1], s: dir > 0 ? 0 : cum[cum.length - 1], dir, v: Math.hypot(vel.x, vel.z) * dir, auto, then: after, prev: 1 }; path = null; then = null; vel.set(0, 0, 0); ring.userData.on = false; $('hint').classList.add('off');
+}
+const onTrack = (s, out) => { const { pts, cum } = stair; let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const f = clamp((s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1])); return out.copy(pts[i - 1]).lerp(pts[i], f); };
+function walkG(p, after = null) { const q = V3(clamp(p.x, GX0, GX1), GLY, clamp(p.z, -GZ1, GZ1)); path = [q]; then = after; ring.position.set(q.x, GLY + .02, q.z); ring.userData.on = !after; intro = Math.max(intro, .999); $('hint').classList.add('off'); }
+// go anywhere: up or down the stair first if the place is on the other level
+function goTo(p, up, after = null) {
+  if (stair) { stair.auto = true; stair.dir = up ? 1 : -1; stair.then = () => goTo(p, up, after); return; }
+  if (!lvl && up) walkTo(STB, () => climb(1, true, () => walkG(p, after)));
+  else if (lvl && !up) walkG(STT, () => climb(-1, true, () => walkTo(p, after)));
+  else if (lvl) walkG(p, after); else walkTo(p, after);
+}
+const _q = V3(0, 0, 0), _q2 = V3(0, 0, 0);
+function stepStair(dt, iy, talk) {
+  const S = stair; if (iy < 0 && S.prev >= 0) { S.dir = -S.dir; S.auto = false; S.then = null; } S.prev = iy; // back turns you round, like on the floor
+  const fast = keys.has('Shift') ? 1.6 : 1, want = talk ? 0 : iy ? S.dir * 1.35 * fast : S.auto ? S.dir * 1.35 : 0; S.v += (want - S.v) * (1 - Math.exp(-dt * 6));
+  const was = S.s; S.s = clamp(S.s + S.v * dt, 0, S.len); onTrack(S.s, pos); onTrack(clamp(S.s + (S.v >= 0 ? .25 : -.25), 0, S.len), _q2);
+  const dx = _q2.x - pos.x, dz = _q2.z - pos.z; if (Math.abs(S.v) > .05 && Math.hypot(dx, dz) > .02) heading += angle(Math.atan2(-dx, -dz) - heading) * (1 - Math.exp(-dt * 10));
+  const real = Math.abs(S.s - was) / Math.max(dt, 1e-4);
+  if ((S.s >= S.len && S.v > 0) || (S.s <= 0 && S.v < 0)) { // off the stair
+    lvl = S.s > 0 ? 1 : 0; pos.y = lvl ? GLY : 0; const f = S.then; stair = null; yaw = heading; dYaw = 0; pitch = 0; slow = 1.5;
+    if (f) f();
+  }
+  return real;
+}
+const stairLabel = document.createElement('button'); stairLabel.type = 'button'; stairLabel.className = 'seat'; stairLabel.hidden = true; $('labels').append(stairLabel);
+stairLabel.onclick = () => { if (stair) return; if (lvl) goTo(V3(STB0.x - .3, 0, STB0.z + .9), false); else goTo(STT2, true); };
+const stairNear = () => !stair && !sit && !openAt && !path && (lvl ? Math.hypot(pos.x - STT.x, pos.z - STT.z) < 2.2 : Math.hypot(pos.x - STB.x, pos.z - STB.z) < 2.4);
+const GBOX = new THREE.Box3(V3(GLX - .12, GLY - .45, -GLZ), V3(W, GLY + 1.1, GLZ)), SBOX = new THREE.Box3(V3(STC.x - STR, 0, STC.z - STR), V3(STC.x + STR, GLY + 1.2, STC.z + STR));
+function tapAt(r) { // where did a tap land: the floor, the gallery, or the stair?
+  const o = r.ray.origin, hits = [], fl = r.ray.direction.y < -.02 && r.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), V3(0, 0, 0)); if (fl) hits.push(['floor', fl]);
+  const g = r.ray.intersectBox(GBOX, V3(0, 0, 0)); if (g) hits.push(['gallery', g]); const st = r.ray.intersectBox(SBOX, V3(0, 0, 0)); if (st) hits.push(['stair', st]);
+  hits.sort((a, b) => a[1].distanceTo(o) - b[1].distanceTo(o)); return hits[0] || null;
+}
+
 function step(dt, t) {
   if (sit) { stepSit(dt); me.apply(pose, reduce ? 0 : t, dt); you.g.position.copy(pos); you.g.rotation.y = heading; blob.position.x = pos.x; blob.position.z = pos.z; near = null; return; }
   const talk = busy(), ix = talk ? 0 : (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0), iy = talk ? 0 : (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0), on = ix || iy;
-  if (on) { yaw += dYaw * Math.min(1, dt * 4); dYaw -= dYaw * Math.min(1, dt * 4); pitch += (0 - pitch) * Math.min(1, dt * 1.6); yaw -= ix * dt * (iy ? 1.5 : 1.9); moved += dt; if (moved > 2.2) $('hint').classList.add('off'); }
+  if (on && !stair) { yaw += dYaw * Math.min(1, dt * 4); dYaw -= dYaw * Math.min(1, dt * 4); pitch += (0 - pitch) * Math.min(1, dt * 1.6); yaw -= ix * dt * (iy ? 1.5 : 1.9); moved += dt; if (moved > 2.2) $('hint').classList.add('off'); }
   const sp = (keys.has('Shift') ? 5.6 : 3.3) * (iy ? 1 : .55), n = Math.hypot(ix, iy) || 1, f = [-Math.sin(yaw), -Math.cos(yaw)], r = [Math.cos(yaw), -Math.sin(yaw)], k = 1 - Math.exp(-dt * 10); let tx = on ? (f[0] * iy + r[0] * ix) / n * sp : 0, tz = on ? (f[1] * iy + r[1] * ix) / n * sp : 0, auto = false;
   // following a tapped path: walk (or run, if it's far), slow down for the last step, turn the camera gently to follow
   if (path && !on && !talk) { let w = path[0], dx = w.x - pos.x, dz = w.z - pos.z, d = Math.hypot(dx, dz); if (d < (path.length > 1 ? .35 : .06)) { path.shift(); if (!path.length) { path = null; const f2 = then; then = null; if (f2) f2(); } else { w = path[0]; dx = w.x - pos.x; dz = w.z - pos.z; d = Math.hypot(dx, dz); } }
     if (path) { let left = d; for (let i = 1; i < path.length; i++) left += path[i].distanceTo(path[i - 1]); const v = Math.min(left > 9 ? 5.2 : 3.3, .6 + left * 2.4); tx = dx / d * v; tz = dz / d * v; auto = true; } }
-  vel.x += (tx - vel.x) * k; vel.z += (tz - vel.z) * k; const ox = pos.x, oz = pos.z; pos.x += vel.x * dt; pos.z += vel.z * dt; collide(pos); const real = Math.hypot(pos.x - ox, pos.z - oz) / Math.max(dt, 1e-4);
-  near = null; let best = 1.5; for (const o of lit) { const d = Math.hypot(pos.x - o.stand.x, pos.z - o.stand.z); if (d < best) { best = d; near = o; } }
-  let want = heading; if (on || auto) want = Math.atan2(-tx, -tz); else if (near && real < .3) want = Math.atan2(-(near.book.x - pos.x), -(near.book.z - pos.z)); let da = ((want - heading + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; heading += da * (1 - Math.exp(-dt * (on || auto ? 11 : 4))); if (auto) { const dy = ((heading - yaw + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; yaw += dy * (1 - Math.exp(-dt * 1.6)); pitch += (0 - pitch) * Math.min(1, dt * 1.2); }
-  gait += (clamp(real / 3.3, 0, 1.35) - gait) * (1 - Math.exp(-dt * 9)); phase += real * dt * 2.35; const s = Math.sin(phase), c = Math.cos(phase);
+  let real;
+  if (stair) real = stepStair(dt, iy, talk);
+  else { vel.x += (tx - vel.x) * k; vel.z += (tz - vel.z) * k; const ox = pos.x, oz = pos.z; pos.x += vel.x * dt; pos.z += vel.z * dt; if (lvl) { pos.x = clamp(pos.x, GX0, GX1); pos.z = clamp(pos.z, -GZ1, GZ1); } else collide(pos); real = Math.hypot(pos.x - ox, pos.z - oz) / Math.max(dt, 1e-4);
+    // walking onto the stair: at its foot heading in, or at the top heading out over the landing
+    const ln = Math.hypot(tx, tz); if (on && ln > .1 && !talk) { if (!lvl && Math.hypot(pos.x - STB.x, pos.z - STB.z) < .5 && -tz / ln > .5) climb(1); else if (lvl && Math.hypot(pos.x - STT.x, pos.z - STT.z) < .5 && -tx / ln > .5) climb(-1); } }
+  near = null; let best = lvl || stair ? 0 : 1.5; for (const o of lit) { const d = Math.hypot(pos.x - o.stand.x, pos.z - o.stand.z); if (d < best) { best = d; near = o; } }
+  let want = heading; if (stair) want = heading; else if (on || auto) want = Math.atan2(-tx, -tz); else if (near && real < .3) want = Math.atan2(-(near.book.x - pos.x), -(near.book.z - pos.z)); let da = ((want - heading + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; if (!stair) heading += da * (1 - Math.exp(-dt * (on || auto ? 11 : 4))); if (auto) { const dy = ((heading - yaw + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; yaw += dy * (1 - Math.exp(-dt * 1.6)); pitch += (0 - pitch) * Math.min(1, dt * 1.2); }
+  gait += (clamp(real / (stair ? 1.6 : 3.3), 0, 1.35) - gait) * (1 - Math.exp(-dt * 9)); phase += real * dt * (stair ? 4.6 : 2.35); const s = Math.sin(phase), c = Math.cos(phase);
   // legs swing (signs flipped because he faces +z); hands hang at his sides and swing against the legs
-  [[1, 0], [-1, 1]].forEach(([d, i]) => { const [th, shn] = me.legs[i]; th.rotation.x = -(s * d * .62 * gait + .04); shn.rotation.x = (.06 + Math.max(0, c * d) * .95) * gait; });
+  [[1, 0], [-1, 1]].forEach(([d, i]) => { const [th, shn] = me.legs[i]; th.rotation.x = -(s * d * .62 * gait + .04); shn.rotation.x = (.06 + Math.max(0, c * d) * (stair ? 1.35 : .95)) * gait; if (stair) th.rotation.x -= Math.max(0, c * d) * .35 * gait; });
   for (const [k, A] of [[-1, 'R'], [1, 'L']]) { pose[A + 'x'] = k * .235; pose[A + 'y'] = -.05 + .03 * gait; pose[A + 'z'] = .03 + k * s * .2 * gait; pose[A + 'Nx'] = -k; pose[A + 'Ny'] = 0; pose[A + 'Nz'] = .2; }
-  const br = reduce ? 0 : Math.sin(t * 1.7) * .004; pose.rise = Math.abs(c) * .045 * gait - .02 * gait + br; pose.lean = .03 + .05 * gait; pose.roll = -s * .018 * gait; pose.hx += ((near && !on ? .3 : 0) - pose.hx) * (1 - Math.exp(-dt * 6)); me.apply(pose, reduce ? 0 : t, dt); you.g.position.copy(pos); you.g.rotation.y = heading; blob.position.x = pos.x; blob.position.z = pos.z;
+  const br = reduce ? 0 : Math.sin(t * 1.7) * .004; pose.rise = Math.abs(c) * .045 * gait - .02 * gait + br; pose.lean = .03 + .05 * gait; pose.roll = -s * .018 * gait; pose.hx += ((near && !on ? .3 : 0) - pose.hx) * (1 - Math.exp(-dt * 6)); me.apply(pose, reduce ? 0 : t, dt); you.g.position.copy(pos); you.g.rotation.y = heading; blob.position.set(pos.x, pos.y + .015, pos.z); blob.visible = !stair;
 }
 
 // the readers: breathing, turning pages, and looking up when you pass
 const _v = V3(0, 0, 0);
 function liveReader(p, i, t, dt) {
   p.body.scale.y = 1 + Math.sin(t * 1.25 + i * 1.7) * .006;
-  _v.set(pos.x, 1.62, pos.z); p.g.worldToLocal(_v); _v.y -= 1.62; const d = Math.hypot(_v.x, _v.z), yaw = Math.atan2(-_v.x, -_v.z), want = d < 3.4 && Math.abs(yaw) < 1.35 && !openAt;
+  _v.set(pos.x, pos.y + 1.62, pos.z); p.g.worldToLocal(_v); _v.y -= 1.62; const d = Math.hypot(_v.x, _v.z), yaw = Math.atan2(-_v.x, -_v.z), want = d < 3.4 && Math.abs(yaw) < 1.35 && !openAt;
   if (want && !p.look) p.nod = 0; p.look = want; p.nod += dt;
   const ty = want ? clamp(yaw, -1, 1) : Math.sin(t * .35 + i * 2) * .14, tp = want ? clamp(Math.atan2(_v.y + .35, d), -.3, .25) - (p.nod < .9 ? Math.sin(clamp((p.nod - .35) / .5) * PI) * .22 : 0) : -.42;
   const k = 1 - Math.exp(-dt * (want ? 3.5 : 1.6)); p.yaw += (ty - p.yaw) * k; p.pitch += (tp - p.pitch) * k; p.head.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
@@ -377,18 +451,20 @@ function liveReader(p, i, t, dt) {
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (now - (frame.t || now)) / 1000), t = now / 1000; frame.t = now; idle = reader.open ? idle + dt : 0; if (idle > 3.5 && !window.__snap) return; step(dt, t);
   const tall = camera.aspect < 1, a = yaw + dYaw, fx = -Math.sin(a), fz = -Math.cos(a), back = tall ? 5.1 : 4.1;
-  wantC.set(pos.x - fx * back, (tall ? 2.25 : 1.95) - pitch * 1.1, pos.z - fz * back); wantC.x = clamp(wantC.x, -W + .6, W - .6); wantC.y = Math.max(.5, wantC.y); boom(wantC); if (wantC.x < -W + 2.6 && Math.abs(wantC.z - HEARTH) < 3.6) wantC.x = -W + 2.6;
-  wantL.set(pos.x + fx * 5, (tall ? 1.75 : 2.3) + pitch * 8, pos.z + fz * 5);
+  wantC.set(pos.x - fx * back, pos.y + (tall ? 2.25 : 1.95) - pitch * 1.1, pos.z - fz * back); wantC.x = clamp(wantC.x, -W + .6, W - .6); wantC.y = Math.max(pos.y + .5, wantC.y); boom(wantC); if (wantC.x < -W + 2.6 && Math.abs(wantC.z - HEARTH) < 3.6) wantC.x = -W + 2.6;
+  wantL.set(pos.x + fx * 5, pos.y + (tall ? 1.75 : 2.3) + pitch * 8, pos.z + fz * 5);
+  if (stair) { const m = tall ? 1.3 : 1; wantC.set(STC.x - 4.2 * m, pos.y + 1.5, STC.z + 3.6 * m); wantL.set(pos.x, pos.y + 1.05, pos.z); } // on the stair a still camera out in the room rises with you
   slow = Math.max(0, slow - dt); if (sit && sit.k > .2 && !sit.out) { const S = sit.s, sx = S.fz * S.side, sz = -S.fx * S.side; const f = tall ? .15 : .3, sd = tall ? 2.9 : 2.5, lf = tall ? .35 : .95; wantC.set(S.x + S.fx * f + sx * sd, 1.3, S.z + S.fz * f + sz * sd); wantL.set(S.x + S.fx * lf, .95, S.z + S.fz * lf); }
-  stepLevers(Math.min(dt, .033));
+  stepLevers(Math.min(dt, .033)); shaftM.opacity = .17 - .1 * ss(3.4, 6.2, cam.y); // up on the gallery you stand inside the sunbeams: thin them so they don't wash the view out
   if (openAt) { wantC.set(openAt.x - openAt.s * 1.75, 1.95, openAt.z + openAt.s * .55); wantL.set(openAt.x + openAt.s * 1.4, .55, openAt.z - (tall ? 0 : openAt.s * 0)); const side = innerWidth > 900 ? 1.15 : 0; wantL.z += openAt.s * side; }
   if (intro < 1) { intro = Math.min(1, intro + dt / 5.2); const e = ss(0, 1, intro), q = 1 - e; wantC.lerp(tmp.set(2.4, 12.5, -13), q * q); wantL.lerp(tmp.set(-1.5 * q, 10.5, 4), q); wantC.y += Math.sin(e * PI) * .8; cam.copy(wantC); look.copy(wantL); }
-  const k = first || reduce || window.__snap ? 1 : 1 - Math.exp(-dt * (openAt ? 3.2 : sit || slow ? 2 : 7)); first = false; cam.lerp(wantC, k); look.lerp(wantL, k); camera.position.copy(cam); camera.lookAt(look); if (window.__peek) { camera.up.set(0, 1, 0); camera.position.set(...window.__peek.slice(0, 3)); camera.lookAt(...window.__peek.slice(3)); }
+  const k = first || reduce || window.__snap ? 1 : 1 - Math.exp(-dt * (openAt ? 3.2 : stair ? 3 : sit || slow ? 2 : 7)); first = false; cam.lerp(wantC, k); look.lerp(wantL, k); camera.position.copy(cam); camera.lookAt(look); if (window.__peek) { camera.up.set(0, 1, 0); camera.position.set(...window.__peek.slice(0, 3)); camera.lookAt(...window.__peek.slice(3)); }
   lit.sort((p, q) => p.stand.distanceToSquared(pos) - q.stand.distanceToSquared(pos)); pool.forEach((l, i) => l.position.set(lit[i].x - lit[i].s * .15, 1.35, lit[i].z));
   if (!reduce) { for (const f of fire.children) { const p = f.userData.p; f.scale.set(1, .8 + .35 * Math.sin(t * 7 + p) + .15 * Math.sin(t * 13.3 + p * 2), 1); f.rotation.x = Math.sin(t * 4 + p) * .12; } fireLight.intensity = 24 + Math.sin(t * 9) * 3 + Math.sin(t * 14.7) * 2.4; readers.forEach((p, i) => liveReader(p, i, t, dt)); }
   const d = new Date(), S = d.getSeconds() + (reduce ? 0 : d.getMilliseconds() / 1000), mi = d.getMinutes() + S / 60; clock.s.rotation.z = -S / 30 * PI; clock.m.rotation.z = -mi / 30 * PI; clock.h.rotation.z = -(d.getHours() % 12 + mi / 60) / 6 * PI;
-  seatNear = null; if (!sit && !openAt && !path) { let best = 1.7; for (const S of SEATS) { const d = Math.hypot(pos.x - S.x - S.fx * .5, pos.z - S.z - S.fz * .5); if (d < best) { best = d; seatNear = S; } } }
+  seatNear = null; if (!sit && !openAt && !path && !lvl && !stair) { let best = 1.7; for (const S of SEATS) { const d = Math.hypot(pos.x - S.x - S.fx * .5, pos.z - S.z - S.fz * .5); if (d < best) { best = d; seatNear = S; } } }
   { const S = sit && !sit.out && sit.k > .9 ? sit.s : seatNear; seatLabel.hidden = !S || intro < .8; if (S) { seatLabel.textContent = sit ? 'Stand up' : 'Sit by the fire'; tmp.set(S.x, sit ? 1.85 : 1.35, S.z).project(camera); const w = seatLabel.offsetWidth, h = seatLabel.offsetHeight, x = clamp((tmp.x + 1) / 2 * innerWidth, w / 2 + 10, innerWidth - w / 2 - 10), y = clamp((1 - tmp.y) / 2 * innerHeight, h + 90, innerHeight - 90); seatLabel.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h).toFixed(1)}px)`; } }
+  { const on = stairNear(); stairLabel.hidden = !on || intro < .8; if (on) { stairLabel.textContent = lvl ? 'Go back down' : 'Climb to the gallery'; (lvl ? tmp.set(STT.x, GLY + 1.9, STT.z) : tmp.set(STB.x, 2.1, STB.z - .6)).project(camera); const w = stairLabel.offsetWidth, h = stairLabel.offsetHeight, x = clamp((tmp.x + 1) / 2 * innerWidth, w / 2 + 10, innerWidth - w / 2 - 10), y = clamp((1 - tmp.y) / 2 * innerHeight, h + 90, innerHeight - 90); stairLabel.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h).toFixed(1)}px)`; } }
   const taken = []; for (const o of lit) { tmp.copy(o.book).setY(1.72); const far = tmp.distanceTo(camera.position); tmp.project(camera); const vis = intro > .8 && !openAt && !sit && tmp.z < 1 && Math.abs(tmp.x) < 1.15 && Math.abs(tmp.y) < 1.1 && far < 24, b = o.label, is = o === near; b.hidden = !vis; if (!vis) continue; b.classList.toggle('near', is); const w = b.offsetWidth, h = b.offsetHeight, sc = is ? 1 : clamp(1.15 - far * .025, .72, 1), x = clamp((tmp.x + 1) / 2 * innerWidth, w / 2 + 10, innerWidth - w / 2 - 10), y = clamp((1 - tmp.y) / 2 * innerHeight, h + 90, innerHeight - 20); const bx = [x - w / 2 * sc, x + w / 2 * sc, y - h * sc, y]; if (taken.some((q) => bx[0] < q[1] + 6 && bx[1] > q[0] - 6 && bx[2] < q[3] + 6 && bx[3] > q[2] - 6)) { b.hidden = true; continue; } taken.push(bx); b.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h).toFixed(1)}px) scale(${sc.toFixed(3)})`; b.style.transformOrigin = '50% 100%'; b.style.zIndex = is ? 99 : 60 - far | 0; }
   ring.material.opacity += ((path && ring.userData.on ? .55 : 0) - ring.material.opacity) * Math.min(1, dt * 8); ring.visible = ring.material.opacity > .01;
   composer.render();

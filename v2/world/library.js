@@ -206,7 +206,7 @@ const readers = [[1, 1, 1.1, '#8d4a3a', '#2b1b14', '#8a5a3e'], [-1, 2, -1.1, '#c
 /* ---------- walking ---------- */
 const pos = V3(0, 0, 15.2), vel = V3(0, 0, 0); let heading = 0, yaw = 0, dYaw = 0, pitch = 0, phase = 0, gait = 0, near = null, moved = 0, openAt = null, intro = reduce ? 1 : 0;
 const keys = new Set(), ALIAS = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight' }, code = (e) => ALIAS[e.code] || e.code, padB = [...document.querySelectorAll('#pad button')], busy = () => $('reader').open || $('list').open;
-const press = (k, on) => { on ? keys.add(k) : keys.delete(k); padB.find((b) => b.dataset.k === k)?.classList.toggle('on', on); if (on) intro = Math.max(intro, .999); };
+const press = (k, on) => { if (on) { path = null; then = null; } on ? keys.add(k) : keys.delete(k); padB.find((b) => b.dataset.k === k)?.classList.toggle('on', on); if (on) intro = Math.max(intro, .999); };
 addEventListener('keydown', (e) => { if (busy() || e.metaKey || e.ctrlKey || e.altKey) return; const k = code(e); if (k.startsWith('Arrow')) { e.preventDefault(); press(k, true); } else if (k.startsWith('Shift')) keys.add('Shift'); else if ((k === 'Enter' || k === 'Space') && near && !e.target.closest?.('button')) { e.preventDefault(); openEssay(near.essay); } });
 addEventListener('keyup', (e) => { const k = code(e); if (k.startsWith('Arrow')) press(k, false); else if (k.startsWith('Shift')) keys.delete('Shift'); });
 const letGo = () => { for (const k of [...keys]) press(k, false); }; addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
@@ -215,23 +215,42 @@ for (const b of padB) { b.addEventListener('pointerdown', (e) => { e.preventDefa
 const cv = $('room'), ray = new THREE.Raycaster(); let drag = null;
 cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, far: 0 }; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
 cv.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.far += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; dYaw += dx * .0045; pitch = clamp(pitch + dy * .0035, -.35, 1.15); if (drag.far > 6) intro = Math.max(intro, .999); });
-const drop = (e) => { if (drag && drag.far < 6 && e.type === 'pointerup') { ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera); const h = ray.intersectObjects(lit.map((o) => o.mesh))[0]; if (h) openEssay(h.object.userData.spot.essay); } drag = null; cv.classList.remove('drag'); }; cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
+const drop = (e) => { if (drag && drag.far < 6 && e.type === 'pointerup') { ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera); const h = ray.intersectObjects(lit.map((o) => o.mesh))[0]; if (h) goRead(h.object.userData.spot); else { const f = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), tmp); if (f && ray.ray.direction.y < -.02) walkTo(f.clone()); } } drag = null; cv.classList.remove('drag'); }; cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
 const R = .3;
 function collide(p) {
   for (const [x0, x1, z0, z1] of SOLID) { const a = x0 - R, b = x1 + R, c = z0 - R, d = z1 + R; if (p.x > a && p.x < b && p.z > c && p.z < d) { const o = [p.x - a, b - p.x, p.z - c, d - p.z], i = o.indexOf(Math.min(...o)); if (i === 0) p.x = a; else if (i === 1) p.x = b; else if (i === 2) p.z = c; else p.z = d; } }
   for (const [x, z, r] of CIRC) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), m = r + R - .04; if (d < m && d > 1e-4) { p.x = x + dx / d * m; p.z = z + dz / d * m; } }
   p.x = clamp(p.x, -W + .75, W - .75); p.z = clamp(p.z, -L + .7, L - .7);
 }
+// can you stand here? (a little extra room so paths keep clear of corners)
+const free = (x, z, pad = .08) => { if (Math.abs(x) > W - .75 || Math.abs(z) > L - .7) return false; for (const [x0, x1, z0, z1] of SOLID) if (x > x0 - R - pad && x < x1 + R + pad && z > z0 - R - pad && z < z1 + R + pad) return false; for (const [cx, cz, r] of CIRC) if (Math.hypot(x - cx, z - cz) < r + R + pad - .04) return false; return true; };
+const clear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / .1); for (let i = 1; i <= n; i++) if (!free(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
+/* tap to walk: a grid search around the furniture, then the corners pulled tight */
+const G = .25, GX = Math.ceil(2 * W / G) + 1, GZ = Math.ceil(2 * (L + 7) / G) + 1, gx = (i) => -W + i * G, gz = (j) => -(L + 7) + j * G;
+let OPEN = null; const grid = () => { if (!OPEN) { OPEN = new Uint8Array(GX * GZ); for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) OPEN[j * GX + i] = free(gx(i), gz(j)) ? 1 : 0; } return OPEN; };
+function route(from, to) {
+  const o = grid(), cell = (p) => [clamp(Math.round((p.x + W) / G), 0, GX - 1), clamp(Math.round((p.z + L + 7) / G), 0, GZ - 1)], near = ([i, j]) => { let best = null, bd = 1e9; for (let dj = -8; dj <= 8; dj++) for (let di = -8; di <= 8; di++) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= GX || b >= GZ || !o[b * GX + a]) continue; const d = di * di + dj * dj; if (d < bd) { bd = d; best = [a, b]; } } return best; };
+  const s = near(cell(from)), e = near(cell(to)); if (!s || !e) return null; const S = s[1] * GX + s[0], E = e[1] * GX + e[0], g = new Float32Array(GX * GZ).fill(1e9), came = new Int32Array(GX * GZ).fill(-1), heap = [[0, S]]; g[S] = 0;
+  const h = (k) => Math.hypot(k % GX - e[0], (k / GX | 0) - e[1]);
+  while (heap.length) { let bi = 0; for (let i = 1; i < heap.length; i++) if (heap[i][0] < heap[bi][0]) bi = i; const [, k] = heap[bi]; heap[bi] = heap[heap.length - 1]; heap.pop(); if (k === E) break; const i = k % GX, j = k / GX | 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= GX || b >= GZ) continue; const n = b * GX + a; if (!o[n] || (di && dj && (!o[j * GX + a] || !o[b * GX + i]))) continue; const c = g[k] + (di && dj ? 1.414 : 1); if (c < g[n]) { g[n] = c; came[n] = k; heap.push([c + h(n), n]); } } }
+  if (came[E] < 0 && E !== S) return null; const pts = []; for (let k = E; k !== -1; k = came[k]) pts.unshift(V3(gx(k % GX), 0, gz(k / GX | 0))); if (free(to.x, to.z)) pts.push(V3(to.x, 0, to.z));
+  const out = [V3(from.x, 0, from.z)]; let a = 0; while (a < pts.length - 1) { let b = pts.length - 1; while (b > a + 1 && !clear(a ? pts[a] : out[0], pts[b])) b--; out.push(pts[b]); a = b; } return out.slice(1);
+}
+let path = null, then = null;
+const ring = new THREE.Mesh(new THREE.RingGeometry(.2, .26, 40).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#fff1d6', transparent: true, opacity: 0, depthWrite: false })); ring.position.y = .02; scene.add(ring);
+function walkTo(p, after = null) { const r = route(pos, p); if (!r || !r.length) { if (after) after(); return; } path = r; then = after; const end = r[r.length - 1]; ring.position.x = end.x; ring.position.z = end.z; ring.userData.on = !after; intro = Math.max(intro, .999); $('hint').classList.add('off'); }
+const goRead = (o) => { if (Math.hypot(pos.x - o.stand.x, pos.z - o.stand.z) < .5) { openEssay(o.essay); return; } walkTo(o.stand, () => openEssay(o.essay)); };
 
 /* ---------- reading ---------- */
-const reader = $('reader'), list = $('list');
+const reader = $('reader'), list = $('list'); if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'Tap anywhere to walk there. Drag to look around.';
 function show(essay) { reader.querySelector('.meta').textContent = `${essay.tag} · ${essay.date} · ${essay.time}`; $('readH').textContent = essay.title; reader.querySelector('.reader-body').innerHTML = essay.body; if (list.open) list.close(); letGo(); openAt = SPOTS.find((o) => o.essay === essay) || null; if (!reader.open) reader.showModal(); reader.scrollTop = 0; $('hint').classList.add('off'); intro = 1; }
 const openEssay = (essay) => { if (location.hash !== '#' + essay.slug) history.pushState(null, '', '#' + essay.slug); show(essay); };
 const fromHash = () => { const e = ESSAYS.find((x) => '#' + x.slug === location.hash); if (e) show(e); else if (reader.open) reader.close(); };
 addEventListener('popstate', fromHash); reader.addEventListener('close', () => { openAt = null; if (location.hash) history.replaceState(null, '', location.pathname); }); for (const b of document.querySelectorAll('dialog .close')) b.onclick = () => b.closest('dialog').close(); for (const d of [reader, list]) d.addEventListener('click', (e) => { if (e.target === d && e.offsetX < 0 | (d === list && (e.offsetY < 0 || e.offsetX > d.offsetWidth || e.offsetY > d.offsetHeight))) d.close(); });
 $('listBtn').onclick = () => { letGo(); list.showModal(); };
 for (const e of ESSAYS) { const li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.textContent = e.title; s.textContent = `${e.date} · ${e.time}`; b.append(s); b.onclick = () => openEssay(e); li.append(b); list.querySelector('ul').append(li); }
-for (const o of lit) { const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.textContent = o.essay.title; s.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap to read' : 'Press Enter to read'; b.append(s); b.onclick = () => openEssay(o.essay); $('labels').append(b); o.label = b; }
+for (const o of lit) { const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.textContent = o.essay.title; s.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap to read' : 'Click or press Enter to read'; b.append(s); b.onclick = () => goRead(o); $('labels').append(b); o.label = b; }
 
 /* ---------- picture ---------- */
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .32, .6, .95); composer.addPass(bloom); composer.addPass(new OutputPass());
@@ -241,10 +260,13 @@ const cam = V3(0, 2, 19), look = V3(0, 3, 0), wantC = V3(0, 0, 0), wantL = V3(0,
 function step(dt, t) {
   const talk = busy(), ix = talk ? 0 : (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0), iy = talk ? 0 : (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0), on = ix || iy;
   if (on) { yaw += dYaw * Math.min(1, dt * 4); dYaw -= dYaw * Math.min(1, dt * 4); pitch += (0 - pitch) * Math.min(1, dt * 1.6); yaw -= ix * dt * (iy ? 1.5 : 1.9); moved += dt; if (moved > 2.2) $('hint').classList.add('off'); }
-  const sp = (keys.has('Shift') ? 5.6 : 3.3) * (iy ? 1 : .55), n = Math.hypot(ix, iy) || 1, f = [-Math.sin(yaw), -Math.cos(yaw)], r = [Math.cos(yaw), -Math.sin(yaw)], tx = on ? (f[0] * iy + r[0] * ix) / n * sp : 0, tz = on ? (f[1] * iy + r[1] * ix) / n * sp : 0, k = 1 - Math.exp(-dt * 10);
+  const sp = (keys.has('Shift') ? 5.6 : 3.3) * (iy ? 1 : .55), n = Math.hypot(ix, iy) || 1, f = [-Math.sin(yaw), -Math.cos(yaw)], r = [Math.cos(yaw), -Math.sin(yaw)], k = 1 - Math.exp(-dt * 10); let tx = on ? (f[0] * iy + r[0] * ix) / n * sp : 0, tz = on ? (f[1] * iy + r[1] * ix) / n * sp : 0, auto = false;
+  // following a tapped path: walk (or run, if it's far), slow down for the last step, turn the camera gently to follow
+  if (path && !on && !talk) { let w = path[0], dx = w.x - pos.x, dz = w.z - pos.z, d = Math.hypot(dx, dz); if (d < (path.length > 1 ? .35 : .06)) { path.shift(); if (!path.length) { path = null; const f2 = then; then = null; if (f2) f2(); } else { w = path[0]; dx = w.x - pos.x; dz = w.z - pos.z; d = Math.hypot(dx, dz); } }
+    if (path) { let left = d; for (let i = 1; i < path.length; i++) left += path[i].distanceTo(path[i - 1]); const v = Math.min(left > 9 ? 5.2 : 3.3, .6 + left * 2.4); tx = dx / d * v; tz = dz / d * v; auto = true; } }
   vel.x += (tx - vel.x) * k; vel.z += (tz - vel.z) * k; const ox = pos.x, oz = pos.z; pos.x += vel.x * dt; pos.z += vel.z * dt; collide(pos); const real = Math.hypot(pos.x - ox, pos.z - oz) / Math.max(dt, 1e-4);
   near = null; let best = 1.5; for (const o of lit) { const d = Math.hypot(pos.x - o.stand.x, pos.z - o.stand.z); if (d < best) { best = d; near = o; } }
-  let want = heading; if (on) want = Math.atan2(-tx, -tz); else if (near && real < .3) want = Math.atan2(-(near.book.x - pos.x), -(near.book.z - pos.z)); let da = ((want - heading + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; heading += da * (1 - Math.exp(-dt * (on ? 11 : 4)));
+  let want = heading; if (on || auto) want = Math.atan2(-tx, -tz); else if (near && real < .3) want = Math.atan2(-(near.book.x - pos.x), -(near.book.z - pos.z)); let da = ((want - heading + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; heading += da * (1 - Math.exp(-dt * (on || auto ? 11 : 4))); if (auto) { const dy = ((heading - yaw + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; yaw += dy * (1 - Math.exp(-dt * 1.6)); pitch += (0 - pitch) * Math.min(1, dt * 1.2); }
   gait += (clamp(real / 3.3, 0, 1.35) - gait) * (1 - Math.exp(-dt * 9)); phase += real * dt * 2.35; const s = Math.sin(phase), c = Math.cos(phase);
   // legs swing (signs flipped because he faces +z); hands hang at his sides and swing against the legs
   [[1, 0], [-1, 1]].forEach(([d, i]) => { const [th, shn] = me.legs[i]; th.rotation.x = -(s * d * .62 * gait + .04); shn.rotation.x = (.06 + Math.max(0, c * d) * .95) * gait; });
@@ -263,6 +285,7 @@ function frame(now) {
   if (!reduce) { for (const f of fire.children) { const p = f.userData.p; f.scale.set(1, .8 + .35 * Math.sin(t * 7 + p) + .15 * Math.sin(t * 13.3 + p * 2), 1); f.rotation.x = Math.sin(t * 4 + p) * .12; } fireLight.intensity = 24 + Math.sin(t * 9) * 3 + Math.sin(t * 14.7) * 2.4; dust.position.set(Math.sin(t * .05) * .6, Math.sin(t * .08) * .5, Math.cos(t * .04) * .6); readers.forEach((p, i) => { p.head.rotation.y = Math.sin(t * .35 + i * 2) * .16; }); }
   const d = new Date(), S = d.getSeconds() + (reduce ? 0 : d.getMilliseconds() / 1000), mi = d.getMinutes() + S / 60; clock.s.rotation.z = -S / 30 * PI; clock.m.rotation.z = -mi / 30 * PI; clock.h.rotation.z = -(d.getHours() % 12 + mi / 60) / 6 * PI;
   const taken = []; for (const o of lit) { tmp.copy(o.book).setY(1.72); const far = tmp.distanceTo(camera.position); tmp.project(camera); const vis = intro > .8 && !openAt && tmp.z < 1 && Math.abs(tmp.x) < 1.15 && Math.abs(tmp.y) < 1.1 && far < 24, b = o.label, is = o === near; b.hidden = !vis; if (!vis) continue; b.classList.toggle('near', is); const w = b.offsetWidth, h = b.offsetHeight, sc = is ? 1 : clamp(1.15 - far * .025, .72, 1), x = clamp((tmp.x + 1) / 2 * innerWidth, w / 2 + 10, innerWidth - w / 2 - 10), y = clamp((1 - tmp.y) / 2 * innerHeight, h + 90, innerHeight - 20); const bx = [x - w / 2 * sc, x + w / 2 * sc, y - h * sc, y]; if (taken.some((q) => bx[0] < q[1] + 6 && bx[1] > q[0] - 6 && bx[2] < q[3] + 6 && bx[3] > q[2] - 6)) { b.hidden = true; continue; } taken.push(bx); b.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h).toFixed(1)}px) scale(${sc.toFixed(3)})`; b.style.transformOrigin = '50% 100%'; b.style.zIndex = is ? 99 : 60 - far | 0; }
+  ring.material.opacity += ((path && ring.userData.on ? .55 : 0) - ring.material.opacity) * Math.min(1, dt * 8); ring.visible = ring.material.opacity > .01;
   composer.render();
 }
 requestAnimationFrame(frame); fromHash();

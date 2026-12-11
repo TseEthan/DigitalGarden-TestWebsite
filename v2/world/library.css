@@ -67,3 +67,4 @@ body::before,header,#listBtn,#pad,#hint{transition:opacity .5s}
 body.reading::before,body.reading header,body.reading #listBtn,body.reading #pad,body.reading #hint{opacity:0;pointer-events:none}
 #reader.book .leaf .pull{font-family:var(--display);font-size:clamp(1.15rem,calc(var(--pw) * .05),1.6rem);line-height:1.35;margin:2.2rem 0 0;padding-top:1.4rem;border-top:1px solid var(--line);color:var(--ink)}
 #reader.book.one .leaf .pull{margin-top:1rem}
+#labels button.seat{font-family:var(--body);font-weight:600;font-size:1rem;padding:.6rem 1rem;background:var(--wood);color:var(--cream);z-index:100}

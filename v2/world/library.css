@@ -9,7 +9,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 body::before{content:'';position:fixed;z-index:var(--z-label);inset:0;pointer-events:none;background:radial-gradient(ellipse 48rem 26rem at 0 0,oklch(.16 .03 45/.92),oklch(.16 .03 45/.6) 38%,transparent 72%)}
 header{position:fixed;z-index:var(--z-ui);top:clamp(1.25rem,4vh,2.6rem);left:clamp(1.25rem,4vw,3.4rem);pointer-events:none}
 header h1{font-size:clamp(2.2rem,4vw,3.3rem)}
-#listBtn{position:fixed;z-index:var(--z-ui);top:clamp(1.25rem,4vh,2.6rem);right:calc(clamp(1.25rem,4vw,3.4rem) + 5.6rem);padding:.6rem 1.05rem;line-height:1.5;border:0;border-radius:8px;background:var(--wood);font-weight:600}
+#listBtn{position:fixed;z-index:var(--z-ui);top:calc(clamp(1.25rem,4vh,2.6rem) + 5rem);left:clamp(1.25rem,4vw,3.4rem);padding:.6rem 1.05rem;line-height:1.5;border:0;border-radius:8px;background:var(--wood);font-weight:600}
 #listBtn:hover,#pad button:hover{background:oklch(.29 .035 45)}
 #pad{position:fixed;z-index:var(--z-ui);right:clamp(1.25rem,4vw,3.4rem);bottom:clamp(1.25rem,4vh,2.4rem);display:grid;grid-template-columns:repeat(3,3rem);gap:.35rem;touch-action:none;user-select:none;-webkit-user-select:none}
 #pad button{height:3rem;padding:0;border:0;border-radius:8px;background:var(--wood);display:grid;place-items:center;touch-action:none}
@@ -46,3 +46,5 @@ article{margin-top:2.6rem}article h2#readH{font-size:clamp(2rem,4.4vw,2.9rem);ma
 .reader-body .fig{margin:2.4rem 0}.reader-body .fig img{width:100%;height:auto;display:block;border-radius:8px}.reader-body figcaption{margin-top:.7rem;font-size:.95rem;line-height:1.5;color:var(--ink-2)}
 @media (max-width:640px){#hint{bottom:auto;top:6.2rem;right:1.25rem;width:max-content;max-width:calc(100% - 2.5rem)}#pad{grid-template-columns:repeat(3,3.6rem);left:50%;right:auto;transform:translateX(-50%)}#pad button{height:3.6rem}#labels button{font-size:.95rem;max-width:11.5rem}#labels button.near{font-size:1.08rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:900px){header{top:4.6rem}#listBtn{top:4.7rem;left:auto;right:1.1rem}}
+@media (max-width:640px){#hint{top:8.4rem}}

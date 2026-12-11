@@ -29,33 +29,34 @@ h2{font-size:clamp(2.1rem,4.4vw,3.6rem);max-width:13em}
 p{font-size:clamp(1.06rem,1.25vw,1.22rem);line-height:1.65;color:var(--ink-2);max-width:34em;text-wrap:pretty}
 h1+p,h2+p{margin-top:1.25rem}
 .shade{text-shadow:0 1px 30px oklch(.16 .018 165/.75),0 0 4px oklch(.16 .018 165/.45)}
-#s1{height:210vh}#gap{height:110vh}
+/* each chapter = one screen plus a short hold */
+#s1{height:122vh}#gap{height:22vh}
 #roles{list-style:none;padding:0;margin:1.5rem 0 1.4rem;display:flex;flex-wrap:wrap;row-gap:.4rem;font-size:.84rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;line-height:1.4}
 #roles li{display:inline-flex;align-items:center;white-space:nowrap}#roles li+li::before{content:'';width:1px;height:1.05em;margin:0 .95em;background:oklch(.96 .012 90/.5)}
 #bio{margin-top:1.9rem}#bio p+p{margin-top:1rem}
-#s2{height:250vh;overflow-x:clip}
+#s2{height:130vh;overflow-x:clip}
 #s2 .pin{justify-content:center}
 #s2 .pin::before{content:'';position:absolute;z-index:-1;inset:0 -7rem 0 -7rem;background:linear-gradient(90deg,oklch(.13 .015 165/.88),oklch(.13 .015 165/.55) 34%,transparent 62%)}
 #s2 p+p{margin-top:1rem}#s2 h2{max-width:9em}#s2 p{max-width:27em}
-#s3{height:300vh;overflow-x:clip}
+#s3{height:140vh;overflow-x:clip}
 #s3 .pin::before{content:'';position:absolute;z-index:-1;inset:0 -7rem;background:linear-gradient(90deg,oklch(.13 .015 165/.8),oklch(.13 .015 165/.4) 30%,transparent 50%)}
 #s3 h2{max-width:8em}#s3 span{display:block}
-#rise{height:110vh}
-#s5{height:340vh;overflow-x:clip}
+#rise{height:22vh}
+#s5{height:148vh;overflow-x:clip}
 #s5 .pin::before{content:'';position:absolute;z-index:-1;inset:30% -7rem 0;background:radial-gradient(ellipse 62% 88% at 18% 82%,oklch(.12 .014 165/.94),oklch(.12 .014 165/.72) 45%,transparent)}
 #s5 .pin{justify-content:flex-end;padding-bottom:13vh}
 #s5 p{font-size:clamp(1.12rem,1.5vw,1.36rem)}
 #s5 b{font-weight:600}.t1{color:#ffab8c}.t2{color:#ffdd98}.t3{color:#a3edc5}
-#sb{height:380vh;overflow-x:clip}
+#sb{height:156vh;overflow-x:clip}
 #sb h2{max-width:10em}#sb p{max-width:28em}
 #sb .pin::before{content:'';position:absolute;z-index:-1;inset:0 -7rem;background:linear-gradient(90deg,oklch(.12 .014 165/.9),oklch(.12 .014 165/.62) 34%,transparent 58%)}
-#sd{height:360vh}#sn{height:460vh}#sd,#sn{overflow-x:clip}
+#sd{height:152vh}#sn{height:172vh}#sd,#sn{overflow-x:clip}
 #sn h2{max-width:8.5em}#sd p{text-wrap:balance}#sn p,#sd p{max-width:25em}
 #sd .pin::before,#sn .pin::before{content:'';position:absolute;z-index:-1;inset:0 -7rem;background:linear-gradient(90deg,oklch(.11 .02 250/.82),oklch(.11 .02 250/.5) 30%,transparent 54%)}
-#s10{height:190vh}
-#s10 .pin{align-items:center;text-align:center;justify-content:flex-end;padding-bottom:20vh}
-#s10 p{font-weight:500}
-#s10 h2{margin-top:.6rem}
+#s10{height:118vh}
+.end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 clamp(1.75rem,7vw,7rem);opacity:0;pointer-events:none}
+#line{padding-top:22vh}#line h2{max-width:15em}#bridge{max-width:31em;margin-bottom:1.4rem;font-weight:500;line-height:1.6}
+#north{padding-top:33vh}@media (max-aspect-ratio:1/1){#line{padding-top:24vh}#north{padding-top:38vh}}#north p{font-weight:500}#north h2{margin-top:.5rem;max-width:none}
 @media (max-width:640px){#scrim{background:linear-gradient(0deg,transparent 24%,oklch(.17 .025 45/.6) 46%,oklch(.17 .025 45/.6) 84%,oklch(.17 .025 45/.3))}#s1 p{font-size:1rem;line-height:1.55}#roles{flex-direction:column;margin:1rem 0 .9rem;row-gap:.15rem;font-size:.8rem}#roles li+li::before{display:none}#bio{margin-top:1.1rem}#bio p+p{margin-top:.8rem}#s3 .pin{justify-content:flex-start;padding-top:12vh}#sb .pin,#sd .pin,#sn .pin{justify-content:flex-end;padding-bottom:9vh}#sd .pin::before,#sn .pin::before{background:linear-gradient(0deg,oklch(.11 .02 250/.9) 26%,transparent 50%)}#s5 .pin::before{background:linear-gradient(0deg,oklch(.12 .014 165/.9),oklch(.12 .014 165/.8) 50%,transparent)}#sb .pin::before{background:linear-gradient(0deg,oklch(.12 .014 165/.92) 34%,transparent 56%)}#s1 .pin{justify-content:flex-start;padding-top:8vh}#s2 .pin{justify-content:flex-end;padding-bottom:12vh}#s2 .pin::before{background:linear-gradient(0deg,oklch(.13 .015 165/.92),oklch(.13 .015 165/.6) 38%,transparent 62%)}}
 #s2 .pin::before,#s3 .pin::before,#s5 .pin::before,#sb .pin::before,#sd .pin::before,#sn .pin::before{-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
 #fail{display:none;position:fixed;inset:auto 0 0;padding:1rem;text-align:center;z-index:4;max-width:none}
@@ -69,7 +70,7 @@ h1+p,h2+p{margin-top:1.25rem}
 <svg id="ticks" aria-hidden="true"></svg>
 <main>
   <section id="s1"><div class="pin shade"><h1>Hi, I'm Ethan Tse.</h1>
-    <ul id="roles" aria-label="What I do"><li>Product-focused Operator</li><li>Enterprise Growth</li><li>Commercial Strategist</li></ul><p>Los Angeles born and raised, now based on the East Coast.</p>
+    <ul id="roles" aria-label="What I do"><li>Systems-Minded Operator</li><li>Enterprise Growth</li><li>Commercial Strategist</li></ul><p>Los Angeles born and raised, now based on the East Coast.</p>
     <div id="bio"><p>I've always been drawn to people who build lasting things: companies, communities, movements, and ideas that outlive them.</p>
     <p>I've spent the past few years in healthcare, software, and technology, mainly in operational and advisory roles. Along the way, I've helped operators turn ambitious goals into reality, founders grow companies, investors evaluate opportunities, and researchers translate their work into impact.</p></div>
     <a id="how" href="#s2">Scroll to learn how I got here<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.500 12.500 12 19l6.500-6.500"/></svg></a></div></section>
@@ -81,7 +82,7 @@ h1+p,h2+p{margin-top:1.25rem}
   <section id="sb"><div class="pin shade"><h2>Then I met people who don't just go through the&nbsp;motions.</h2><p>Building startups with people as passionate as I was put my accountability, speed, and quality to the test. Real entrepreneurial spirit is a different&nbsp;breed.</p></div></section>
   <section id="sd"><div class="pin shade"><h2>So I went east.</h2><p>Los Angeles, San Luis Obispo, Philadelphia, New&nbsp;York. Every stop surrounded me with ambitious people and pushed me to grow.</p></div></section>
   <section id="sn"><div class="pin shade"><h2>New York was massive. It made me feel&nbsp;small.</h2><p id="sys">So I learned to break big things down. Today, I'm an Enterprise GTM professional working where strategy, operations, and growth meet, and building the systems that make them repeatable.</p></div></section>
-  <section id="s10"><div class="pin shade"><p>My North Star</p><h2>Making someone else's life&nbsp;easier</h2></div></section>
+  <section id="s10"><div class="end shade" id="line"><p id="bridge">Feeling small taught me something else:<br>nothing big is ever built&nbsp;alone.<br>So I live by a simple&nbsp;rule:</p><h2>Be a force multiplier for the people shaping real&nbsp;progress.</h2></div><div class="end shade" id="north"><p>My North Star</p><h2>Making someone else's life&nbsp;easier</h2></div></section>
 </main>
 <p id="fail">This browser couldn't start the 3D scene. <a href="/" style="color:inherit">Go to the original site</a></p>
 <script type="module" src="./nav.js"></script>

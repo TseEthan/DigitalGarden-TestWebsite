@@ -1,22 +1,35 @@
-#menu{position:fixed;z-index:20;top:clamp(1.25rem,4vh,2.6rem);right:clamp(1.25rem,4vw,3.4rem);display:flex;flex-direction:column;align-items:flex-end;gap:.5rem;font-family:'Hanken Grotesk',-apple-system,sans-serif;color:oklch(.25 .014 150);pointer-events:none}
-#menu button,#how{border:0;border-radius:8px;background:oklch(.93 .012 140);color:oklch(.25 .014 150);font:600 1rem/1.5 'Hanken Grotesk',-apple-system,sans-serif;cursor:pointer}
-#menu button{padding:.6rem 1.05rem;pointer-events:auto}#menu button:hover,#how:hover{background:oklch(.975 .008 140)}
-#menu.pinned button{display:none}
-#menu ol{list-style:none;margin:0;padding:.7rem .6rem;min-width:13.5rem;border-radius:12px;background:oklch(.93 .012 140);opacity:0;visibility:hidden;transform:translateY(-.4rem);transition:opacity .25s,transform .35s cubic-bezier(.16,1,.3,1),visibility 0s .3s}
-#menu.open ol{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition-delay:0s}
-#menu a{position:relative;display:flex;align-items:baseline;gap:.8rem;padding:.55rem 1rem .55rem 1.9rem;border-radius:8px;color:oklch(.37 .013 150);text-decoration:none;font-size:1.06rem;font-weight:500;line-height:1.5}
-#menu a span{font-size:.82rem;font-weight:600;font-variant-numeric:tabular-nums;color:oklch(.46 .013 150)}
-#menu a:hover{background:oklch(.885 .018 145);color:oklch(.25 .014 150)}
-#menu a[aria-current],#menu a[aria-current] span{color:oklch(.39 .066 150)}
-#menu a[aria-current]::before{content:'';position:absolute;left:.75rem;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:oklch(.52 .072 150)}
-#menu :focus-visible,#how:focus-visible{outline:2px solid oklch(.52 .072 150);outline-offset:2px}
-#how{position:absolute;left:clamp(1.75rem,7vw,7rem);margin-left:calc(-1*clamp(1.75rem,7vw,7rem));bottom:6.5vh;display:inline-flex;align-items:center;gap:.7rem;padding:.75rem 1.2rem;text-decoration:none;text-shadow:none}
-#how svg{width:1.2rem;height:1.2rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:nod 1.9s cubic-bezier(.45,0,.55,1) infinite}@keyframes nod{0%,100%{transform:translateY(-2px)}50%{transform:translateY(4px)}}
-@media (max-width:640px){#how{bottom:4.5vh}}
-@media (max-width:640px) and (max-height:700px){#s1 h1{font-size:2.2rem}#s1 .pin{padding-top:4.5vh!important}#s1 p{font-size:.95rem!important;line-height:1.48!important}#how{bottom:2vh;padding:.55rem 1rem}}
+/* Two moods: cream on the dark scenes (story, library), ink on the bright pages (body.plain, and pages with the #bg view) */
+#menu,#how{--ink:oklch(.975 .012 90);--quiet:oklch(.95 .02 85);--mark:oklch(.85 .12 78);--panel:oklch(.2 .025 45);--rule:oklch(.96 .012 90/.32)}
+body.plain #menu,body:has(#bg) #menu{--ink:oklch(.25 .014 150);--quiet:oklch(.38 .013 150);--mark:oklch(.41 .07 150);--rule:oklch(.25 .014 150/.24)}
+#menu{position:fixed;z-index:20;top:clamp(1.25rem,4vh,2.6rem);right:clamp(1.25rem,4vw,3.4rem);font-family:'Hanken Grotesk',-apple-system,sans-serif;font-weight:600;line-height:1.5;color:var(--ink)}
+#menu ol{list-style:none;margin:0;padding:0}
+#menu a{position:relative;display:flex;align-items:baseline;gap:.8rem;padding:.42rem .6rem .42rem 2rem;border-radius:4px;color:var(--ink);text-decoration:none;font-size:1.06rem}
+#menu a span{font-size:.82rem;font-variant-numeric:tabular-nums;color:var(--quiet)}
+/* the current page is marked with a tick, like the ones round the frame; hovering draws the same tick */
+#menu li a::before{content:'';position:absolute;left:.35rem;top:50%;width:1.1rem;height:2px;margin-top:-1px;background:var(--mark);transform:scaleX(0);transform-origin:100% 50%;transition:transform .3s cubic-bezier(.16,1,.3,1)}
+#menu li a:hover::before,#menu a[aria-current]::before{transform:none}
+#menu .orig{margin-top:.5rem;padding-top:.8rem;font-size:.95rem}#menu .orig::before{content:'';position:absolute;top:0;left:2rem;right:.6rem;height:1px;background:var(--rule)}#menu .orig:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+/* a thin edge that hugs the letters, never a patch behind them */
+body:not(.plain):not(:has(#bg)) #menu a{text-shadow:0 0 2px oklch(.16 .04 40/.9),0 0 5px oklch(.16 .04 40/.6),0 1px 12px oklch(.16 .04 40/.45)}
+#menu :focus-visible,#how:focus-visible{outline:2px solid var(--mark);outline-offset:3px}
+@media (max-width:900px){
+  #menu{top:0;left:0;right:0;padding:.7rem 1.1rem .5rem}
+  #menu ol{display:flex;justify-content:space-between;max-width:30rem}
+  #menu li a{padding:.35rem 0;font-size:clamp(.78rem,3.5vw,1rem)}#menu li span{display:none}
+  #menu li a::before{left:0;right:0;top:auto;bottom:.1rem;width:auto;transform-origin:0 50%}
+  #menu .orig{display:inline-block;margin:0;padding:.15rem 0;font-size:.82rem;font-weight:500}#menu .orig::before{display:none}
+  .story:not(.ending) #menu .orig{visibility:hidden}
+  body.plain #menu{background:oklch(.93 .012 140)}body:has(#bg) #menu{background:oklch(.925 .014 215)}
+}
+
+#how{position:absolute;left:0;bottom:6.5vh;display:inline-flex;align-items:center;gap:.7rem;padding:.5rem 0;border-radius:4px;color:var(--ink);font:600 1.14rem/1.5 'Hanken Grotesk',-apple-system,sans-serif;text-decoration:none;cursor:pointer}
+#how:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.35em}
+#how svg{width:1.35rem;height:1.35rem;fill:none;stroke:var(--mark);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;animation:nod 1.9s cubic-bezier(.45,0,.55,1) infinite}@keyframes nod{0%,100%{transform:translateY(-2px)}50%{transform:translateY(4px)}}
+
+/* phones: the prompt lands on the pale terrace wall, so it keeps a solid ground, matching the Menu button */
+@media (max-width:640px){#how{bottom:4.5vh;padding:.6rem 1.05rem;border-radius:8px;background:var(--panel);font-size:1rem;text-shadow:none}#s1 .pin{padding-top:max(8vh,3.6rem)}}
+@media (max-width:640px) and (max-height:700px){#s1 h1{font-size:2.2rem}#s1 .pin{padding-top:2.9rem!important}#s1 p{font-size:.95rem!important;line-height:1.48!important}#how{bottom:2vh;padding:.55rem 1rem}}
 @media (max-height:580px){#s1 .pin{position:relative;height:auto!important;min-height:100svh;padding-bottom:4.5rem}}
-@media (prefers-reduced-motion:reduce){#how svg{animation:none}#menu ol{transition:none}}
-body.plain #menu ol{background:oklch(.975 .008 140)}body.plain #menu button{background:oklch(.865 .022 145)}body.plain #menu button:hover{background:oklch(.835 .026 145)}
-@media (max-width:640px){#s1 h1{padding-right:5.6rem}}
-@media (max-width:640px) and (max-height:580px){#s1 h1{font-size:1.9rem}#s1 .pin{padding-top:3vh!important;padding-bottom:3.6rem}#s1 p{font-size:.9rem!important;line-height:1.42!important}#how{bottom:1.2vh}}
-#menu .orig{margin-top:.45rem;padding-top:.45rem;border-top:1px solid oklch(.25 .014 150/.16)}#menu .orig a{padding-left:1rem;font-size:.95rem}body:has(#bg) #menu ol{background:oklch(.985 .006 140)}
+@media (max-width:640px) and (max-height:580px){#s1 h1{font-size:1.9rem}#s1 .pin{padding-top:2.7rem!important;padding-bottom:3.6rem}#s1 p{font-size:.9rem!important;line-height:1.42!important}#how{bottom:1.2vh}}
+@media (prefers-reduced-motion:reduce){#how svg{animation:none}#menu a::before{transition:none}}
+@media (max-width:900px) and (max-height:580px) and (min-width:641px){#s1 .pin{padding-top:3.4rem}}

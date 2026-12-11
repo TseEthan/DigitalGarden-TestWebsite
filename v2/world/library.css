@@ -50,3 +50,10 @@ article{margin-top:2.6rem}article h2#readH{font-size:clamp(2rem,4.4vw,2.9rem);ma
 @media (max-width:640px){#hint{top:8.4rem}}
 
 #labels button.seat{font-family:var(--body);font-weight:600;font-size:1rem;padding:.6rem 1rem;background:var(--wood);color:var(--cream);z-index:100}
+
+#soundBtn{position:fixed;z-index:var(--z-ui);left:clamp(1.25rem,4vw,3.4rem);bottom:clamp(1.25rem,4vh,2.4rem);width:3rem;height:3rem;padding:0;border:0;border-radius:8px;background:var(--wood);display:grid;place-items:center}
+#soundBtn:hover{background:oklch(.29 .035 45)}#soundBtn svg{width:1.4rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#soundBtn .wave,#soundBtn[aria-pressed=true] .mute{display:none}#soundBtn[aria-pressed=true] .wave{display:inline}
+#hint{left:calc(clamp(1.25rem,4vw,3.4rem) + 3.6rem)}
+@media (max-width:640px){#hint{left:clamp(1.25rem,4vw,3.4rem)}}
+@media (max-width:380px){#pad{left:auto;right:1rem;transform:none}}

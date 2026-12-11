@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ESSAYS } from './essays.js';
 import { makeEthan, REST } from './ethan.js';
+import { makeSound } from './sound.js';
 
 const $ = (id) => document.getElementById(id), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -147,6 +148,7 @@ const clock = new THREE.Group(), fire = new THREE.Group();
   for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(.2 - (i % 2) * .07, .95 - (i % 3) * .2, 7).translate(0, .42, 0), fm[i % 2]); f.position.set(-W + .62 + (i % 2) * .12, .42, z - .72 + i * .18); f.userData.p = rnd() * 9; fire.add(f); } scene.add(fire);
   SOLID.push([-W, -W + 2.15, z - 3.3, z + 3.3]);
 }
+const snd = makeSound({ fire: new THREE.Vector3(-W + .8, .7, HEARTH), clock: clock.position }); // off until you turn it on
 const fireLight = new THREE.PointLight('#ff8a3c', 24, 14, 1.6); fireLight.position.set(-W + 1.7, 1.7, HEARTH); scene.add(fireLight);
 
 /* ---------- furniture ---------- */
@@ -341,11 +343,16 @@ const goRead = (o) => { if (!lvl && !stair && Math.hypot(pos.x - o.stand.x, pos.
 
 /* ---------- reading ---------- */
 const reader = $('reader'), list = $('list'); if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'Tap anywhere to walk there. Drag to look around.';
-function show(essay) { reader.querySelector('.meta').textContent = `${essay.tag} · ${essay.date} · ${essay.time}`; $('readH').textContent = essay.title; reader.querySelector('.reader-body').innerHTML = essay.body; if (list.open) list.close(); letGo(); openAt = SPOTS.find((o) => o.essay === essay) || null; if (!reader.open) reader.showModal(); reader.scrollTop = 0; $('hint').classList.add('off'); intro = 1; }
+function show(essay) { reader.querySelector('.meta').textContent = `${essay.tag} · ${essay.date} · ${essay.time}`; $('readH').textContent = essay.title; reader.querySelector('.reader-body').innerHTML = essay.body; if (list.open) list.close(); letGo(); openAt = SPOTS.find((o) => o.essay === essay) || null; if (openAt) snd.rustle(openAt.book.x, openAt.book.y, openAt.book.z, 1); if (!reader.open) reader.showModal(); reader.scrollTop = 0; $('hint').classList.add('off'); intro = 1; }
 const openEssay = (essay) => { if (location.hash !== '#' + essay.slug) history.pushState(null, '', '#' + essay.slug); show(essay); };
 const fromHash = () => { const e = ESSAYS.find((x) => '#' + x.slug === location.hash); if (e) show(e); else if (reader.open) reader.close(); };
 addEventListener('popstate', fromHash); reader.addEventListener('close', () => { openAt = null; if (location.hash) history.replaceState(null, '', location.pathname); }); for (const b of document.querySelectorAll('dialog .close')) b.onclick = () => b.closest('dialog').close(); for (const d of [reader, list]) d.addEventListener('click', (e) => { if (e.target === d && e.offsetX < 0 | (d === list && (e.offsetY < 0 || e.offsetX > d.offsetWidth || e.offsetY > d.offsetHeight))) d.close(); });
 $('listBtn').onclick = () => { letGo(); list.showModal(); };
+// sound starts off; the choice is remembered, but a browser only lets it play after a click or a key press
+const sBtn = $('soundBtn'); let soundOn = false; try { soundOn = localStorage.getItem('essays-sound') === '1'; } catch { /* private mode */ }
+const showSound = () => { sBtn.setAttribute('aria-pressed', String(soundOn)); sBtn.title = soundOn ? 'Sound is on' : 'Sound is off'; }; showSound();
+sBtn.onclick = () => { soundOn = !soundOn; snd.enable(soundOn); showSound(); try { localStorage.setItem('essays-sound', soundOn ? '1' : '0'); } catch { /* private mode */ } };
+if (soundOn) { const go = () => { if (soundOn && !snd.on) snd.enable(true); }; addEventListener('pointerdown', go, { once: true }); addEventListener('keydown', go, { once: true }); }
 for (const e of ESSAYS) { const li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.textContent = e.title; s.textContent = `${e.date} · ${e.time}`; b.append(s); b.onclick = () => openEssay(e); li.append(b); list.querySelector('ul').append(li); }
 for (const o of lit) { const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.textContent = o.essay.title; s.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap to read' : 'Click or press Enter to read'; b.append(s); b.onclick = () => goRead(o); $('labels').append(b); o.label = b; }
 
@@ -360,7 +367,7 @@ const _h = V3(0, 0, 0), _p = V3(0, 0, 0); function boom(c) { _h.set(pos.x, pos.y
 
 /* ---------- sitting by the fire ---------- */
 let sit = null, seatNear = null, slow = 0; // sit: { s: the seat, k: 0 standing .. 1 settled, out: getting up }
-const goSit = (S) => goTo(V3(S.x + S.fx * .78, 0, S.z + S.fz * .78), false, () => { sit = { s: S, k: 0, out: false }; $('hint').classList.add('off'); });
+const goSit = (S) => goTo(V3(S.x + S.fx * .78, 0, S.z + S.fz * .78), false, () => { sit = { s: S, k: 0, out: false }; $('hint').classList.add('off'); snd.thump(S.x, .5, S.z, 1.1); });
 const standUp = () => { if (sit && !sit.out) { sit.out = true; yaw = sit.s.r; dYaw = 0; pitch = 0; } };
 const seatLabel = document.createElement('button'); seatLabel.type = 'button'; seatLabel.className = 'seat'; seatLabel.hidden = true; seatLabel.onclick = () => (sit ? standUp() : seatNear && goSit(seatNear)); $('labels').append(seatLabel);
 const angle = (a) => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
@@ -429,6 +436,7 @@ function step(dt, t) {
   near = null; let best = lvl || stair ? 0 : 1.5; for (const o of lit) { const d = Math.hypot(pos.x - o.stand.x, pos.z - o.stand.z); if (d < best) { best = d; near = o; } }
   let want = heading; if (stair) want = heading; else if (on || auto) want = Math.atan2(-tx, -tz); else if (near && real < .3) want = Math.atan2(-(near.book.x - pos.x), -(near.book.z - pos.z)); let da = ((want - heading + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; if (!stair) heading += da * (1 - Math.exp(-dt * (on || auto ? 11 : 4))); if (auto) { const dy = ((heading - yaw + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; yaw += dy * (1 - Math.exp(-dt * 1.6)); pitch += (0 - pitch) * Math.min(1, dt * 1.2); }
   gait += (clamp(real / (stair ? 1.6 : 3.3), 0, 1.35) - gait) * (1 - Math.exp(-dt * 9)); phase += real * dt * (stair ? 4.6 : 2.35); const s = Math.sin(phase), c = Math.cos(phase);
+  if (c > 0 !== step.foot) { if (gait > .12) snd.step(stair ? 'stair' : lvl ? 'wood' : 'tile'); step.foot = c > 0; } // a footfall each time a leg swings through
   // legs swing (signs flipped because he faces +z); hands hang at his sides and swing against the legs
   [[1, 0], [-1, 1]].forEach(([d, i]) => { const [th, shn] = me.legs[i]; th.rotation.x = -(s * d * .62 * gait + .04); shn.rotation.x = (.06 + Math.max(0, c * d) * (stair ? 1.35 : .95)) * gait; if (stair) th.rotation.x -= Math.max(0, c * d) * .35 * gait; });
   for (const [k, A] of [[-1, 'R'], [1, 'L']]) { pose[A + 'x'] = k * .235; pose[A + 'y'] = -.05 + .03 * gait; pose[A + 'z'] = .03 + k * s * .2 * gait; pose[A + 'Nx'] = -k; pose[A + 'Ny'] = 0; pose[A + 'Nz'] = .2; }
@@ -444,7 +452,7 @@ function liveReader(p, i, t, dt) {
   const ty = want ? clamp(yaw, -1, 1) : Math.sin(t * .35 + i * 2) * .14, tp = want ? clamp(Math.atan2(_v.y + .35, d), -.3, .25) - (p.nod < .9 ? Math.sin(clamp((p.nod - .35) / .5) * PI) * .22 : 0) : -.42;
   const k = 1 - Math.exp(-dt * (want ? 3.5 : 1.6)); p.yaw += (ty - p.yaw) * k; p.pitch += (tp - p.pitch) * k; p.head.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
   // every so often: reach across with the right hand and turn the page
-  p.next -= dt; if (p.next < 0 && p.flip < 0 && !want) { p.flip = 0; p.next = 7 + rnd() * 9; } const [ua, fa] = p.arms[1];
+  p.next -= dt; if (p.next < 0 && p.flip < 0 && !want) { p.flip = 0; snd.rustle(p.g.position.x - p.s * .62, .85, p.g.position.z, .7); p.next = 7 + rnd() * 9; } const [ua, fa] = p.arms[1];
   if (p.flip >= 0) { p.flip += dt / 1.3; const f = clamp(p.flip), reach = Math.sin(f * PI); ua.rotation.x = .75 + .35 * reach; ua.rotation.z = .1 - .32 * reach; fa.rotation.x = .1 * reach; p.turn.visible = f > .2 && f < .95; p.turn.rotation.x = p.s * ss(.2, .9, f) * PI; if (p.flip >= 1) { p.flip = -1; p.turn.visible = false; } }
   else { ua.rotation.x = .75; ua.rotation.z = .1; }
 }
@@ -461,12 +469,13 @@ function frame(now) {
   const k = first || reduce || window.__snap ? 1 : 1 - Math.exp(-dt * (openAt ? 3.2 : stair ? 3 : sit || slow ? 2 : 7)); first = false; cam.lerp(wantC, k); look.lerp(wantL, k); camera.position.copy(cam); camera.lookAt(look); if (window.__peek) { camera.up.set(0, 1, 0); camera.position.set(...window.__peek.slice(0, 3)); camera.lookAt(...window.__peek.slice(3)); }
   lit.sort((p, q) => p.stand.distanceToSquared(pos) - q.stand.distanceToSquared(pos)); pool.forEach((l, i) => l.position.set(lit[i].x - lit[i].s * .15, 1.35, lit[i].z));
   if (!reduce) { for (const f of fire.children) { const p = f.userData.p; f.scale.set(1, .8 + .35 * Math.sin(t * 7 + p) + .15 * Math.sin(t * 13.3 + p * 2), 1); f.rotation.x = Math.sin(t * 4 + p) * .12; } fireLight.intensity = 24 + Math.sin(t * 9) * 3 + Math.sin(t * 14.7) * 2.4; readers.forEach((p, i) => liveReader(p, i, t, dt)); }
-  const d = new Date(), S = d.getSeconds() + (reduce ? 0 : d.getMilliseconds() / 1000), mi = d.getMinutes() + S / 60; clock.s.rotation.z = -S / 30 * PI; clock.m.rotation.z = -mi / 30 * PI; clock.h.rotation.z = -(d.getHours() % 12 + mi / 60) / 6 * PI;
+  const d = new Date(); if (d.getSeconds() !== frame.sec) { if (frame.sec !== undefined) snd.tick(d.getSeconds() % 2); frame.sec = d.getSeconds(); } const S = d.getSeconds() + (reduce ? 0 : d.getMilliseconds() / 1000), mi = d.getMinutes() + S / 60; clock.s.rotation.z = -S / 30 * PI; clock.m.rotation.z = -mi / 30 * PI; clock.h.rotation.z = -(d.getHours() % 12 + mi / 60) / 6 * PI;
   seatNear = null; if (!sit && !openAt && !path && !lvl && !stair) { let best = 1.7; for (const S of SEATS) { const d = Math.hypot(pos.x - S.x - S.fx * .5, pos.z - S.z - S.fz * .5); if (d < best) { best = d; seatNear = S; } } }
   { const S = sit && !sit.out && sit.k > .9 ? sit.s : seatNear; seatLabel.hidden = !S || intro < .8; if (S) { seatLabel.textContent = sit ? 'Stand up' : 'Sit by the fire'; tmp.set(S.x, sit ? 1.85 : 1.35, S.z).project(camera); const w = seatLabel.offsetWidth, h = seatLabel.offsetHeight, x = clamp((tmp.x + 1) / 2 * innerWidth, w / 2 + 10, innerWidth - w / 2 - 10), y = clamp((1 - tmp.y) / 2 * innerHeight, h + 90, innerHeight - 90); seatLabel.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h).toFixed(1)}px)`; } }
   { const on = stairNear(); stairLabel.hidden = !on || intro < .8; if (on) { stairLabel.textContent = lvl ? 'Go back down' : 'Climb to the gallery'; (lvl ? tmp.set(STT.x, GLY + 1.9, STT.z) : tmp.set(STB.x, 2.1, STB.z - .6)).project(camera); const w = stairLabel.offsetWidth, h = stairLabel.offsetHeight, x = clamp((tmp.x + 1) / 2 * innerWidth, w / 2 + 10, innerWidth - w / 2 - 10), y = clamp((1 - tmp.y) / 2 * innerHeight, h + 90, innerHeight - 90); stairLabel.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h).toFixed(1)}px)`; } }
   const taken = []; for (const o of lit) { tmp.copy(o.book).setY(1.72); const far = tmp.distanceTo(camera.position); tmp.project(camera); const vis = intro > .8 && !openAt && !sit && tmp.z < 1 && Math.abs(tmp.x) < 1.15 && Math.abs(tmp.y) < 1.1 && far < 24, b = o.label, is = o === near; b.hidden = !vis; if (!vis) continue; b.classList.toggle('near', is); const w = b.offsetWidth, h = b.offsetHeight, sc = is ? 1 : clamp(1.15 - far * .025, .72, 1), x = clamp((tmp.x + 1) / 2 * innerWidth, w / 2 + 10, innerWidth - w / 2 - 10), y = clamp((1 - tmp.y) / 2 * innerHeight, h + 90, innerHeight - 20); const bx = [x - w / 2 * sc, x + w / 2 * sc, y - h * sc, y]; if (taken.some((q) => bx[0] < q[1] + 6 && bx[1] > q[0] - 6 && bx[2] < q[3] + 6 && bx[3] > q[2] - 6)) { b.hidden = true; continue; } taken.push(bx); b.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h).toFixed(1)}px) scale(${sc.toFixed(3)})`; b.style.transformOrigin = '50% 100%'; b.style.zIndex = is ? 99 : 60 - far | 0; }
   ring.material.opacity += ((path && ring.userData.on ? .55 : 0) - ring.material.opacity) * Math.min(1, dt * 8); ring.visible = ring.material.opacity > .01;
+  snd.frame(camera, pos);
   composer.render();
 }
 requestAnimationFrame(frame); fromHash();

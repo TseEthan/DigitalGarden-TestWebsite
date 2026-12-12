@@ -20,6 +20,8 @@ body:not(.plain):not(:has(#bg)) #menu a{text-shadow:0 0 2px oklch(.16 .04 40/.9)
   #menu .orig{display:inline-block;margin:0;padding:.15rem 0;font-size:.82rem;font-weight:500}#menu .orig::before{display:none}
   .story:not(.ending) #menu .orig{visibility:hidden}
   body.plain #menu{background:oklch(.93 .012 140)}body:has(#bg) #menu{background:oklch(.925 .014 215)}
+  /* dark pages that scroll (Contact, Systems): the words pass under a solid band that fades out below the menu */
+  body:has(#cafe) #menu{background:linear-gradient(var(--wall) 78%,transparent);padding-bottom:1.1rem}body:has(#hall) #menu{background:linear-gradient(var(--dark) 78%,transparent);padding-bottom:1.1rem}
 }
 
 #how{position:absolute;left:0;bottom:6.5vh;display:inline-flex;align-items:center;gap:.7rem;padding:.5rem 0;border-radius:4px;color:var(--ink);font:600 1.14rem/1.5 'Hanken Grotesk',-apple-system,sans-serif;text-decoration:none;cursor:pointer}

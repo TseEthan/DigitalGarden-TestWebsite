@@ -332,7 +332,7 @@ const DRAW = {
   thread(x, w, h) { [[0, .62], [1, .5], [0, .74], [1, .36]].forEach(([me, L], i) => { const W = (w - 100) * L, X = me ? w - 50 - W : 50; x.fillStyle = me ? 'rgba(234,167,119,.85)' : 'rgba(243,234,216,.16)'; x.beginPath(); x.roundRect(X, 96 + i * 96, W, 72, 26); x.fill(); x.fillStyle = me ? 'rgba(40,24,14,.6)' : 'rgba(243,234,216,.6)'; x.fillRect(X + 28, 128 + i * 96, W - 70, 8); }); },
   clock(x, w, h) { x.strokeStyle = 'rgba(243,234,216,.18)'; x.lineWidth = 26; const cx = w / 2, cy = h / 2 + 22, R = 150; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke(); x.lineCap = 'round'; x.strokeStyle = MINT; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, Math.PI * .95); x.stroke(); x.strokeStyle = CLAY; x.lineWidth = 12; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx, cy - 92); x.moveTo(cx, cy); x.lineTo(cx + 58, cy + 34); x.stroke(); },
 };
-const panels = [], panelGroup = new THREE.Group(); scene.add(panelGroup);
+const panels = [], panelGroup = new THREE.Group(); // kept out of the scene: the brass-to-wireframe sweep tells this beat on its own
 function panel(kind, hub, lift, size, yaw, delay, off = [0, 0]) {
   const w = 768, h = 512, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
   x.fillStyle = 'rgba(14,26,23,.84)'; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill(); x.strokeStyle = 'rgba(190,232,206,.6)'; x.lineWidth = 3; x.stroke();
@@ -388,13 +388,11 @@ const build = (() => {
     vertexShader: `attribute float aV;varying vec2 vU;varying float vV,vF;void main(){vU=uv;vV=aV;vF=abs(normal.z);gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}`,
     fragmentShader: `varying vec2 vU;varying float vV,vF;uniform float uGood,uHurt;
       float bx(vec2 p,vec2 a,vec2 b){return step(a.x,p.x)*step(p.x,b.x)*step(a.y,p.y)*step(p.y,b.y);}
-      void main(){vec3 mint=vec3(.36,.78,.52),clay=vec3(.95,.45,.20),cream=vec3(.95,.82,.58);vec3 k=vV<.5?mint:(vV<.78?cream:clay);
-        vec2 d=min(vU,1.-vU)*vec2(9.2,7.3);float edge=1.-smoothstep(.16,.30,min(d.x,d.y));float m=0.;
-        if(vV<.3){m=bx(vU,vec2(.14,.68),vec2(.62,.76))+.6*bx(vU,vec2(.14,.48),vec2(.84,.55))+.6*bx(vU,vec2(.14,.28),vec2(.72,.35));}
-        else if(vV<.6){for(int i=0;i<5;i++){float f=float(i);m+=bx(vU,vec2(.14+f*.15,.2),vec2(.24+f*.15,.34+f*.10));}}
-        else{vec2 q=(vU-.5)*vec2(9.2,7.3);float r=length(q);m=step(1.35,r)*step(r,1.85)+step(r,.5);}
-        vec3 c=mix(vec3(.012,.022,.02),k*.13,uGood*.9)+k*(edge*(.75+.5*uGood)+m*(.5+.45*uGood));c=mix(c,vec3(.95,.30,.14)*(edge*.8+m*.3)+vec3(.02,.01,.01),uHurt*.65);
-        gl_FragColor=vec4(mix(k*.35,c,step(.5,vF)),1.);}` });
+      void main(){vec3 warm=vec3(1.,.8,.52);vec2 d=min(vU,1.-vU)*vec2(9.2,7.3);float edge=1.-smoothstep(.08,.18,min(d.x,d.y));
+        vec2 g=vU*vec2(4.,2.),f=fract(g),id=floor(g);float win=step(.2,f.x)*step(f.x,.8)*step(.18,f.y)*step(f.y,.82);
+        float lit=step(.45,fract(sin(dot(id,vec2(12.9898,78.233))+vV*43.7)*43758.5));
+        vec3 c=mix(vec3(.02,.024,.03),vec3(.05,.048,.055),uGood)*(1.-edge*.6)+warm*win*(lit*(.32+.34*uGood)+.015);c=mix(c,vec3(.95,.30,.14)*(edge*.8+win*.3)+vec3(.02,.01,.01),uHurt*.65);
+        gl_FragColor=vec4(mix(vec3(.025,.024,.028)+vec3(.02,.018,.016)*uGood,c,step(.5,vF)),1.);}` });
   const mesh = new THREE.InstancedMesh(g, mat, n); mesh.frustumCulled = false; const grp = new THREE.Group(); grp.position.set(HUB.x, 0, HUB.z); grp.add(mesh); scene.add(grp); grp.visible = false;
   // the crew: nine lights with short trails
   const CREW = 9, TR = 30, pos = new Float32Array(CREW * TR * 3), sz = new Float32Array(CREW * TR), co = new Float32Array(CREW * TR * 3), pal = ['#8fe6b8', '#ffd98a', '#ff9a76'].map(C);
@@ -553,10 +551,10 @@ const NY = (() => {
   // the framework, hung over the skyline
   const fc = document.createElement('canvas'); fc.width = 1500; fc.height = 1000; const ft = new THREE.CanvasTexture(fc); ft.colorSpace = THREE.SRGBColorSpace; ft.anisotropy = 8;
   const paint = () => { const x = fc.getContext('2d'); x.clearRect(0, 0, 1500, 1000); const rr = (a, b, w, h) => { x.beginPath(); x.roundRect(a, b, w, h, 22); };
-    x.fillStyle = 'rgba(12,14,44,.62)'; rr(20, 20, 1460, 960); x.fill(); x.setLineDash([26, 18]); x.lineWidth = 6; x.strokeStyle = '#7fe3ff'; x.stroke(); x.setLineDash([]);
+    x.fillStyle = 'rgba(10,12,30,.5)'; rr(20, 20, 1460, 960); x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,248,234,.35)'; x.stroke();
     x.strokeStyle = 'rgba(255,255,255,.65)'; x.lineWidth = 5; x.beginPath(); x.moveTo(750, 480); x.lineTo(750, 550); x.moveTo(395, 600); x.lineTo(395, 550); x.lineTo(1105, 550); x.lineTo(1105, 600); x.stroke();
-    const card = (t, sub, a, b, w, c) => { x.fillStyle = 'rgba(20,22,66,.95)'; rr(a, b, w, 250); x.fill(); x.lineWidth = 6; x.strokeStyle = c; x.stroke(); x.fillStyle = '#fff8ea'; x.font = '84px "Young Serif", Georgia, serif'; x.fillText(t, a + 44, b + 116); x.fillStyle = c; x.font = '600 42px "Hanken Grotesk", sans-serif'; x.fillText(sub, a + 46, b + 190); };
-    x.textBaseline = 'alphabetic'; x.fillStyle = '#fff8ea'; x.font = '84px "Young Serif", Georgia, serif'; x.fillText('Systems', 70, 138); card('Strategy', 'Where to go', 470, 225, 560, '#ffd27a'); card('Operations', 'How to get there', 100, 620, 590, '#ff7aa8'); card('Growth', 'Who to reach', 810, 620, 590, '#7fe3ff'); ft.needsUpdate = true; };
+    const card = (t, sub, a, b, w, c) => { x.fillStyle = 'rgba(18,20,40,.92)'; rr(a, b, w, 250); x.fill(); x.lineWidth = 3; x.strokeStyle = c; x.stroke(); x.fillStyle = '#fff8ea'; x.font = '84px "Young Serif", Georgia, serif'; x.fillText(t, a + 44, b + 116); x.fillStyle = c; x.font = '600 42px "Hanken Grotesk", sans-serif'; x.fillText(sub, a + 46, b + 190); };
+    x.textBaseline = 'alphabetic'; x.fillStyle = '#fff8ea'; x.font = '84px "Young Serif", Georgia, serif'; x.fillText('Systems', 70, 138); card('Strategy', 'Where to go', 470, 225, 560, '#e9c98f'); card('Operations', 'How to get there', 100, 620, 590, '#e9c98f'); card('Growth', 'Who to reach', 810, 620, 590, '#e9c98f'); ft.needsUpdate = true; };
   paint(); Promise.all([document.fonts?.load('84px "Young Serif"'), document.fonts?.load('600 42px "Hanken Grotesk"')]).then(paint);
   const frame = new THREE.Mesh(new THREE.PlaneGeometry(150, 100), new THREE.MeshBasicMaterial({ map: ft, transparent: true, opacity: 0, fog: false, depthTest: false })); frame.renderOrder = 5; g.add(frame);
   const lerp3 = (o, keys, k, f) => { let i = 0; while (i < keys.length - 2 && f > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], t = ss(a[0], b[0], f); return o.set(...a[k].map((x, j) => x + (b[k][j] - x) * t)); };
@@ -574,7 +572,7 @@ const NY = (() => {
   },
   pose(n, t, pos, look, wide) {
     lerp3(pos, PATH, 1, n); lerp3(look, PATH, 2, n); if (!wide) { look.x *= .25; look.y += 4; }
-    const f = ss(.74, .9, n); frame.material.opacity = f; frame.visible = f > 0; frame.position.set(wide ? 36 : -4, (wide ? 213 : 290) - (1 - f) * 14, -110); frame.scale.setScalar(wide ? .88 : .84); frame.rotation.y = wide ? -.16 : 0;
+    const f = ss(.74, .9, n); frame.material.opacity = f; frame.visible = f > 0; frame.position.set(wide ? 30 : -4, (wide ? 198 : 290) - (1 - f) * 14, -110); frame.scale.setScalar(wide ? .74 : .84); frame.rotation.y = wide ? -.16 : 0;
     pos.add(g.position); look.add(g.position); return Math.PI * (1 - ss(.1, .36, n));
   } };
 })();
@@ -631,8 +629,8 @@ function buildTicks() {
   const w = innerWidth, h = innerHeight, pad = small ? 9 : 16, N = 60; svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = ''; tickEls = [];
   const edge = (a) => { const dx = Math.sin(a), dy = -Math.cos(a), k = Math.min((w / 2 - pad) / Math.max(Math.abs(dx), 1e-6), (h / 2 - pad) / Math.max(Math.abs(dy), 1e-6)); return [w / 2 + dx * k, h / 2 + dy * k, Math.abs(dx) * (h / 2 - pad) > Math.abs(dy) * (w / 2 - pad) ? [-Math.sign(dx), 0] : [0, -Math.sign(dy)]]; };
   const line = (a, L, sw) => { const [x, y, n] = edge(a), e = document.createElementNS('http://www.w3.org/2000/svg', 'line'); e.setAttribute('x1', x); e.setAttribute('y1', y); e.setAttribute('x2', x + n[0] * L); e.setAttribute('y2', y + n[1] * L); e.setAttribute('stroke', 'oklch(.95 .03 85)'); e.setAttribute('stroke-width', sw); svg.append(e); return e; };
-  for (let i = 0; i < N; i++) tickEls.push(line(i / N * Math.PI * 2, i % 5 ? (small ? 6 : 10) : (small ? 11 : 20), i % 5 ? 1.25 : 2));
-  hand = (p) => { tickEls.forEach((e, i) => { const d = p * 60 - i; e.style.opacity = d >= 0 ? (d < 1 ? 1 : .85) : .28; }); };
+  for (let i = 0; i < N; i += 5) tickEls.push(line(i / N * Math.PI * 2, small ? 9 : 14, 1.5));
+  hand = (p) => { tickEls.forEach((e, i) => { const d = p * 12 - i; e.style.opacity = d >= 0 ? (d < 1 ? .8 : .55) : .14; }); };
 }
 
 /* ---------- run ---------- */

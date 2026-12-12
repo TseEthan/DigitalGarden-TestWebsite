@@ -10,7 +10,7 @@
 </head>
 <body class="leaf" data-in="introspection.html">
 <canvas id="bg" aria-hidden="true"></canvas>
-<main><a class="back" href="./introspection.html">Back to Introspection</a><h1>30 Learnings</h1><div>
+<main><a class="back" href="./introspection.html">Back to Introspection</a><h1>30 Learnings</h1><div class="sets"><div>
           <h3>Life</h3>
           <ul>
             <li>If everyone agrees you're a good person, you're probably avoiding necessary conflicts.</li>
@@ -54,7 +54,13 @@
             <li>Sometimes when you just focus on fun, the best things happen.</li>
             <li>Chronic lateness is rarely about time.</li>
           </ul>
-        </div></main>
+        </div></div></main>
+<script>/* one set at a time: the three headings become tabs, so the page fits about one screen */
+{ const sets = [...document.querySelectorAll('.sets > div')], bar = document.createElement('div'); bar.className = 'tabs'; bar.setAttribute('role', 'tablist'); document.body.classList.add('tabbed');
+  const show = (k) => sets.forEach((d, i) => { d.hidden = i !== k; bar.children[i].setAttribute('aria-selected', i === k); bar.children[i].tabIndex = i === k ? 0 : -1; });
+  sets.forEach((d, i) => { const h = d.querySelector('h3'), b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.id = 'tab' + i; b.textContent = h.textContent; d.setAttribute('role', 'tabpanel'); d.setAttribute('aria-labelledby', b.id); b.onclick = () => show(i); b.onkeydown = (e) => { const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (n) { const j = (i + n + sets.length) % sets.length; show(j); bar.children[j].focus(); } }; bar.append(b); });
+  sets[0].parentNode.before(bar); show(0); }
+</script>
 <script type="module" src="./nav.js"></script>
 <script type="module" src="./slo.js"></script>
 </body>

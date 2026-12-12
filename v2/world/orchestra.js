@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { makeStage, still, tex, soft, mixer } from './stage.js';
 import { makeEthan, REST, ease, clamp, ss } from './ethan.js';
 
@@ -51,6 +53,17 @@ const pool = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), band = PLAN.map(([k
   const big = kind === 'piano', pm = new THREE.MeshBasicMaterial({ map: plate(n) }), pl = add(new THREE.PlaneGeometry(.46, .115), pm, 0, big ? .3 : .34, big ? 1 : .42, g); pl.rotation.x = -.18; const brass = M('#6e4f2a', { roughness: .4, metalness: .6 }), pb = add(box(.48, .135, .02), brass, 0, 0, -.012, pl); pb.castShadow = false;
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: COOL, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.y = k.y + k.top * .55; halo.scale.setScalar(1.1 + k.top * .9); g.add(halo); const pud = add(pool, new THREE.MeshBasicMaterial({ map: glowT, color: COOL, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), 0, .012, .1, g); pud.scale.setScalar(2.3);
   return { g, inst, mats, pm, kind, brass, c: k.c, halo, pud, a, deg, top: V(Math.sin(a) * r, y + k.y + k.top * .9, -Math.cos(a) * r), glow: 0, seen: 0, base: inst.rotation.z, ph: rnd() * 6, li: names[i] };
+});
+
+/* the strings are modelled in Blender (blender/violin.py); until the file arrives the simple shapes above stand in */
+const SIZE = { violin: .52, viola: .6, cello: .84, bass: 1.22 }, draco = new DRACOLoader().setDecoderPath(new URL('./vendor/three/addons/libs/draco/gltf/', import.meta.url).href);
+new GLTFLoader().setDRACOLoader(draco).load(new URL('./models/violin.glb', import.meta.url).href, (gl) => {
+  const part = {}; let grain; gl.scene.updateMatrixWorld(true); gl.scene.traverse((o) => { if (o.isMesh) { part[o.material.name] = o.geometry.clone().applyMatrix4(o.matrixWorld); if (o.material.map) grain = o.material.map; } });
+  const pin = (g) => { const c = cyl(.008, .012, .3, 8).translate(0, -.15, 0); for (const a of Object.keys(c.attributes)) if (!g.attributes[a]) c.deleteAttribute(a); return mergeGeometries([g, c]); };
+  for (const b of band) { const k = SIZE[b.kind]; if (!k) continue; const deep = b.kind === 'cello' || b.kind === 'bass' ? 1.35 : 1;
+    b.inst.children.forEach((m) => { const name = Object.keys(b.mats).find((n) => b.mats[n] === m.material); if (!part[name]) return; let g = part[name].clone(); if (name === 'dark' && deep > 1) g = pin(g); m.geometry.dispose(); m.geometry = g.scale(k, k, k * deep); });
+    if (grain) { b.mats.wood.map = grain; b.mats.wood.needsUpdate = true; } }
+  draco.dispose();
 });
 
 let hov = -1; names.forEach((li, i) => { li.addEventListener('pointerenter', () => { hov = i; }); li.addEventListener('pointerleave', () => { if (hov === i) hov = -1; }); li.addEventListener('click', () => { hov = hov === i ? -1 : i; }); });

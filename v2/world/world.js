@@ -4,6 +4,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const small = Math.min(innerWidth, innerHeight) < 600;
@@ -207,6 +209,14 @@ const glowMat = new THREE.MeshBasicMaterial({ color: '#ffb765' });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(9.9, 72, 36, 0, Math.PI * 2, 0, Math.PI / 2), copper); dome.position.y = 13.9; o.add(dome);
   for (let i = 0; i < 28; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(9.93, .07, 5, 40, Math.PI), copper); t.position.y = 13.9; t.rotation.y = i / 28 * Math.PI; o.add(t); }
   const slit = new THREE.Mesh(new THREE.SphereGeometry(10.02, 8, 32, -.085, .17, .1, 1.25), glowMat); slit.position.y = 13.9; slit.rotation.y = 2.15; o.add(slit);
+  // the modelled building (blender/observatory.py) replaces the simple one above once it arrives
+  const trim = new THREE.MeshStandardMaterial({ color: '#e2d6c2', roughness: .8 }), dark = new THREE.MeshStandardMaterial({ color: '#4a3d33', roughness: .7 }), MAT = { wall, trim, copper, glow: glowMat, dark };
+  const draco = new DRACOLoader().setDecoderPath(new URL('./vendor/three/addons/libs/draco/gltf/', import.meta.url).href);
+  new GLTFLoader().setDRACOLoader(draco).load(new URL('./models/observatory.glb', import.meta.url).href, (gl) => {
+    const parts = []; gl.scene.traverse((m) => { if (m.isMesh) parts.push(m); }); o.clear();
+    for (const m of parts) { m.material = MAT[m.material.name] || wall; m.removeFromParent(); o.add(m); }
+    for (const m of [wall, trim, copper, dark]) m.side = THREE.DoubleSide; draco.dispose();
+  });
   // terrace wall
   const t = new THREE.MeshStandardMaterial({ color: '#d9cdb9', roughness: .9 });
   const par = new THREE.Mesh(new THREE.BoxGeometry(74, 1.9, .8), t); par.position.set(-22, 56.2, -9); near.add(par);
@@ -230,8 +240,12 @@ function gearGeo(T, m, depth, spokes) {
   if (spokes) {
     const r1 = Math.max(rp * .2, m * 2), r2 = ri - m * 1.9, w = rp * .045 + m * .18;
     for (let i = 0; i < spokes; i++) {
-      const a0 = i / spokes * Math.PI * 2, a1 = (i + 1) / spokes * Math.PI * 2, h = new THREE.Path();
-      h.absarc(0, 0, r2, a0 + w / r2, a1 - w / r2, false); h.absarc(0, 0, r1, a1 - w / r1, a0 + w / r1, true); h.closePath(); s.holes.push(h);
+      // each window between spokes has rounded inside corners, as a real watch wheel's crossings do
+      const a0 = i / spokes * Math.PI * 2, a1 = (i + 1) / spokes * Math.PI * 2, h = new THREE.Path(), f = Math.min(m * 1.4, (r2 - r1) * .22);
+      const P = (r, a) => new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r), O0 = P(r2, a0 + w / r2), O1 = P(r2, a1 - w / r2), I0 = P(r1, a0 + w / r1), I1 = P(r1, a1 - w / r1);
+      const toward = (p, q, d) => p.clone().add(q.clone().sub(p).normalize().multiplyScalar(d)), start = P(r2, a0 + (w + f) / r2), e1 = toward(O1, I1, f), e2 = toward(I1, O1, f), e3 = toward(I0, O0, f), e4 = toward(O0, I0, f);
+      h.moveTo(start.x, start.y); h.absarc(0, 0, r2, a0 + (w + f) / r2, a1 - (w + f) / r2, false); h.quadraticCurveTo(O1.x, O1.y, e1.x, e1.y); h.lineTo(e2.x, e2.y);
+      const i1 = P(r1, a1 - (w + f * .6) / r1); h.quadraticCurveTo(I1.x, I1.y, i1.x, i1.y); h.absarc(0, 0, r1, a1 - (w + f * .6) / r1, a0 + (w + f * .6) / r1, true); h.quadraticCurveTo(I0.x, I0.y, e3.x, e3.y); h.lineTo(e4.x, e4.y); h.quadraticCurveTo(O0.x, O0.y, start.x, start.y); s.holes.push(h);
     }
   }
   const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: m * .1, bevelSize: m * .08, bevelSegments: 1, curveSegments: 24 });

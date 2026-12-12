@@ -746,7 +746,7 @@ function frame(now) {
   // a city's light hides the stars; when it goes out, there they are
   U.uStars.value = inNY ? .16 + .86 * black : 1; nyPin.style.opacity = 1 - ss(0, .07, fm);
   { const shine = ss(.45, .9, st); north.material.uniforms.uA.value = ss(.12, .5, st) * (.55 + .45 * shine); north.scale.setScalar(.45 + .5 * shine); }
-  lineText.style.opacity = ss(.28, .38, fm) * (1 - ss(.10, .30, st)); lineHead.style.opacity = ss(.55, .64, fm); northText.style.opacity = ss(.70, .90, st);
+  lineText.style.opacity = ss(.28, .38, fm) * (1 - ss(.10, .30, st)); if (lineHead) lineHead.style.opacity = ss(.55, .64, fm); northText.style.opacity = ss(.70, .90, st);
   if (inMap || inNY) { v.subVectors(look, camera.position); right.crossVectors(v, camera.up).normalize(); camera.position.addScaledVector(right, cx * 4); camera.position.y -= cy * 2; }
   camera.lookAt(look); if (roll) camera.rotateZ(roll); sky.position.copy(camera.position);
 

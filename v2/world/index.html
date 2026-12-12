@@ -31,7 +31,7 @@ h1+p,h2+p{margin-top:1.25rem}
 .shade{text-shadow:0 1px 30px oklch(.16 .018 165/.75),0 0 4px oklch(.16 .018 165/.45)}
 /* each chapter = one screen plus a short hold */
 #s1{height:112vh}#gap{height:10vh}
-#roles{list-style:none;padding:0;margin:1.5rem 0 1.4rem;display:flex;flex-wrap:wrap;row-gap:.4rem;font-size:.84rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;line-height:1.4}
+#from{margin-top:1.4rem}#roles{list-style:none;padding:0;margin:1.5rem 0 1.4rem;display:flex;flex-wrap:wrap;row-gap:.4rem;font-size:.84rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;line-height:1.4}
 #roles li{display:inline-flex;align-items:center;white-space:nowrap}#roles li+li::before{content:'';width:1px;height:1.05em;margin:0 .95em;background:oklch(.96 .012 90/.5)}
 #bio{margin-top:1.9rem}#bio p+p{margin-top:1rem}
 #s2{height:118vh;overflow-x:clip}
@@ -70,8 +70,8 @@ h1+p,h2+p{margin-top:1.25rem}
 <svg id="ticks" aria-hidden="true"></svg>
 <main>
   <section id="s1"><div class="pin shade"><h1>Hi, I'm Ethan Tse.</h1>
-    <ul id="roles" aria-label="What I do"><li>Systems-Minded Operator</li><li>Enterprise Growth</li><li>Commercial Strategist</li></ul><p>Los Angeles born and raised, now based on the East Coast.</p>
-    <div id="bio"><p>I've always been drawn to people who build lasting things: companies, communities, movements, and ideas that outlive them.</p>
+    <p id="from">Los Angeles born and raised, now based on the East Coast.</p>
+    <div id="bio"><p>I've always been drawn to people who build things that last.</p>
     <p>I've spent the past few years in healthcare, software, and technology, mainly in operational and advisory roles. Along the way, I've helped operators turn ambitious goals into reality, founders grow companies, investors evaluate opportunities, and researchers translate their work into impact.</p></div>
     <a id="how" href="#s2">Scroll to learn how I got here<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.500 12.500 12 19l6.500-6.500"/></svg></a></div></section>
   <section id="gap"></section>
@@ -79,10 +79,10 @@ h1+p,h2+p{margin-top:1.25rem}
   <section id="s3"><div class="pin shade"><h2>We sold time. <span id="then">But time moved&nbsp;on.</span></h2></div></section>
   <section id="rise"></section>
   <section id="s5"><div class="pin shade"><h2>Then the whole world stopped.</h2><p id="threads">COVID showed me how tightly <b class="t1">health</b>, <b class="t2">business</b>, and <b class="t3">technology</b> are woven together, and how precious time is.</p></div></section>
-  <section id="sb"><div class="pin shade"><h2>Then I met people who don't just go through the&nbsp;motions.</h2><p>Building startups with people as passionate as I was put my accountability, speed, and quality to the test. Real entrepreneurial spirit is a different&nbsp;breed.</p></div></section>
+  <section id="sb"><div class="pin shade"><h2>Then I met people who don't just go through the&nbsp;motions.</h2><p>Building startups with people as passionate as I was put my accountability, speed, and quality to the test.</p></div></section>
   <section id="sd"><div class="pin shade"><h2>So I went east.</h2><p>Los Angeles, San Luis Obispo, Philadelphia, New&nbsp;York. Every stop surrounded me with ambitious people and pushed me to grow.</p></div></section>
   <section id="sn"><div class="pin shade"><h2>New York was massive. It made me feel&nbsp;small.</h2><p id="sys">So I learned to break big things down. Today, I'm an Enterprise GTM professional working where strategy, operations, and growth meet, and building the systems that make them repeatable.</p></div></section>
-  <section id="s10"><div class="end shade" id="line"><p id="bridge">Feeling small taught me something else:<br>nothing big is ever built&nbsp;alone.<br>So I live by a simple&nbsp;rule:</p><h2>Be a force multiplier for the people shaping real&nbsp;progress.</h2></div><div class="end shade" id="north"><p>My North Star</p><h2>Making someone else's life&nbsp;easier</h2></div></section>
+  <section id="s10"><div class="end shade" id="line"><p id="bridge">Feeling small taught me something else:<br>nothing big is ever built&nbsp;alone.</p></div><div class="end shade" id="north"><p>My North Star</p><h2>Making someone else's life&nbsp;easier</h2></div></section>
 </main>
 <p id="fail">This browser couldn't start the 3D scene. <a href="/" style="color:inherit">Go to the original site</a></p>
 <script type="module" src="./nav.js"></script>

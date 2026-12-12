@@ -61,6 +61,9 @@ a{color:inherit}
 .steps button:hover:not(:disabled){border-color:var(--yel);color:var(--yel)}.steps button:disabled{opacity:.4;cursor:default}
 .more{margin-top:3rem}.more a{color:var(--cyan);text-underline-offset:.3em}
 
+/* desktop: the menu sits on a dark panel the same colour as the page, so the parts card slides under it cleanly */
+@media (min-width:901px){body.cyber #menu{padding:.9rem 1.1rem;margin:-.9rem -1.1rem;border-radius:12px;background:rgba(10,11,16,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}
+
 /* phones and small tablets: the character on top, the words under it */
 @media (max-width:900px){
   body.cyber #menu{background:rgba(10,11,16,.94)}

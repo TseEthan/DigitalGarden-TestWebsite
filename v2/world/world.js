@@ -639,7 +639,7 @@ composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .45, .7, .82); composer.addPass(bloom); 
 bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('texture2D( tDiffuse, vUv );', 'texture2D( tDiffuse, vUv );if(!(dot(texel.xyz,vec3(1.))<9999.))texel=vec4(0.,0.,0.,1.);'); // one invalid pixel must never spread through the glow
 composer.addPass(new OutputPass());
-addInk(composer, camera, { fade: [500, 2600] });
+const ink = addInk(composer, camera, { fade: [500, 2600] });
 
 /* ---------- the watch hand around the screen edge ---------- */
 const svg = document.getElementById('ticks'); let tickEls = [], hand;
@@ -755,7 +755,8 @@ function frame(now) {
   camera.lookAt(look); if (roll) camera.rotateZ(roll); sky.position.copy(camera.position);
 
   const vh = innerHeight; if (!inMap && !inNY) scrim.style.opacity = 1 - ss(vh * .35, vh * 1.05, scrollY);
-  svg.style.opacity = 1 - .9 * dark; hand(p); composer.render(); if (!frame.lit) { frame.lit = true; const c = document.documentElement.classList; c.add('lit'); setTimeout(() => c.add('far'), 900); } requestAnimationFrame(frame);
+  // city outlines step back while the New York cards are up, so they don't run through the titles
+  svg.style.opacity = 1 - .9 * dark; hand(p); if (ink) ink.uniforms.uStrength.value = 1 - .85 * (NY.frame.visible ? NY.frame.material.opacity : 0); composer.render(); if (!frame.lit) { frame.lit = true; const c = document.documentElement.classList; c.add('lit'); setTimeout(() => c.add('far'), 900); } requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 window.__ready = true;

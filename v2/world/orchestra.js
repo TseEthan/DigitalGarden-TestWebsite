@@ -18,7 +18,7 @@ const floorM = M('#ffffff', { map: boards, roughness: .42 }); for (const [r, y] 
 add(new THREE.CircleGeometry(16, 64).rotateX(-PI / 2), M('#241418', { roughness: .95 }), 0, -.75, 0); add(new THREE.CylinderGeometry(4.25, 4.25, .75, 64, 1, true, -PI / 2, PI), M('#57331f'), 0, -.375, 0);
 const slat = tex(256, 8, (x) => { for (let i = 0; i < 16; i++) { const g = x.createLinearGradient(i * 16, 0, i * 16 + 16, 0); g.addColorStop(0, '#42261a'); g.addColorStop(.5, '#633b26'); g.addColorStop(1, '#42261a'); x.fillStyle = g; x.fillRect(i * 16, 0, 16, 8); } }, true); slat.repeat.set(16, 1); const hallM = M('#ffffff', { map: slat, side: THREE.BackSide, roughness: .8 }); add(new THREE.CylinderGeometry(13.5, 13.5, 12, 96, 1, true), hallM, 0, 5, 0);
 // organ pipes behind the orchestra
-const pipeM = M('#7d5a30', { roughness: .42, metalness: .55, emissive: '#ffb65c', emissiveIntensity: 0 }), PIPES = 43, pipes = new THREE.InstancedMesh(new THREE.CylinderGeometry(.13, .13, 1, 18).translate(0, .5, 0), pipeM, PIPES), MM = new THREE.Matrix4(); for (let i = 0; i < PIPES; i++) { const u = (i - (PIPES - 1) / 2) / ((PIPES - 1) / 2), a = u * 43 * RAD, h = 3 + 2.1 * Math.pow(Math.abs(Math.cos(u * PI * 1.5)), 1.4) + (1 - Math.abs(u)) * 1.1; pipes.setMatrixAt(i, MM.makeScale(1, h, 1).setPosition(Math.sin(a) * 9.4, .9, -Math.cos(a) * 9.4)); } scene.add(pipes); add(new THREE.CylinderGeometry(9.4, 9.4, .5, 60, 1, true, PI - 46 * RAD, 92 * RAD), M('#5b3622', { side: THREE.DoubleSide }), 0, .75, 0);
+const pipeM = M('#7d5a30', { roughness: .42, metalness: .55, emissive: '#ffb65c', emissiveIntensity: 0 }), PIPES = 43, pipes = new THREE.InstancedMesh(new THREE.CylinderGeometry(.13, .13, 1, 18).translate(0, .5, 0), pipeM, PIPES), MM = new THREE.Matrix4(); for (let i = 0; i < PIPES; i++) { const u = (i - (PIPES - 1) / 2) / ((PIPES - 1) / 2), a = u * 43 * RAD, h = 3 + 2.1 * Math.pow(Math.abs(Math.cos(u * PI * 1.5)), 1.4) + (1 - Math.abs(u)) * 1.1; pipes.setMatrixAt(i, MM.compose(V(Math.sin(a) * 9.4, .9, -Math.cos(a) * 9.4), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -a), V(1, h, 1))); } scene.add(pipes); add(new THREE.CylinderGeometry(9.4, 9.4, .5, 60, 1, true, PI - 46 * RAD, 92 * RAD), M('#5b3622', { side: THREE.DoubleSide }), 0, .75, 0);
 // balconies and their small lights, the seats
 const bulbs = [], balM = M('#6b4128'), seatG = mergeGeometries([new RoundedBoxGeometry(.5, .6, .12, 2, .05).translate(0, .62, .2), new RoundedBoxGeometry(.48, .12, .42, 2, .05).translate(0, .36, 0)]), seats = []; for (const y of [3.7, 5.9]) { const g = new THREE.CylinderGeometry(12.1, 12.1, .75, 80, 1, true, -110 * RAD, 220 * RAD); add(g, M('#6b4128', { side: THREE.DoubleSide }), 0, y, 0); add(new THREE.TorusGeometry(12.1, .06, 8, 90, 220 * RAD).rotateX(PI / 2).rotateY(20 * RAD + PI), M('#c99a55', { metalness: .6, roughness: .4 }), 0, y + .38, 0); for (let i = 0; i <= 26; i++) { const a = (-104 + i * 8) * RAD; bulbs.push([Math.sin(a) * 11.95, y - .02, Math.cos(a) * 11.95, .055]); } }
 const bulbM = new THREE.MeshBasicMaterial({ color: '#ffd9a0' }); for (const y of [3.7, 5.9]) add(new THREE.TorusGeometry(11.93, .012, 6, 200, 216 * RAD).rotateX(PI / 2).rotateY(22 * RAD + PI), bulbM, 0, y - .05, 0); // a cove of light under each balcony edge
@@ -63,6 +63,15 @@ new GLTFLoader().setDRACOLoader(draco).load(new URL('./models/violin.glb', impor
   for (const b of band) { const k = SIZE[b.kind]; if (!k) continue; const deep = b.kind === 'cello' || b.kind === 'bass' ? 1.35 : 1;
     b.inst.children.forEach((m) => { const name = Object.keys(b.mats).find((n) => b.mats[n] === m.material); if (!part[name]) return; let g = part[name].clone(); if (name === 'dark' && deep > 1) g = pin(g); m.geometry.dispose(); m.geometry = g.scale(k, k, k * deep); });
     if (grain) { b.mats.wood.map = grain; b.mats.wood.needsUpdate = true; } }
+  more();
+});
+/* the rest of the orchestra and one organ pipe (blender/orchestra.py): each model is built in its slot's space, so it swaps straight in */
+const more = () => new GLTFLoader().setDRACOLoader(draco).load(new URL('./models/orchestra.glb', import.meta.url).href, (gl) => {
+  const part = {}; gl.scene.updateMatrixWorld(true); gl.scene.traverse((o) => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld); for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a); (part[o.name.split('_')[0]] ??= {})[o.material.name] = g; });
+  for (const b of band) { const p = part[b.kind]; if (!p) continue;
+    for (const name in b.mats) { const m = b.inst.children.find((c) => c.material === b.mats[name]); b.mats[name].side = THREE.DoubleSide;
+      if (!p[name]) { if (m) m.visible = false; continue; } if (m) { m.geometry.dispose(); m.geometry = p[name]; } else add(p[name], b.mats[name], 0, 0, 0, b.inst); } }
+  if (part.organ) { pipes.geometry.dispose(); pipes.geometry = part.organ.pale; }
   draco.dispose();
 });
 

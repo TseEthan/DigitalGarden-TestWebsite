@@ -136,5 +136,5 @@ function tick(dt, now) {
     const Y = y0 + turn * ss(0, .92, n), T = tilt(d0) + (tilt(d1) - tilt(d0)) * ss(0, .5, n); L1.set(Math.sin(Y) * Math.cos(T), Math.sin(T), Math.cos(Y) * Math.cos(T)).add(A); }
   camera.position.copy(A); camera.lookAt(L1); camera.translateX(cx * .06); camera.translateY(-cy * .03); const T = (q) => TALL[i][q] + (TALL[i + 1][q] - TALL[i][q]) * k; camera.fov = tall ? T(0) : (a[2] + (b[2] - a[2]) * k) * (1 + clamp(1.6 - innerWidth / innerHeight, 0, .6) * .5); const w = innerWidth, h = innerHeight; camera.setViewOffset(w, h, tall ? 0 : -w * (a[3] + (b[3] - a[3]) * k), tall ? -h * T(1) : 0, w, h);
 }
-const stage = makeStage(document.getElementById('hall'), [scene], camera, { exposure: 1.12, glow: [.3, .7, 1], fit, tick });
+const stage = makeStage(document.getElementById('hall'), [scene], camera, { exposure: 1.12, glow: [.3, .7, 1], fit, tick, ink: { fade: [25, 55] } });
 document.fonts?.ready.then(() => Promise.all([document.fonts.load('600 72px "Hanken Grotesk"'), document.fonts.load('62px "Young Serif"')])).then(() => { band.forEach((b) => { b.pm.map.dispose(); b.pm.map = plate(b.li.textContent); }); });

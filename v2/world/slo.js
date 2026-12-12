@@ -1,9 +1,14 @@
 // San Luis Obispo from the hills above town, drawn in code: Madonna Mountain, Bishop Peak, and green hills rolling away behind them.
 import * as THREE from 'three';
 import { makeWind } from './wind.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { addInk, INK } from './ink.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, small = innerWidth < 760;
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg'), antialias: true });
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, .3, 9000);
+// the shared illustrated look. No output pass: this page's shaders already write display colours
+let composer = null; if (INK) { composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, camera)); addInk(composer, camera, { fade: [400, 3000], near: [70, 160] }); }
 let seed = 11; const rnd = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
 const T = { value: 0 }, EYE = 120, deg = Math.PI / 180, dirOf = (az, el) => new THREE.Vector3(Math.sin(az * deg) * Math.cos(el * deg), Math.sin(el * deg), -Math.cos(az * deg) * Math.cos(el * deg));
 const SUN = { value: dirOf(21.5, 9.8) }, KEY = { value: new THREE.Vector3(.78, .5, .12).normalize() };
@@ -105,6 +110,6 @@ function touch(px, py) {
 addEventListener('pointermove', (e) => touch(e.clientX, e.clientY), { passive: true }); addEventListener('touchmove', (e) => { const p = e.touches[0]; if (p) touch(p.clientX, p.clientY); }, { passive: true });
 let then = 0;
 function draw(now) { const t = reduce ? 0 : now / 1000, dt = Math.min(.1, Math.max(0, t - then)); then = t; T.value = t + 40; if (wind) { wind.step(dt, t); grass.material.uniforms.uState.value = wind.state(); CL.value.addScaledVector(wind.base, dt); } else if (!reduce) CL.value.set(96 + t * 2.4, 0); const wide = camera.aspect > 1; cx += (mx - cx) * .04; cy += (my - cy) * .04;
-  camera.position.set((reduce ? 0 : Math.sin(t * .09) * .9 + cx * 2.6), EYE - (reduce ? 0 : cy * .7), 0); look.copy(dirOf(wide ? -2.2 : 11, wide ? 2.6 : 17)).multiplyScalar(1000).add(camera.position); if (!reduce) { look.x += cx * 26; look.y -= cy * 12; } camera.lookAt(look); dome.position.copy(camera.position); renderer.render(scene, camera); }
-const size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect > 1 ? 38 : 58; camera.updateProjectionMatrix(); if (reduce) draw(0); };
+  camera.position.set((reduce ? 0 : Math.sin(t * .09) * .9 + cx * 2.6), EYE - (reduce ? 0 : cy * .7), 0); look.copy(dirOf(wide ? -2.2 : 11, wide ? 2.6 : 17)).multiplyScalar(1000).add(camera.position); if (!reduce) { look.x += cx * 26; look.y -= cy * 12; } camera.lookAt(look); dome.position.copy(camera.position); (composer ? composer.render() : renderer.render(scene, camera)); }
+const size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75)); renderer.setSize(innerWidth, innerHeight, false); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); } camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect > 1 ? 38 : 58; camera.updateProjectionMatrix(); if (reduce) draw(0); };
 addEventListener('resize', size); size(); if (!reduce) renderer.setAnimationLoop(draw);

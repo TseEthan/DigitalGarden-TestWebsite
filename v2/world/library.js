@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { addInk } from './ink.js';
 import { ESSAYS } from './essays.js';
 import { makeEthan, REST } from './ethan.js';
 import { makeSound } from './sound.js';
@@ -357,7 +358,7 @@ for (const e of ESSAYS) { const li = document.createElement('li'), b = document.
 for (const o of lit) { const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.textContent = o.essay.title; s.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap to read' : 'Click or press Enter to read'; b.append(s); b.onclick = () => goRead(o); $('labels').append(b); o.label = b; }
 
 /* ---------- picture ---------- */
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .32, .6, .95); composer.addPass(bloom); composer.addPass(new OutputPass());
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .32, .6, .95); composer.addPass(bloom); composer.addPass(new OutputPass()); addInk(composer, camera, { fade: [40, 110] });
 bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('texture2D( tDiffuse, vUv );', 'texture2D( tDiffuse, vUv );if(!(dot(texel.xyz,vec3(1.))<9999.))texel=vec4(0.,0.,0.,1.);'); // one invalid pixel must never spread through the glow
 const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, w < 700 ? 1.5 : 1.75); renderer.setPixelRatio(d); renderer.setSize(w, h, false); composer.setPixelRatio(d); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 70 : 58; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 const cam = V3(0, 2, 19), look = V3(0, 3, 0), wantC = V3(0, 0, 0), wantL = V3(0, 0, 0), tmp = V3(0, 0, 0); let first = true, idle = 0; addEventListener('resize', () => { idle = 0; });

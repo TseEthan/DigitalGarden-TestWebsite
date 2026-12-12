@@ -5,6 +5,10 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { addInk, INK } from './ink.js';
 import { makeEthan, REST, skull, clamp, ss } from './ethan.js';
 
 const $ = (s) => document.querySelector(s), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,6 +39,8 @@ if (renderer) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true;
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, .05, 20);
+  // the shared illustrated look; a transparent canvas, so the page shows through around him
+  let composer = null; if (INK) { composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, camera)); composer.addPass(new OutputPass()); addInk(composer, camera, { fade: [6, 16], alpha: true }); }
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .45;
 
   // a warm key from above, a soft cyan edge on the augmented side, a warm edge on the other
@@ -99,7 +105,7 @@ if (renderer) {
   hero.addEventListener('click', (e) => { if (e.target.closest('a,button,.parts')) return; point(e.clientX, e.clientY); openBrain(e.clientX, e.clientY); });
 
   const resize = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; size.w = w; size.h = h; renderer.setSize(w, h, false);
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; size.w = w; size.h = h; renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
     const asp = w / h, tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), d = Math.max(.33 / tan, .29 / (tan * asp));
     camera.aspect = asp; camera.position.set(0, .72, d); camera.lookAt(0, .685, 0); camera.updateProjectionMatrix();
   };
@@ -126,7 +132,7 @@ if (renderer) {
     pivot.quaternion.setFromAxisAngle(axis, sign * hatch * 1.05);
     MAT.core.color.set('#5fe3f5').multiplyScalar(.55 + .9 * hatch);
     if (hatch < .02 && hatchTo === 0) PARTS.forEach((q) => q.li.classList.remove('on'));
-    renderer.render(scene, camera);
+    if (composer) composer.render(); else renderer.render(scene, camera);
     if (running) requestAnimationFrame(frame);
   };
   const go = (on) => { if (on === running) return; running = on; if (on) { last = performance.now(); requestAnimationFrame(frame); } };

@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { addInk } from './ink.js';
 export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const mixer = (seed) => () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
 export const tex = (w, h, draw, repeat) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
@@ -19,12 +20,12 @@ export function weld(scene) {
 }
 
 // `scenes` are drawn back to front: later ones sit in front of everything in earlier ones
-export function makeStage(canvas, scenes, camera, { sharp = 1.75, exposure = 1, glow = [.25, .6, 1], fit, tick }) {
+export function makeStage(canvas, scenes, camera, { sharp = 1.75, exposure = 1, glow = [.25, .6, 1], fit, tick, ink }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
   scenes.forEach((s, i) => { const p = new RenderPass(s, camera); if (i) { p.clear = false; p.clearDepth = true; } composer.addPass(p); });
-  const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), ...glow); composer.addPass(bloom); composer.addPass(new OutputPass());
+  const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), ...glow); composer.addPass(bloom); composer.addPass(new OutputPass()); addInk(composer, camera, ink);
   bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('texture2D( tDiffuse, vUv );', 'texture2D( tDiffuse, vUv );if(!(dot(texel.xyz,vec3(1.))<9999.))texel=vec4(0.,0.,0.,1.);'); // one invalid pixel must never spread through the glow
   const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, w < 700 ? Math.min(1.5, sharp) : sharp); renderer.setPixelRatio(d); renderer.setSize(w, h, false); composer.setPixelRatio(d); composer.setSize(w, h); bloom.setSize(w * d / 2, h * d / 2); camera.aspect = w / h; fit(w, h); camera.updateProjectionMatrix(); };
   addEventListener('resize', size); size(); let last = 0, first = true;

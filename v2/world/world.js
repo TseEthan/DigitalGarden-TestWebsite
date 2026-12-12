@@ -366,17 +366,17 @@ panel('thread', at(g2), 24, 16, -.34, .72, [13, 8]);
 
 /* ---------- scene 4: the pause ---------- */
 // three threads (health, business, technology) that start apart and braid together
-const threads = ['#ff9a76', '#ffd98a', '#8fe6b8'].map((c, i) => {
+const threads = ['#e0a088', '#e2cc98', '#9cd2b4'].map((c, i) => {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8, 360, true).translate(0, .5, 0), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: { uDraw: { value: 0 }, uBraid: { value: 0 }, uA: { value: 1 }, uTime: U.uTime, uC: { value: C(c) }, uI: { value: i } },
     vertexShader: `uniform float uBraid,uTime,uI;varying float vT;
-      vec3 path(float t){float a=t*mix(5.,15.,uBraid)+uI*2.0944+uTime*.22;float R=mix(58.,13.,smoothstep(0.,1.,clamp(uBraid*1.5-abs(t-.5)*.9,0.,1.)));
+      vec3 path(float t){float a=t*mix(5.,15.,uBraid)+uI*2.0944+uTime*.1;float R=mix(58.,13.,smoothstep(0.,1.,clamp(uBraid*1.5-abs(t-.5)*.9,0.,1.)));
         return vec3(mix(-420.,420.,t),128.+58.*sin(t*3.14159)+sin(a)*R+(uI-1.)*-26.*(1.-uBraid),-720.+cos(a)*R);}
       void main(){vT=position.y;vec3 c=path(vT),d=normalize(path(vT+.002)-c),u=normalize(cross(d,vec3(0.,0.,1.))),w=cross(d,u);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(c+(u*position.x+w*position.z)*1.15,1.);}`,
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(c+(u*position.x+w*position.z)*.8,1.);}`,
     fragmentShader: `uniform float uDraw,uA,uTime,uI;uniform vec3 uC;varying float vT;void main(){if(vT>uDraw)discard;
-      float beat=pow(max(0.,sin((vT*2.2-uTime*.32)*6.2832+uI*.5)),24.);float tip=smoothstep(uDraw-.04,uDraw,vT)*step(uDraw,.999);
-      gl_FragColor=vec4(uC*(.8+beat*1.5+tip*2.),uA*smoothstep(0.,.06,vT)*smoothstep(1.,.94,vT));}`,
+      float beat=pow(max(0.,sin((vT*2.2-uTime*.18)*6.2832+uI*.5)),12.);float tip=smoothstep(uDraw-.04,uDraw,vT)*step(uDraw,.999);
+      gl_FragColor=vec4(uC*(.5+beat*.35+tip*.5),uA*smoothstep(0.,.06,vT)*smoothstep(1.,.94,vT));}`,
   }));
   m.frustumCulled = false; m.visible = false; scene.add(m); return m;
 });

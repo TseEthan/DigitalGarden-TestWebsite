@@ -4,51 +4,73 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>HORUS | Ethan Tse</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./pages.css"><link rel="stylesheet" href="./nav.css">
-
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@200;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./nav.css"><link rel="stylesheet" href="./horus.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
-<body class="plain" data-in="systems.html" data-menu="pinned">
+<body class="cyber" data-in="systems.html">
 
-<main><a class="back" href="./systems.html">Back to Systems</a><h1>HORUS — Habits, Objectives, Routines, Utilization, Synthesis</h1>
-<p class="lede">A personalized AI operating system built around my goals, workflow, and decision-making. HORUS is my primary interface across a stack centered on Claude and Notion.</p>
-<iframe id="horusMap" src="/assets/horus/system-map.html" title="HORUS system map: noise in, proof out. An interactive diagram of Capture, Organize, Distill, Express and Review." loading="eager"></iframe>
-<blockquote><span>Our identities have momentum.</span> <span>Work</span> gives it velocity. <span>Life</span> gives it mass. And <span>Today</span> is where that momentum lives, because the present is the only moment we ever occupy, even as the mind stretches across past, present, and future. Holding all of it at once is why <span>10x'ing our identities</span> is so hard. HORUS is my force multiplier: sensing, nudging, and co-piloting that <span>identity momentum</span>, so the system does the holding, while I do the living.</blockquote>
-<p><a href="https://www.youtube.com/watch?v=eRrc1pUY5oU" target="_blank" rel="noopener">Garry Tan calls it “Personal AGI.” Own Your Intelligence</a></p>
-<details>
-              <summary>If you’re going to build a “personal AGI”…</summary>
-              <div>
-                <p>The corpus it learns from has to come from <span>you first</span>, before any AI touches it. Take a concept you’re trying to learn and handwrite your own interpretation of it, even if that takes 30 hours.</p>
-                <p>I’d rather you avoid “AI to build AI.” The moment you let a model do in 30 minutes what would’ve taken you 30 hours, you lose your grip on what critics call the “critical-thinking muscle.” It stops being an extension of you and becomes an idealized approximation of you. <span>The imperfection is the point. Imperfection is the truest version of you.</span></p>
-              </div>
-            </details>
-<details>
-              <summary>But Ethan, doesn’t “handwriting it yourself” defeat the purpose of AI being useful?</summary>
-              <div>Ask yourself: “What am I optimizing for?” We optimize for outcomes. My contrarian take: optimize for <span>identity momentum</span> instead. A personal AGI that’s truly you compounds the specific, hard-earned way you see things. Those 30 hours aren’t wasted. They’re the reason the result is yours.</div>
-            </details>
-<details>
-              <summary>But Ethan, isn’t the whole point of AI to correct human imperfection? Isn’t being flawed bad?</summary>
-              <div>
-                <p>For certain problems, yes, perfection is the goal. If a medical AI catches a tumor a radiologist missed, no one’s arguing it should be more “human” about it. If it gets your taxes right to the dollar, you don’t want it improvising. Honestly, that one may not need AI at all, just a spreadsheet formula.</p>
-                <p>But that’s the trap: we assume every problem is that problem. Narrow it down. There are two versions, and they’re not the same:</p>
-                <div>
-                  <p>“Does AI make humans smarter?”</p>
-                  <p>versus</p>
-                  <p>“Does AI produce outcomes smarter than what humans produce?”</p>
-                </div>
-                <p>Different goals. Society is watching the wrong one. A model can hand you a smarter output while leaving you no smarter than before.</p>
-                <p>The problems that define most of life have no answer key. <span>They’re not math, they’re ethics:</span> what’s it worth, who it’s for, what you’ll sacrifice. When anyone can generate the outcome, the only thing that’s yours is why you chose it.</p>
-              </div>
-            </details>
-<details>
-              <summary>So Ethan, what does the future look like if everyone gets a personal AGI?</summary>
-              <div>
-                <p>Honestly, I don’t know. Will personal AGI become perfect replicas of us? Is it even possible? If it can, would they feel suffering?</p>
-                <p>Maybe I’ve watched too much <em>Black Mirror</em> lol. <span>What do you think?</span></p>
-              </div>
-            </details>
-<script>addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.type === 'horus-map-height') document.getElementById('horusMap').style.height = e.data.height + 'px'; });</script></main>
+<main>
+<header class="hero" id="hero">
+  <div class="stage" id="stage">
+    <h1 class="word">HORUS</h1>
+    <canvas id="cy" aria-hidden="true"></canvas>
+    <div id="tags" aria-live="polite"></div>
+  </div>
+  <div class="copy">
+    <a class="back" href="./systems.html">Back to Systems</a>
+    <p class="kicker">HORUS <span>//</span> my personal AI operating system</p>
+    <p class="lines">Half of me is human.<br>Half is my second brain.<br>AI agents run the repeat work.<br><em>I keep the judgment.</em></p>
+    <div class="btns">
+      <a class="glass" href="/assets/horus/system-map.html" target="_blank" rel="noopener">See the system map</a>
+      <a class="glass" href="#questions">Questions I get</a>
+    </div>
+  </div>
+  <aside class="parts" aria-labelledby="partsH">
+    <h2 id="partsH">Five parts</h2>
+    <ol id="parts">
+      <li><b>H</b><div><strong>Habits</strong><p>Agents remind me. I do the reps.</p></div></li>
+      <li><b>O</b><div><strong>Objectives</strong><p>My second brain knows what I'm aiming for.</p></div></li>
+      <li><b>R</b><div><strong>Routines</strong><p>Four AI agents run my repeat work.</p></div></li>
+      <li><b>U</b><div><strong>Utilization</strong><p>Agents take the busywork. I keep the hard calls.</p></div></li>
+      <li><b>S</b><div><strong>Synthesis</strong><p>My second brain learns from what I write.</p></div></li>
+    </ol>
+  </aside>
+  <p class="hint" id="hint">Move and he looks. Click to open the second brain.</p>
+</header>
+
+<section class="talk" id="questions" aria-labelledby="talkH">
+  <h2 id="talkH">Questions I get</h2>
+  <div class="deck" id="deck" tabindex="-1">
+    <article>
+      <h3>If you’re going to build a “personal AGI”…</h3>
+      <p>The corpus it learns from has to come from <span>you first</span>, before any AI touches it. Take a concept you’re trying to learn and handwrite your own interpretation of it, even if that takes 30 hours.</p>
+      <p>I’d rather you avoid “AI to build AI.” The moment you let a model do in 30 minutes what would’ve taken you 30 hours, you lose your grip on what critics call the “critical-thinking muscle.” It stops being an extension of you and becomes an idealized approximation of you. <span>The imperfection is the point. Imperfection is the truest version of you.</span></p>
+    </article>
+    <article>
+      <h3>But Ethan, doesn’t “handwriting it yourself” defeat the purpose of AI being useful?</h3>
+      <p>Ask yourself: “What am I optimizing for?” We optimize for outcomes. My contrarian take: optimize for <span>identity momentum</span> instead. A personal AGI that’s truly you compounds the specific, hard-earned way you see things. Those 30 hours aren’t wasted. They’re the reason the result is yours.</p>
+    </article>
+    <article>
+      <h3>But Ethan, isn’t the whole point of AI to correct human imperfection? Isn’t being flawed bad?</h3>
+      <p>For certain problems, yes, perfection is the goal. If a medical AI catches a tumor a radiologist missed, no one’s arguing it should be more “human” about it. If it gets your taxes right to the dollar, you don’t want it improvising. Honestly, that one may not need AI at all, just a spreadsheet formula.</p>
+      <p>But that’s the trap: we assume every problem is that problem. Narrow it down. There are two versions, and they’re not the same:</p>
+      <p class="pair">“Does AI make humans smarter?”<br><small>versus</small><br>“Does AI produce outcomes smarter than what humans produce?”</p>
+      <p>Different goals. Society is watching the wrong one. A model can hand you a smarter output while leaving you no smarter than before.</p>
+      <p>The problems that define most of life have no answer key. <span>They’re not math, they’re ethics:</span> what’s it worth, who it’s for, what you’ll sacrifice. When anyone can generate the outcome, the only thing that’s yours is why you chose it.</p>
+    </article>
+    <article>
+      <h3>So Ethan, what does the future look like if everyone gets a personal AGI?</h3>
+      <p>Honestly, I don’t know. Will personal AGI become perfect replicas of us? Is it even possible? If it can, would they feel suffering?</p>
+      <p>Maybe I’ve watched too much <em>Black Mirror</em> lol. <span>What do you think?</span></p>
+    </article>
+  </div>
+  <div class="steps" id="steps" hidden><span id="count" aria-live="polite">1 of 4</span><button type="button" id="prev">Back</button><button type="button" id="next">Next question</button></div>
+  <p class="more"><a href="https://www.youtube.com/watch?v=eRrc1pUY5oU" target="_blank" rel="noopener">Garry Tan calls it “Personal AGI.” Own Your Intelligence</a></p>
+</section>
+</main>
 <script type="module" src="./nav.js"></script>
+<script type="module" src="./horus.js"></script>
 
 </body>
 </html>

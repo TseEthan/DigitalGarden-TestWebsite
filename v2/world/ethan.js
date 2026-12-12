@@ -14,7 +14,7 @@ export const REST = {
 
 /* the head: an egg and a jaw melted into one surface, so the drawn face can wrap it exactly */
 const hit = (d, c, r) => { const ox = -c[0] / r[0], oy = -c[1] / r[1], oz = -c[2] / r[2], x = d.x / r[0], y = d.y / r[1], z = d.z / r[2], A = x * x + y * y + z * z, B = ox * x + oy * y + oz * z, C = ox * ox + oy * oy + oz * oz - 1, q = B * B - A * C; return q < 0 ? 0 : (-B + Math.sqrt(q)) / A; };
-const skull = (d) => { const a = hit(d, [0, 0, 0], [.111, .137, .12]), b = hit(d, [0, -.06, .02], [.088, .08, .089]), k = .014, h = clamp(.5 + .5 * (a - b) / k); return b + (a - b) * h + k * h * (1 - h); };
+export const skull = (d) => { const a = hit(d, [0, 0, 0], [.111, .137, .12]), b = hit(d, [0, -.06, .02], [.088, .08, .089]), k = .014, h = clamp(.5 + .5 * (a - b) / k); return b + (a - b) * h + k * h * (1 - h); };
 
 const AZ = .98, TOP = .66, LOW = -.98, PX = 430, CW = Math.round(AZ * 2 * PX), CH = Math.round((TOP - LOW) * PX), INK = '#17110f';
 function drawFace(x, s, blink) {

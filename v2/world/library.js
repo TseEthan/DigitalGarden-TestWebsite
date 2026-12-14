@@ -94,23 +94,36 @@ for (const s of [1, -1]) {
   for (const [y, h, d] of [[5.1, .3, .5], [5.28, .12, .7], [6.55, .22, .4], [10.15, .34, .6], [10.4, .16, .95], [13.75, .3, .7], [13.95, .14, 1]]) box('trim', s * (W + .2 - d / 2), y, 0, d, h, 2 * L);
   for (let z = -L + .25; z < L; z += .5) box('trim', s * (W - .22), 9.88, z, .36, .2, .24);
 }
+const HALLCH = [], HALLLAMP = [], HALLWALL = [], HALLPEND = [];
 // the two end walls: big twin arches, a small arcade, then windows up into the gable
 for (const e of [-1, 1]) {
   const sh = new THREE.Shape([[-W - .9, 0], [W + .9, 0], [W + .9, WALL], [W, WALL], [3.2, 17.1], [-3.2, 17.1], [-W, WALL], [-W - .9, WALL]].map((a) => new THREE.Vector2(...a)));
   const turn = (g, proud, d) => { g.translate(0, 0, e < 0 ? -d + proud : -proud); return g.translate(0, 0, e * L); };
-  for (const x of [-3.7, 3.7]) sh.holes.push(arch(x, 2.75, .02, 1.75)); for (const x of [-5.4, -1.8, 1.8, 5.4]) sh.holes.push(arch(x, 1, 6.2, 7.3), rect(x, .7, 9.7, 11.2)); for (const x of [-1.1, 1.1]) sh.holes.push(arch(x, .6, 12.8, 14.3));
+  for (const x of [-3.7, 3.7]) sh.holes.push(arch(x, 2.75, .02, 1.75)); for (const x of [-5.4, -1.8, 1.8, 5.4]) sh.holes.push(arch(x, 1, 5.63, 7.3), rect(x, .7, 9.7, 11.2)); for (const x of [-1.1, 1.1]) sh.holes.push(arch(x, .6, 12.8, 14.3));
   put('stone', turn(new THREE.ExtrudeGeometry(sh, { depth: .9, bevelEnabled: false, curveSegments: 18 }), 0, .9));
   for (const x of [-3.7, 3.7]) { put('trim', turn(ringG(2.75, 3.35, .2).translate(x, 1.75, 0), .12, .2)); }
-  for (const x of [-5.4, -1.8, 1.8, 5.4]) { put('trim', turn(ringG(1, 1.35, .2).translate(x, 7.3, 0), .12, .2)); glass(dayTall, .9, new THREE.PlaneGeometry(1.4, 1.5).translate(x, 10.45, e * (L + .5))); box('trim', x, 9.6, e * (L - .05), 1.8, .16, .3); box('coal', x, 7.2, e * (L + 1.2), 2.4, 2.6, .1); box('trim', x, 6.55, e * (L + .1), 2, .7, .16); }
+  for (const x of [-5.4, -1.8, 1.8, 5.4]) { put('trim', turn(ringG(1, 1.35, .2).translate(x, 7.3, 0), .12, .2)); glass(dayTall, .9, new THREE.PlaneGeometry(1.4, 1.5).translate(x, 10.45, e * (L + .5))); box('trim', x, 9.6, e * (L - .05), 1.8, .16, .3); for (let i = 0; i < 8; i++) cyl('iron', x - .84 + i * .24, 6.04, e * (L - .32), .018, .018, .82, 6); box('iron', x, 6.47, e * (L - .32), 2.05, .06, .07); box('iron', x, 5.7, e * (L - .32), 2.05, .04, .05); }
   for (const x of [-1.1, 1.1]) { const g = new THREE.PlaneGeometry(1.2, 2.2); glass(dayTall, 1.3, g.translate(x, 13.8, e * (L + .5))); }
   for (const x of [-7.4, -3.6, 0, 3.6, 7.4]) { box('brick', x, 10.45, e * (L - .02), Math.abs(x) > 7 ? 1.7 : 1.5, 1.7, .14); box('trim', x, 7.1, e * (L - .08), .5, 2, .3); } for (const x of [-4.6, 4.6]) box('brick', x, 13, e * (L - .02), 4.4, 1.5, .12); box('brick', 0, 15.6, e * (L - .02), 4.6, .9, .12);
   for (const [y, h, d] of [[5.35, .34, .5], [5.56, .14, .75], [8.95, .3, .45], [11.6, .3, .55], [11.8, .14, .8]]) box('trim', 0, y, e * (L + .2 - d / 2), 2 * W, h, d);
   // the room beyond the arches: warm, lined with books
-  box('wood', 0, 2.6, e * (L + 6.2), 2 * W, 5.4, .2); box('plaster', 0, 5.3, e * (L + 3.4), 2 * W, .2, 6.6); for (const x of [-1, 1]) box('stone', x * (W + .1), 2.6, e * (L + 3.4), .2, 5.4, 6.4);
+  box('wood', 0, 2.6, e * (L + 6.2), 2 * W, 5.4, .2); box('plaster', 0, 5.3, e * (L + 2.25), 2 * W, .2, 4.3); box('plaster', 0, 5.3, e * (L + 6.2), 2 * W, .2, 1); box('plaster', (W - 3.4) / 2, 5.3, e * (L + 5.05), W + 3.4, .2, 1.3); for (const x of [-1, 1]) box('stone', x * (W + .1), 2.6, e * (L + 3.4), .2, 5.4, 6.4);
   for (let k = 0; k < 7; k++) { box('wood', 0, .42 + k * .6, e * (L + 6), 2 * W, .05, .3); shelf(-W + .05, e * (L + 5.86), W - .05, e * (L + 5.86), .445 + k * .6, 0, -e, .52, .22); }
-  // the stacks: four double-sided cases running away from the arches, so the aisles lead deep into the room
-  for (const x of [-5.1, -2.3, 2.3, 5.1]) { const z0 = e * (L + 1.75), z1 = e * (L + 5.05), zc = (z0 + z1) / 2, len = 3.3; box('dark', x, 1.25, zc, .06, 2.5, len); box('wood', x, 2.52, zc, .56, .06, len + .06); for (const o of [-1, 1]) box('wood', x, 1.25, zc + o * (len / 2 + .02), .56, 2.5, .05);
-    for (let k = 0; k < 6; k++) { const y = .06 + k * .41; box('wood', x, y - .025, zc, .54, .05, len); for (const sd of [-1, 1]) shelf(x + sd * .27, zc - len / 2 + .04, x + sd * .27, zc + len / 2 - .04, y, sd, 0, .36, .22); } }
+  // the reading room: a long table behind each arch, lamps lit, chairs drawn up
+  for (const x of [-3.7, 3.7]) { const z = e * (L + 2.9); box('wood', x, .75, z, 3.4, .07, 1.2); box('wood', x, .64, z, 3.1, .16, 1); for (const a of [-1.5, 1.5]) for (const b of [-.48, .48]) box('wood', x + a, .33, z + b, .1, .66, .1);
+    for (const a of [-1.05, 0, 1.05]) for (const sd of [-1, 1]) HALLCH.push([x + a, z + sd * .8, sd > 0 ? 0 : PI, 0]); HALLWALL.push([x - 1.7, x + 1.7, z - .6, z + .6, 0, .9]); for (const a of [-.85, .85]) HALLLAMP.push([x + a, 0, z]); }
+  // a stair along the back wall, climbing to the gallery over the arches
+  { const N = 18, x0 = .8, x1 = -6.2, run = (x0 - x1) / N, rise = 5.4 / N, zf = e * (L + 4.5), zb = e * (L + 5.6), zc = (zf + zb) / 2, ang = Math.atan2(5.4, x0 - x1), len = Math.hypot(5.4, x0 - x1);
+    for (let i = 0; i < N; i++) { const x = x0 - (i + .5) * run, y = (i + 1) * rise; box('wood', x, y - .03, zc, run + .05, .06, 1.12); box('dark', x + run / 2, y - rise / 2, zc, .03, rise, 1.06); if (i % 2 === 0) cyl('iron', x, y + .45, zf + e * .06, .016, .016, .9, 6); }
+    for (const z of [zf, zb]) box('wood', (x0 + x1) / 2, 2.55, z, len + .3, .32, .08, 0, -ang); box('brass', (x0 + x1) / 2 + .1, 3.6, zf + e * .06, len + .4, .05, .06, 0, -ang); box('wood', x0 + .1, .6, zf + e * .06, .12, 1.2, .12);
+    HALLWALL.push([-W - 1, x0 + .3, Math.min(zf, zb) - .12, Math.max(zf, zb) + .12, 0, 5.5]); }
+  // the gallery over the arches: open to the hall through the upper arcade, its back wall all books
+  { const G0 = 5.4, G1 = 9.3, gm = (G0 + G1) / 2; box('wood', 0, gm, e * (L + 6.2), 2 * W, G1 - G0, .2); for (const x of [-1, 1]) box('stone', x * (W + .1), gm, e * (L + 3.4), .2, G1 - G0, 6.4); box('plaster', 0, G1, e * (L + 3.4), 2 * W, .2, 6.6);
+    for (let k = 0; k < 5; k++) { box('wood', 0, G0 + .42 + k * .6, e * (L + 6), 2 * W, .05, .3); shelf(-W + .05, e * (L + 5.86), W - .05, e * (L + 5.86), G0 + .445 + k * .6, 0, -e, .52, .22); } box('wood', 0, G0 + 3.4, e * (L + 6), 2 * W, .08, .34);
+    // a rail round the top of the stair
+    box('iron', (-W - 3.4) / 2, G0 + .95, e * (L + 4.38), W - 3.4, .05, .05); box('iron', -3.38, G0 + .95, e * (L + 5.05), .05, .05, 1.34); for (let x = -W + .3; x < -3.3; x += .3) cyl('iron', x, G0 + .47, e * (L + 4.38), .014, .014, .94, 6); for (let k = 1; k < 5; k++) cyl('iron', -3.38, G0 + .47, e * (L + 4.38 + k * .27), .014, .014, .94, 6);
+    for (const x of [-1.8, 3.6]) { const z = e * (L + 2.6); box('wood', x, G0 + .75, z, 2.6, .06, 1); box('wood', x, G0 + .64, z, 2.3, .14, .8); for (const a of [-1.15, 1.15]) for (const b of [-.4, .4]) box('wood', x + a, G0 + .33, z + b, .08, .66, .08); for (const a of [-.7, .7]) { HALLCH.push([x + a, z + e * .7, e > 0 ? 0 : PI, G0]); HALLLAMP.push([x + a, G0, z]); } }
+    for (const x of [-5.4, -1.8, 1.8, 5.4]) HALLPEND.push([x, 8.2, e * (L + 2.4)]); }
   for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) { const y = .06 + k * .45; box('wood', sd * (W - .2), y - .025, e * (L + 3.35), .4, .05, 4.6); shelf(sd * (W - .4), e * (L + 1.1), sd * (W - .4), e * (L + 5.6), y, -sd, 0, .4, .2); }
 }
 box('floor', 0, -.05, 0, 2 * W + 2, .1, 2 * L + 14);
@@ -155,16 +168,16 @@ const fireLight = new THREE.PointLight('#ff8a3c', 24, 14, 1.6); fireLight.positi
 /* ---------- furniture ---------- */
 const CIRC = []; // round obstacles: x, z, radius
 // the end walls (open only through the two big arches) and the stacks beyond them; the camera stays out of these too
-const WALLS = []; for (const e of [-1, 1]) { const z0 = e > 0 ? L - .4 : -L - .9, z1 = e > 0 ? L + .9 : -L + .4; for (const [a, b] of [[-W - 1, -6.45], [-.95, .95], [6.45, W + 1]]) WALLS.push([a, b, z0, z1, 0, 99]); WALLS.push([-W - 1, W + 1, z0, z1, 4.3, 99]); for (const x of [-5.1, -2.3, 2.3, 5.1]) WALLS.push([x - .3, x + .3, e * (L + 1.75) - (e < 0 ? 3.3 : 0) - .02, e * (L + 1.75) + (e > 0 ? 3.3 : 0) + .02, 0, 2.6].map((v, i) => i === 2 || i === 3 ? v : v)); }
+const WALLS = []; for (const e of [-1, 1]) { const z0 = e > 0 ? L - .4 : -L - .9, z1 = e > 0 ? L + .9 : -L + .4; for (const [a, b] of [[-W - 1, -6.45], [-.95, .95], [6.45, W + 1]]) WALLS.push([a, b, z0, z1, 0, 99]); WALLS.push([-W - 1, W + 1, z0, z1, 4.3, 99]); } WALLS.push(...HALLWALL);
 for (const w of WALLS) if (w[4] === 0) SOLID.push(w.slice(0, 4));
-const chairs = [];
+const chairs = [...HALLCH];
 for (const s of [1, -1]) for (const z of ROWS) {
   const x = s * TX; box('wood', x, .75, z, 1.5, .07, 3.5); box('wood', x, .64, z, 1.25, .16, 3.2); for (const a of [-.58, .58]) for (const b of [-1.5, 1.5]) box('wood', x + a, .33, z + b, .1, .66, .1);
   SOLID.push([x - .75, x + .75, z - 1.75, z + 1.75]); for (const b of [-1.1, 1.1]) { chairs.push([x - s * 1.12, z + b, s > 0 ? -PI / 2 : PI / 2]); chairs.push([x + s * 1.12, z + b, s > 0 ? PI / 2 : -PI / 2]); }
 }
 { // one chair, repeated
   const parts = [], add = (g) => parts.push(g.index ? g.toNonIndexed() : g); add(new THREE.CylinderGeometry(.23, .2, .05, 14).translate(0, .46, 0)); for (const a of [-.15, .15]) for (const b of [-.14, .14]) add(new THREE.CylinderGeometry(.018, .022, .46, 6).rotateZ(-a * .5).rotateX(b * .5).translate(a * 1.12, .22, b * 1.12)); add(new THREE.TorusGeometry(.22, .02, 6, 16, PI).scale(1, 2.1, 1).translate(0, .48, .19)); for (let i = -2; i <= 2; i++) add(new THREE.CylinderGeometry(.008, .008, .44 - Math.abs(i) * .05, 5).translate(i * .075, .69 - Math.abs(i) * .025, .19));
-  const im = new THREE.InstancedMesh(mergeGeometries(parts), lam('#5b2a1a', null, 1), chairs.length), m = new THREE.Matrix4(); chairs.forEach(([x, z, r], i) => { im.setMatrixAt(i, m.makeRotationY(r + (rnd() - .5) * .3).setPosition(x, 0, z)); CIRC.push([x, z, .22]); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
+  const im = new THREE.InstancedMesh(mergeGeometries(parts), lam('#5b2a1a', null, 1), chairs.length), m = new THREE.Matrix4(); chairs.forEach(([x, z, r, y = 0], i) => { im.setMatrixAt(i, m.makeRotationY(r + (rnd() - .5) * .3).setPosition(x, y, z)); if (!y) CIRC.push([x, z, .22]); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
 }
 const armchair = (x, z, r) => { for (const [w, h, d, px, py, pz] of [[.86, .3, .8, 0, .34, 0], [.9, .66, .2, 0, .66, .36], [.2, .34, .8, -.42, .52, 0], [.2, .34, .8, .42, .52, 0]]) put('leather', new RoundedBoxGeometry(w, h, d, 3, .08).translate(px, py, pz).rotateY(r).translate(x, 0, z)); for (const a of [-.34, .34]) for (const b of [-.3, .3]) put('wood', new THREE.CylinderGeometry(.03, .02, .2, 6).translate(a, .1, b).rotateY(r).translate(x, 0, z)); CIRC.push([x, z, .48]); };
 // the two in the middle face the fire, and you can sit in them
@@ -188,6 +201,8 @@ for (const o of SPOTS) {
 }
 const pool = Array.from({ length: Math.min(4, lit.length) }, () => { const l = new THREE.PointLight('#ffbe73', 4.2, 7, 1.5); scene.add(l); return l; });
 for (const s of [1, -1]) for (const z of [-12, -4, 4, 12]) { const x = s * (W - .55); if (s < 0 && Math.abs(z) === 4) continue; box('brass', s * (W - .38), 3.55, z, .4, .05, .05); for (const o of [-.22, .22]) { const b = new THREE.Mesh(new THREE.SphereGeometry(.11, 14, 10), shadeOn); b.position.set(x, 3.68, z + o); scene.add(b); } add(haloT, '#ffc684', 3.2, V3(s * (W - .6), 3.7, z), .5); }
+for (const [x, y, z] of HALLLAMP) { cyl('brass', x, y + .8, z, .09, .12, .04, 16); cyl('brass', x, y + 1.02, z, .014, .014, .44, 8); scene.add(new THREE.Mesh(new THREE.CylinderGeometry(.09, .2, .17, 20, 1, true).translate(x, y + 1.28, z), shadeOn)); add(haloT, '#ffd9a0', 1.5, V3(x, y + 1.25, z), .55); }
+for (const [x, y, z] of HALLPEND) { const b = new THREE.Mesh(new THREE.SphereGeometry(.14, 14, 10), shadeOn); b.position.set(x, y, z); scene.add(b); cyl('iron', x, (y + 9.2) / 2, z, .012, .012, 9.2 - y, 5); add(haloT, '#ffbf78', 2.4, b.position, .5); }
 for (const e of [-1, 1]) for (const x of [-5.6, -3.7, -1.8, 1.8, 3.7, 5.6]) { const b = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 8), shadeOn); b.position.set(x, 3.5, e * (L + 3)); scene.add(b); add(haloT, '#ffb566', 2.6, b.position, .55); }
 
 

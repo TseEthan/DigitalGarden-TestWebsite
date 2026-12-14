@@ -4,6 +4,7 @@ import { makeWind } from './wind.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { addInk, INK } from './ink.js';
+import { paintUniforms, skyGLSL, surfGLSL } from './paint.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, small = innerWidth < 760;
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg'), antialias: true });
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, .3, 9000);
@@ -23,12 +24,12 @@ vec3 air(vec3 d){float e=max(d.y,0.),s=max(dot(d,uSun),0.);vec3 c=mix(vec3(.80,.
 vec3 haze(vec3 c,vec3 P,vec3 E){vec3 d=P-E;float l=length(d);d/=l;float k=1.-exp(-l*.00021);return mix(c,air(vec3(d.x,.02,d.z)),k*.92);}
 float cloudShade(vec3 P){return mix(.80,1.,smoothstep(.36,.56,fbm(P.xz*.0022-uCl*.0025)));}
 vec3 lit(vec3 c,vec3 N,vec3 P){float k=max(dot(N,uKey),0.),s=.5+.5*N.y;return c*(vec3(.50,.58,.72)*s*.78+vec3(1.22,1.04,.74)*k*cloudShade(P)+vec3(.12,.10,.06));}`;
-const CL = { value: new THREE.Vector2(96, 0) }, U = { uT: T, uCl: CL, uSun: SUN, uKey: KEY }; // CL: how far the clouds have been carried by the wind, in metres
+const CL = { value: new THREE.Vector2(96, 0) }, U = { uT: T, uCl: CL, uSun: SUN, uKey: KEY, ...paintUniforms('uPSky', 'intro:sky'), ...paintUniforms('uPLand', 'intro:land') }; // CL: how far the clouds have been carried by the wind, in metres
 const add = (g, vs, fs, o = {}) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: vs, fragmentShader: GLSL + fs, ...o })); scene.add(m); return m; };
 
 /* sky: deep blue overhead, thin combed cloud, a low sun just above Bishop Peak */
 const dome = add(new THREE.SphereGeometry(8000, 48, 32), `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  `varying vec3 v;void main(){vec3 d=normalize(v);float e=max(d.y,0.),s=max(dot(d,uSun),0.);vec3 c=air(d);
+  `varying vec3 v;${skyGLSL('uPSky')}void main(){vec3 d=normalize(v);float e=max(d.y,0.),s=max(dot(d,uSun),0.);vec3 c=uPSkySky(air(d),d);
   vec2 p=d.xz/(e+.16);p=mat2(.92,.39,-.39,.92)*p;float w=fbm(p*vec2(.5,1.9)-uCl*.0021+fbm(p*.8)*1.1),b=fbm(p*vec2(1.1,3.6)+3.-uCl*.0029);
   float m=smoothstep(.47,.74,w*.72+b*.34)*smoothstep(.015,.14,e);vec3 cl=mix(vec3(.94,.97,1.),vec3(1.,.90,.70),pow(s,5.));c=mix(c,cl,m*.82);
   c+=vec3(1.,.93,.74)*(smoothstep(.99972,.99986,s)*1.1+pow(s,900.)*.42);gl_FragColor=vec4(min(c,1.),1.);}`, { side: THREE.BackSide, depthWrite: false }); dome.renderOrder = -9;
@@ -57,11 +58,12 @@ for (const [nx, nz, zAt] of [[small ? 190 : 300, small ? 170 : 260, (k) => -110 
   const p = [], ix = []; for (let j = 0; j <= nz; j++) { const z = zAt(j / nz); for (let i = 0; i <= nx; i++) { const x = (i / nx * 2 - 1) * (620 + -z * .62) + 130; p.push(x, land(x, z), z); } } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals();
   add(g, `varying vec3 P,N;void main(){P=position;N=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    `varying vec3 P,N;void main(){vec3 F=normalize(cross(dFdx(P),dFdy(P)));if(F.y<0.)F=-F;vec3 n=normalize(mix(normalize(N),F,.55));float a=fbm(P.xz*.012),b=fbm(P.xz*.045+9.),st=1.-n.y;
+    `varying vec3 P,N;${surfGLSL('uPLand')}void main(){vec3 F=normalize(cross(dFdx(P),dFdy(P)));if(F.y<0.)F=-F;vec3 n=normalize(mix(normalize(N),F,.55));float a=fbm(P.xz*.012),b=fbm(P.xz*.045+9.),st=1.-n.y;
     vec3 grass=mix(vec3(.50,.62,.24),vec3(.72,.70,.34),smoothstep(.35,.65,a));vec3 oak=vec3(.20,.30,.17);
     float wood=smoothstep(.50,.60,b+smoothstep(70.,190.,P.y)*.22+smoothstep(.0,.35,st)*.06);vec3 c=mix(grass,oak,wood*.88);
     float rock=smoothstep(.24,.42,st+b*.20)*smoothstep(122.,180.,P.y)*smoothstep(250.,330.,P.x);c=mix(c,vec3(.56,.48,.38),rock*.85);
-    c=mix(c,vec3(.36,.43,.25),(1.-smoothstep(14.,30.,P.y))*.6);float far=smoothstep(1800.,2600.,-P.z);c=mix(c,mix(vec3(.42,.62,.24),vec3(.62,.72,.32),smoothstep(.3,.7,fbm(P.xz*.004)))*mix(1.,.62,smoothstep(.50,.62,fbm(P.xz*.011+4.))),far*.9);
+    c=mix(c,vec3(.36,.43,.25),(1.-smoothstep(14.,30.,P.y))*.6);c=uPLandAt(c,P.xz/90.); // painted ground, if any
+    float far=smoothstep(1800.,2600.,-P.z);c=mix(c,mix(vec3(.42,.62,.24),vec3(.62,.72,.32),smoothstep(.3,.7,fbm(P.xz*.004)))*mix(1.,.62,smoothstep(.50,.62,fbm(P.xz*.011+4.))),far*.9);
     gl_FragColor=vec4(haze(lit(c,n,P),P,cameraPosition),1.);}`);
 }
 /* the town and its trees */

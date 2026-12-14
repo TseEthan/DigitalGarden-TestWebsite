@@ -9,6 +9,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { addInk, INK } from './ink.js';
+import { paintMats, paintBackdrop } from './paint.js';
 import { makeEthan, REST, skull, clamp, ss } from './ethan.js';
 
 const $ = (s) => document.querySelector(s), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,7 +34,7 @@ const PARTS = [...document.querySelectorAll('#parts li')].map((li) => ({ li, L: 
 /* ---------- the cyborg ---------- */
 const canvas = $('#cy'), stage = $('#stage'), hero = $('#hero');
 let renderer = null;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch { document.body.classList.add('flat'); }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch { document.body.classList.add('flat'); } paintBackdrop(canvas, 'horus:backdrop');
 
 if (renderer) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true;
@@ -80,7 +81,7 @@ if (renderer) {
     const parts = []; gl.scene.traverse((o) => { if (o.isMesh) parts.push(o); });
     for (const o of parts) { const m = MAT[o.material.name] || MAT.chrome, g = o.geometry; o.updateWorldMatrix(true, false); g.applyMatrix4(o.matrixWorld);
       if (o.name.startsWith('head_hatch')) add(g.translate(-hinge.x, -hinge.y, -hinge.z), m, pivot); else add(g, m, o.name.startsWith('body_') ? E.body : aug); }
-    draco.dispose();
+    paintMats(MAT, 'horus'); draco.dispose();
   });
 
   /* looking, blinking, opening */

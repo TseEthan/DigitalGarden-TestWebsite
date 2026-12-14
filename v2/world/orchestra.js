@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { makeStage, still, tex, soft, mixer } from './stage.js';
+import { paintMat } from './paint.js';
 import { makeEthan, REST, ease, clamp, ss } from './ethan.js';
 
 const PI = Math.PI, RAD = PI / 180, $$ = (q) => [...document.querySelectorAll(q)], rnd = mixer(23), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, .05, 60), V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -67,8 +68,8 @@ new GLTFLoader().setDRACOLoader(draco).load(new URL('./models/violin.glb', impor
 });
 /* the rest of the orchestra and one organ pipe (blender/orchestra.py): each model is built in its slot's space, so it swaps straight in */
 const more = () => new GLTFLoader().setDRACOLoader(draco).load(new URL('./models/orchestra.glb', import.meta.url).href, (gl) => {
-  const part = {}; gl.scene.updateMatrixWorld(true); gl.scene.traverse((o) => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld); for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a); (part[o.name.split('_')[0]] ??= {})[o.material.name] = g; });
-  for (const b of band) { const p = part[b.kind]; if (!p) continue;
+  const part = {}; gl.scene.updateMatrixWorld(true); gl.scene.traverse((o) => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld); for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal' && a !== 'uv') g.deleteAttribute(a); (part[o.name.split('_')[0]] ??= {})[o.material.name] = g; });
+  for (const b of band) { const p = part[b.kind]; if (!p) continue; for (const name in b.mats) paintMat(b.mats[name], `orch:${name}`); // the Blender-built ones only: the strings keep their own grain
     for (const name in b.mats) { const m = b.inst.children.find((c) => c.material === b.mats[name]); b.mats[name].side = THREE.DoubleSide;
       if (!p[name]) { if (m) m.visible = false; continue; } if (m) { m.geometry.dispose(); m.geometry = p[name]; } else add(p[name], b.mats[name], 0, 0, 0, b.inst); } }
   if (part.organ) { pipes.geometry.dispose(); pipes.geometry = part.organ.pale; }

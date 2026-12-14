@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { addInk } from './ink.js';
+import { paintMats, paintUniforms, skyGLSL, surfGLSL } from './paint.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
@@ -34,6 +35,7 @@ const STAR = new THREE.Vector3(0, Math.tan(19.5 * Math.PI / 180), -1).normalize(
 const U = {
   uFog: { value: C('#e8a878') }, uNight: { value: 0 }, uIris: { value: 0 }, uTime: { value: 0 },
   uTop: { value: C('#2f5d73') }, uMid: { value: C('#d99a78') }, uLow: { value: C('#ffc98a') },
+  ...paintUniforms('uPSky', 'home:sky'), ...paintUniforms('uPNight', 'home:nightSky'),
   uSun: { value: SUN }, uSunAmt: { value: 1 }, uHub: { value: new THREE.Vector2(HUB.x, HUB.z) }, uPx: { value: 1 }, uLit: { value: 1300 }, uStars: { value: 1 }, uMenu: { value: 1 },
 };
 const POWER = `uniform float uLit;float power(vec2 p){return 1.-smoothstep(uLit-110.,uLit,distance(p,uHub));}`;
@@ -43,10 +45,10 @@ const FOG = `vec3 haze(vec3 c,float d){return mix(c,uFog,1.-exp(-pow(max(d,0.)/9
 const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 48, 32), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, uniforms: U,
   vertexShader: `varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `varying vec3 vD;uniform vec3 uTop,uMid,uLow,uSun;uniform float uSunAmt;
+  fragmentShader: `varying vec3 vD;uniform vec3 uTop,uMid,uLow,uSun;uniform float uSunAmt,uNight;${skyGLSL('uPSky')}${skyGLSL('uPNight')}
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
   void main(){vec3 d=normalize(vD);float e=d.y;
-    vec3 c=mix(uLow,uMid,smoothstep(-.02,.16,e));c=mix(c,uTop,smoothstep(.1,.62,e));
+    vec3 c=mix(uLow,uMid,smoothstep(-.02,.16,e));c=mix(c,uTop,smoothstep(.1,.62,e));c=mix(uPSkySky(c,d),uPNightSky(c,d),smoothstep(.3,.8,uNight)); // painted skies, if any
     float s=max(dot(d,uSun),0.);
     c+=uSunAmt*(vec3(1.,.62,.3)*pow(s,10.)*.22+vec3(1.,.74,.45)*pow(s,420.)*.5+vec3(1.,.88,.66)*smoothstep(.99955,.99968,s)*1.5);
     c+=(h(gl_FragCoord.xy)-.5)/200.;gl_FragColor=vec4(c,1.);}`,
@@ -216,7 +218,7 @@ const glowMat = new THREE.MeshBasicMaterial({ color: '#ffb765' });
   new GLTFLoader().setDRACOLoader(draco).load(new URL('./models/observatory.glb', import.meta.url).href, (gl) => {
     const parts = []; gl.scene.traverse((m) => { if (m.isMesh) parts.push(m); }); o.clear();
     for (const m of parts) { m.material = MAT[m.material.name] || wall; m.removeFromParent(); o.add(m); }
-    for (const m of [wall, trim, copper, dark]) m.side = THREE.DoubleSide; draco.dispose();
+    for (const m of [wall, trim, copper, dark]) m.side = THREE.DoubleSide; paintMats(MAT, 'obs'); draco.dispose();
   });
   // terrace wall
   const t = new THREE.MeshStandardMaterial({ color: '#d9cdb9', roughness: .9 });
@@ -485,7 +487,7 @@ const NY = (() => {
   const g = new THREE.Group(); g.position.set(0, 0, 40000); g.visible = false; scene.add(g);
   // a composed night skyline: quiet blocks in front, a few landmarks, giant towers dissolving into blue haze behind
   const B = [], tops = [], NONE = [0, 0, 0], SEED = new THREE.Vector3(0, 190, -500.4); // the one window that stays lit
-  const N = { uOut: { value: 0 }, uGrow: { value: 0 }, uLow: U.uLow, uSeed: { value: SEED } };
+  const N = { uOut: { value: 0 }, uGrow: { value: 0 }, uLow: U.uLow, uSeed: { value: SEED }, ...paintUniforms('uPWall', 'nyc:walls') };
   const put = (x, y, z, w, h, d, q, a = NONE) => B.push([x, y, z, w, h, d, q, a]);
   const AIR = `uniform float uOut,uGrow;uniform vec3 uLow,uSeed;
   // the power goes out a block at a time, from the horizon toward us
@@ -511,9 +513,10 @@ const NY = (() => {
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), aR = new Float32Array(B.length), aS = new Float32Array(B.length * 3), aC = new Float32Array(B.length * 3), M = new THREE.Matrix4();
   const mesh = new THREE.InstancedMesh(box, new THREE.ShaderMaterial({ uniforms: N,
     vertexShader: `attribute float aR;attribute vec3 aS,aC;varying vec3 vP,vN,vS,vL,vC;varying vec2 vO;varying float vR,vD;void main(){vO=instanceMatrix[3].xz;vec4 w=instanceMatrix*vec4(position,1.);vP=w.xyz;vL=position*aS;vS=aS;vN=normal;vR=aR;vC=aC;vec4 m=modelViewMatrix*w;vD=length(m.xyz);gl_Position=projectionMatrix*m;}`,
-    fragmentShader: `varying vec3 vP,vN,vS,vL,vC;varying vec2 vO;varying float vR,vD;${AIR}float h(vec3 p){p=fract(p*vec3(.1031,.1130,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+    fragmentShader: `varying vec3 vP,vN,vS,vL,vC;varying vec2 vO;varying float vR,vD;${AIR}${surfGLSL('uPWall')}float h(vec3 p){p=fract(p*vec3(.1031,.1130,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
     void main(){float pw=live(vO);vec3 N=vN;bool side=abs(N.x)>.5;float u=side?vL.z:vL.x,W=side?vS.z:vS.x,top=vS.y-vL.y;bool brick=vR>.5&&vR<.64,slab=vR>.95;
-      vec3 base=brick?vec3(.060,.030,.034):(vR<.5?vec3(.018,.024,.052):vec3(.016,.034,.062));float l=side?(N.x>0.?1.25:.6):1.;vec3 c=base*l*(.75+.5*clamp(vP.y/200.,0.,1.))*mix(.13,1.,pw);
+      vec3 base=brick?vec3(.060,.030,.034):(vR<.5?vec3(.018,.024,.052):vec3(.016,.034,.062));if(N.y<.5)base=uPWallAt(base,vec2(u+W*.5+vR*37.,vL.y)/14.); // painted walls, under the windows
+      float l=side?(N.x>0.?1.25:.6):1.;vec3 c=base*l*(.75+.5*clamp(vP.y/200.,0.,1.))*mix(.13,1.,pw);
       if(N.y<.5){float gw=brick?2.6:(slab?4.4:mix(1.7,2.3,fract(vR*13.))),gh=brick?3.9:(slab?5.5:3.1);vec2 q=vec2((u+W*.5)/gw,vL.y/gh),f=fract(q),i=floor(q);
         float id=floor(vR*977.)+(side?31.:0.),r=h(vec3(i+2.,id)),row=h(vec3(i.y+5.,id,3.)),zone=h(vec3(floor(i/vec2(5.,4.))+9.,id));
         float p=(slab?.26:mix(.07,.30,fract(vR*7.3)))+step(.90,row)*.45+step(.78,zone)*.18,on=step(1.-p,r);

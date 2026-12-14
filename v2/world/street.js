@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tex, mixer, weld } from './stage.js';
+import { PAINT, paintTex } from './paint.js';
 export function makeStreet() {
   const rnd = mixer(41), PI = Math.PI, s = new THREE.Scene(), L = (c, o) => new THREE.MeshLambertMaterial({ color: c, ...o }), add = (geo, m, x, y, z, par = s, cast = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; par.add(o); return o; }, box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
   s.background = tex(8, 256, (x) => { const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#5a9fd6'); g.addColorStop(.55, '#a9d2ee'); g.addColorStop(1, '#e9eee8'); x.fillStyle = g; x.fillRect(0, 0, 8, 256); }); s.fog = new THREE.Fog('#d3e3ea', 30, 130);
@@ -22,6 +23,7 @@ export function makeStreet() {
   const ripple = tex(256, 256, (x) => { x.fillStyle = '#6f93a2'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 260; i++) { const y = rnd() * 256, w = 10 + rnd() * 50; x.fillStyle = rnd() < .5 ? 'rgba(220,238,245,.35)' : 'rgba(60,92,108,.35)'; x.fillRect(rnd() * 256, y, w, 1.5); } }, true);
   ripple.repeat.set(14, 10); const river = add(new THREE.PlaneGeometry(260, 80), L('#ffffff', { map: ripple }), 0, -.55, -46, s, false); river.rotation.x = -PI / 2; river.castShadow = false;
 
+  const near = new Set(s.children); // everything from here to the clouds is far away and still: a painted view can stand in for it
   /* Manhattan across the water: a low shore, then a dense band of thin towers, downtown ahead, midtown further back on the right.
      Every tower shares a few tiled window textures (5 floors and 4 bays per unit), and towers of one colour are merged into one mesh. */
   add(box(200, .5, 6), L('#8c8c84'), 0, -.4, -52, s, false); // the far shore
@@ -55,6 +57,8 @@ export function makeStreet() {
 
   /* clouds and two trees at the ends of the promenade */
   const cloudM = new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }), clouds = [[-14, 15, -80, 2.2], [16, 17, -90, 2.6], [2, 19.5, -95, 1.6]].map(([x, y, z, k]) => { const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(k); for (const [a, b, r] of [[0, 0, 1], [1.2, -.15, .8], [-1.2, -.2, .75], [.5, .5, .8], [2.1, -.35, .5], [-2, -.4, .5]]) add(new THREE.SphereGeometry(r, 18, 12).scale(1.25, .72, .6), cloudM, a, b, 0, g, false); s.add(g); return g; });
+  if (PAINT['contact:view']) { const far = s.children.filter((o) => !near.has(o)); paintTex('contact:view').then((t) => { if (!t) return; // the sky, skyline and bridge, painted, on one sheet behind the river
+    const v = new THREE.Mesh(new THREE.PlaneGeometry(240, 80), new THREE.MeshBasicMaterial({ map: t, fog: false })); v.position.set(0, 39.4, -58); s.add(v); for (const o of far) o.visible = false; }); }
   const leaf = [L('#6fa552'), L('#83b85f'), L('#5b9147')], trees = [[-9.5, -4.6, 1.15], [14.5, -4.6, 1.1]].map(([x, z, k]) => { const g = new THREE.Group(); g.position.set(x, -.05, z); g.scale.setScalar(k); s.add(g); add(new THREE.CylinderGeometry(.05, .075, 1.3, 8), L('#7a5a44'), 0, .65, 0, g); const top = new THREE.Group(); top.position.y = 1.5; g.add(top); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? .34 : 0; add(new THREE.IcosahedronGeometry(.34 + rnd() * .12, 3), leaf[i % 3], Math.cos(a) * r, (rnd() - .35) * .5, Math.sin(a) * r * .8, top); } return top; });
 
   /* a ferry and a sailboat on the river */

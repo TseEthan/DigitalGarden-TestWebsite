@@ -6,6 +6,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { makeStage, still, tex, soft, mixer, weld } from './stage.js';
 import { makeEthan, REST, ease, clamp, ss } from './ethan.js';
 import { makeStreet } from './street.js';
+import { paintMats } from './paint.js';
 
 const $ = (id) => document.getElementById(id), PI = Math.PI, rnd = mixer(19), scene = new THREE.Scene(), street = makeStreet(), camera = new THREE.PerspectiveCamera(30, 1, .1, 120);
 const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .8, ...o }), box = (w, h, d, r) => r ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d), put = (geo, m, x, y, z, par = scene, cast = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; par.add(o); return o; };
@@ -42,7 +43,7 @@ weld(scene); // the walls, frame and panelling never move
   new GLTFLoader().setDRACOLoader(draco).load(new URL('./models/cafe.glb', import.meta.url).href, (gl) => {
     const parts = []; gl.scene.traverse((m) => { if (m.isMesh) parts.push(m); });
     const swap = (kind, old, par, x = 0, y = 0, z = 0) => { for (const o of old) o.removeFromParent(); for (const m of parts.filter((m) => m.name.startsWith(kind + '_'))) { m.removeFromParent(); m.material = MAT[m.material.name] || MAT.wood; m.castShadow = m.receiveShadow = true; m.position.set(x, y, z); par.add(m); } };
-    swap('table', oldTable, seat, 0, 0, .56); swap('chair', oldChair, seat); swap('plant', [...plant.children], plant); draco.dispose();
+    swap('table', oldTable, seat, 0, 0, .56); swap('chair', oldChair, seat); swap('plant', [...plant.children], plant); paintMats(MAT, 'cafe'); draco.dispose();
   });
 }
 

@@ -15,6 +15,7 @@ header h1{font-size:clamp(2.2rem,4vw,3.3rem)}
 #pad button{height:3rem;padding:0;border:0;border-radius:8px;background:var(--wood);display:grid;place-items:center;touch-action:none}
 #pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}
 #pad button.on{background:oklch(.85 .11 80);color:var(--ink)}
+#pad .run{grid-column:1/-1;gap:.45rem;grid-auto-flow:column;place-content:center;font:600 .92rem/1 var(--body)}#pad .run svg{width:1.1rem}#pad kbd{font:500 .72rem/1 var(--body);padding:.2rem .4rem;border-radius:4px;border:1px solid currentColor;opacity:.65}@media (pointer:coarse){#pad kbd{display:none}}
 #pad svg{width:1.35rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #hint{position:fixed;z-index:var(--z-ui);left:clamp(1.25rem,4vw,3.4rem);bottom:clamp(1.25rem,4vh,2.4rem);padding:.65rem 1rem;border-radius:8px;background:var(--wood);font-size:1rem;transition:opacity .5s}
 #hint.off{opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}

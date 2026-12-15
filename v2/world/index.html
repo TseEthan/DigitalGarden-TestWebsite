@@ -3,89 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script>if(!/(\/|\.html)$/.test(location.pathname))location.replace(location.pathname+"/"+location.search+location.hash)</script>
 <meta name="robots" content="noindex">
-<title>Ethan Tse, in 3D</title>
+<title>Ethan Tse</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--ink:oklch(.96 .012 90);--ink-2:oklch(.90 .014 90);--night:oklch(.16 .018 165);
-  --display:'Young Serif',Georgia,serif;--body:'Hanken Grotesk',-apple-system,sans-serif}
+:root{--ink:oklch(.96 .012 90);--ink-2:oklch(.92 .014 90);--display:'Young Serif',Georgia,serif;--body:'Hanken Grotesk',-apple-system,sans-serif}
 *{box-sizing:border-box;margin:0}
-html{background:var(--night);color:var(--ink);font-family:var(--body);-webkit-text-size-adjust:100%}
+html{background:#1a1210;color:var(--ink);font-family:var(--body);-webkit-text-size-adjust:100%}
 body{overflow-x:hidden}
-#world,#scrim,#ticks{position:fixed;inset:0;width:100%;height:100%}
-#world{display:block;opacity:0;transition:opacity .7s}.lit #world{opacity:1}
-body::before{content:'';position:fixed;inset:0;background:url(./first-light.jpg) 62% 50%/cover}.far body::before{display:none}
-#scrim{background:linear-gradient(90deg,oklch(.17 .025 45/.84),oklch(.17 .025 45/.6) 36%,transparent 68%);opacity:0;pointer-events:none}
-#ticks{pointer-events:none;z-index:3}
+#film{position:fixed;inset:0;width:100%;height:100%;display:block;filter:saturate(.9) contrast(1.05)} /* one grade over every clip */
+#scrim{position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,oklch(.16 .03 40/.62),oklch(.16 .03 40/.3) 38%,transparent 62%)}
 main{position:relative;z-index:2}
 section{position:relative;padding:0 clamp(1.75rem,7vw,7rem)}
 .pin{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center}
 h1,h2{font-family:var(--display);font-weight:400;letter-spacing:-.015em;line-height:1.08;text-wrap:balance}
-h1{font-size:clamp(2.6rem,6vw,5rem)}
-h2{font-size:clamp(2.1rem,4.4vw,3.6rem);max-width:13em}
-p{font-size:clamp(1.06rem,1.25vw,1.22rem);line-height:1.65;color:var(--ink-2);max-width:34em;text-wrap:pretty}
-h1+p,h2+p{margin-top:1.25rem}
-.shade{text-shadow:0 1px 30px oklch(.16 .018 165/.75),0 0 4px oklch(.16 .018 165/.45)}
-/* each chapter = one screen plus a short hold */
-#s1{height:112vh}#gap{height:10vh}
-#from{margin-top:1.4rem}#roles{list-style:none;padding:0;margin:1.5rem 0 1.4rem;display:flex;flex-wrap:wrap;row-gap:.4rem;font-size:.84rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;line-height:1.4}
-#roles li{display:inline-flex;align-items:center;white-space:nowrap}#roles li+li::before{content:'';width:1px;height:1.05em;margin:0 .95em;background:oklch(.96 .012 90/.5)}
-#bio{margin-top:1.9rem}#bio p+p{margin-top:1rem}
-#s2{height:118vh;overflow-x:clip}
-#s2 .pin{justify-content:center}
-#s2 .pin::before{content:'';position:absolute;z-index:-1;inset:0 -7rem 0 -7rem;background:linear-gradient(90deg,oklch(.13 .015 165/.88),oklch(.13 .015 165/.55) 34%,transparent 62%)}
-#s2 p+p{margin-top:1rem}#s2 h2{max-width:9em}#s2 p{max-width:27em}
-#s3{height:122vh;overflow-x:clip}
-#s3 .pin::before{content:'';position:absolute;z-index:-1;inset:0 -7rem;background:linear-gradient(90deg,oklch(.13 .015 165/.8),oklch(.13 .015 165/.4) 30%,transparent 50%)}
-#s3 h2{max-width:8em}#s3 span{display:block}
-#rise{height:8vh}
-#s5{height:124vh;overflow-x:clip}
-#s5 .pin::before{content:'';position:absolute;z-index:-1;inset:30% -7rem 0;background:radial-gradient(ellipse 62% 88% at 18% 82%,oklch(.12 .014 165/.94),oklch(.12 .014 165/.72) 45%,transparent)}
-#s5 .pin{justify-content:flex-end;padding-bottom:13vh}
-#s5 p{font-size:clamp(1.12rem,1.5vw,1.36rem)}
-#s5 b{font-weight:600}.t1{color:#ffab8c}.t2{color:#ffdd98}.t3{color:#a3edc5}
-#sb{height:134vh;overflow-x:clip}
-#sb h2{max-width:10em}#sb p{max-width:28em}
-#sb .pin::before{content:'';position:absolute;z-index:-1;inset:0 -7rem;background:linear-gradient(90deg,oklch(.12 .014 165/.9),oklch(.12 .014 165/.62) 34%,transparent 58%)}
-#sd{height:128vh}#sn{height:150vh}#sd,#sn{overflow-x:clip}
-#sn h2{max-width:8.5em}#sd p{text-wrap:balance}#sn p,#sd p{max-width:25em}
-#sd .pin::before,#sn .pin::before{content:'';position:absolute;z-index:-1;inset:0 -7rem;background:linear-gradient(90deg,oklch(.11 .02 250/.82),oklch(.11 .02 250/.5) 30%,transparent 54%)}
-#s10{height:112vh}
-.end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 clamp(1.75rem,7vw,7rem);opacity:0;pointer-events:none}
-#line{padding-top:22vh}#line h2{max-width:15em}#bridge{max-width:31em;margin-bottom:1.4rem;font-weight:500;line-height:1.6}
-#north{padding-top:33vh}@media (max-aspect-ratio:1/1){#line{padding-top:24vh}#north{padding-top:38vh}}#north p{font-weight:500}#north h2{margin-top:.5rem;max-width:none}
-@media (max-width:640px){#scrim{background:linear-gradient(0deg,transparent 24%,oklch(.17 .025 45/.6) 46%,oklch(.17 .025 45/.6) 84%,oklch(.17 .025 45/.3))}#s1 p{font-size:1rem;line-height:1.55}#roles{flex-direction:column;margin:1rem 0 .9rem;row-gap:.15rem;font-size:.8rem}#roles li+li::before{display:none}#bio{margin-top:1.1rem}#bio p+p{margin-top:.8rem}#s3 .pin{justify-content:flex-start;padding-top:12vh}#sb .pin,#sd .pin,#sn .pin{justify-content:flex-end;padding-bottom:9vh}#sd .pin::before,#sn .pin::before{background:linear-gradient(0deg,oklch(.11 .02 250/.9) 26%,transparent 50%)}#s5 .pin::before{background:linear-gradient(0deg,oklch(.12 .014 165/.9),oklch(.12 .014 165/.8) 50%,transparent)}#sb .pin::before{background:linear-gradient(0deg,oklch(.12 .014 165/.92) 34%,transparent 56%)}#s1 .pin{justify-content:flex-start;padding-top:8vh}#s2 .pin{justify-content:flex-end;padding-bottom:12vh}#s2 .pin::before{background:linear-gradient(0deg,oklch(.13 .015 165/.92),oklch(.13 .015 165/.6) 38%,transparent 62%)}}
-#s2 .pin::before,#s3 .pin::before,#s5 .pin::before,#sb .pin::before,#sd .pin::before,#sn .pin::before{-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
-#fail{display:none;position:fixed;inset:auto 0 0;padding:1rem;text-align:center;z-index:4;max-width:none}
+h1{font-size:clamp(2.6rem,6vw,5rem)}h2{font-size:clamp(2.1rem,4.4vw,3.6rem);max-width:9em}
+p{font-size:clamp(1.06rem,1.25vw,1.22rem);line-height:1.65;color:var(--ink-2);max-width:30em;text-wrap:pretty}
+.pin.low{justify-content:flex-end;padding-bottom:9vh}.shade{text-shadow:0 1px 30px oklch(.14 .03 40/.8),0 0 4px oklch(.14 .03 40/.5)}
+#from{margin-top:1.4rem}#bio{margin-top:1.9rem}#bio p+p{margin-top:1rem}
+#s1{height:112vh}#fly{height:90vh}#s2a{height:110vh}#t2{height:70vh}#s2b{height:120vh}#s3a{height:110vh}#t3{height:60vh}#s3b{height:110vh}#t5{height:110vh}#s4a{height:110vh}#t6{height:20vh}#s4b{height:130vh}#t8{height:10vh}#t9{height:180vh}#s5a{height:110vh}#t10{height:20vh}#s5b{height:200vh}#t11{height:10vh}#s6{height:470vh}.city{transition:color .8s,text-shadow .8s;color:inherit;opacity:.62}.city.lit{opacity:1;color:#ffdcae;text-shadow:0 0 18px oklch(.82 .1 70/.45),0 1px 30px oklch(.14 .03 40/.8)}#end{height:70vh}
+#s4b b{font-weight:600}.t1{color:#ffab8c}.t2{color:#ffdd98}.t3{color:#a3edc5}
+#s2b p{max-width:27em}
+#how{display:inline-flex;align-items:center;gap:.5rem;margin-top:2.4rem;color:var(--ink);font-weight:600;text-decoration:none}
+#how svg{width:1.2rem;height:1.2rem;fill:none;stroke:#f2b25c;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#t12{height:60vh}#s7a{height:160vh}#t13{height:128vh}#s7b{height:240vh}#t14{height:7vh}#s8{height:105vh}
+/* the ending plays by itself: its lines fade in and out with it, centred over the sky */
+.ending{align-items:center;text-align:center;justify-content:center;padding-top:34vh}
+.ending .beat{grid-area:1/1;opacity:0;transition:opacity 1.4s ease}.ending .beat.lit{opacity:1}
+.ending{display:grid;align-content:start;justify-items:center}
+#turn{font-family:var(--display);font-size:clamp(1.3rem,2.1vw,1.85rem);line-height:1.35;color:var(--ink);max-width:26em;text-wrap:balance}
+#bridge{font-family:var(--display);font-size:clamp(1.5rem,2.6vw,2.2rem);line-height:1.3;color:var(--ink);max-width:22em}
+#north p{font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:.85rem;color:#f2d29c;margin:0 auto .7rem}
+#north h2{max-width:12em;margin:0 auto}
+@media (prefers-reduced-motion:reduce){.ending .beat{transition:none}}
+@media (max-width:640px){#scrim{background:linear-gradient(0deg,transparent 20%,oklch(.16 .03 40/.5) 45%,oklch(.16 .03 40/.5) 85%,oklch(.16 .03 40/.2))}}
 </style>
 <link rel="stylesheet" href="./nav.css">
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
-<canvas id="world" aria-hidden="true"></canvas>
+<canvas id="film" aria-hidden="true"></canvas>
 <div id="scrim"></div>
-<svg id="ticks" aria-hidden="true"></svg>
 <main>
   <section id="s1"><div class="pin shade"><h1>Hi, I'm Ethan Tse.</h1>
     <p id="from">Los Angeles born and raised, now based on the East Coast.</p>
     <div id="bio"><p>I've always been drawn to people who build things that last.</p>
     <p>I've spent the past few years in healthcare, software, and technology, mostly in operational and advisory roles, helping people turn big plans into working businesses.</p></div>
-    <a id="how" href="#s2">Scroll to learn how I got here<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.500 12.500 12 19l6.500-6.500"/></svg></a></div></section>
-  <section id="gap"></section>
-  <section id="s2"><div class="pin shade"><h2>I grew up in a shop that sold time.</h2><p>It was a mom-and-pop, one of the millions of small businesses that make up the backbone of America—built on a dream. It taught me what makes a business grow, what holds it back, and what an hour is worth. Watching the world change around it taught me to look for what's coming next.</p></div></section>
-  <section id="s3"><div class="pin shade"><h2>We sold time. <span id="then">But time moved&nbsp;on.</span></h2></div></section>
-  <section id="rise"></section>
-  <section id="s5"><div class="pin shade"><h2>Then the whole world stopped.</h2><p id="threads">COVID showed me how tightly <b class="t1">health</b>, <b class="t2">business</b>, and <b class="t3">technology</b> are woven together, and how precious time is.</p></div></section>
-  <section id="sb"><div class="pin shade"><h2>Then I met people who don't just go through the&nbsp;motions.</h2><p>Building startups with people as passionate as I was put my accountability, speed, and quality to the test.</p></div></section>
-  <section id="sd"><div class="pin shade"><h2>So I went east.</h2><p>Los Angeles, San Luis Obispo, Philadelphia, New&nbsp;York. Every stop surrounded me with ambitious people and pushed me to grow.</p></div></section>
-  <section id="sn"><div class="pin shade"><h2>New York was massive. It made me feel&nbsp;small.</h2><p id="sys">So I learned to break big things down. Today, I'm an Enterprise GTM professional working where strategy, operations, and growth meet, and building the systems that make them repeatable.</p></div></section>
-  <section id="s10"><div class="end shade" id="line"><p id="bridge">Feeling small taught me something else:<br>nothing big is ever built&nbsp;alone.</p></div><div class="end shade" id="north"><p>My North Star</p><h2>Making someone else's life&nbsp;easier</h2></div></section>
+    <a id="how" href="#s2a">Scroll to learn how I got here<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5"/></svg></a></div></section>
+  <section id="fly"></section>
+  <section id="s2a"><div class="pin shade"><h2>I grew up in a shop that sold time.</h2></div></section>
+  <section id="t2"></section>
+  <section id="s2b"><div class="pin shade"><p>It was a mom-and-pop, one of the millions of small businesses that make up the backbone of America—built on a dream. It taught me what makes a business grow, what holds it back, and what an hour is worth. Watching the world change around it taught me to look for what's coming next.</p></div></section>
+  <section id="s3a"><div class="pin shade"><h2>We sold time.</h2></div></section>
+  <section id="t3"></section>
+  <section id="s3b"><div class="pin shade"><h2>But time moved&nbsp;on.</h2></div></section>
+  <section id="t5"></section>
+  <section id="s4a"><div class="pin shade"><h2>Then the whole world&nbsp;stopped.</h2></div></section>
+  <section id="t6"></section>
+  <section id="s4b"><div class="pin shade"><p>COVID showed me how tightly <b class="t1">health</b>, <b class="t2">business</b>, and <b class="t3">technology</b> are woven together, and how precious time is.</p></div></section>
+  <section id="t8"></section>
+  <section id="t9"></section>
+  <section id="s5a"><div class="pin shade"><h2>Then I met people who don't just go through the&nbsp;motions.</h2></div></section>
+  <section id="t10"></section>
+  <section id="s5b"><div class="pin low shade"><p>Building startups with people as passionate as I was put my accountability, speed, and quality to the test.</p></div></section>
+  <section id="t11"></section>
+  <section id="s6"><div class="pin shade"><h2>So I went east.</h2><p><span class="city" data-lit="fE1@0">Los Angeles</span>, <span class="city" data-lit="fE2@.82">San Luis Obispo</span>, <span class="city" data-lit="fE3@.86">Philadelphia</span>, <span class="city" data-lit="fE4@.84">New&nbsp;York</span>. Every stop surrounded me with ambitious people and pushed me to grow.</p></div></section>
+  <section id="t12"></section>
+  <section id="s7a"><div class="pin shade"><h2>New York was massive. It made me feel&nbsp;small.</h2></div></section>
+  <section id="t13"></section>
+  <section id="s7b"><div class="pin shade"><p>So I learned to break big things down. Today, I'm an Enterprise GTM professional working where strategy, operations, and growth meet, and building the systems that make them repeatable.</p></div></section>
+  <section id="t14"></section>
+  <section id="s8"><div class="pin shade ending">
+    <p class="beat" id="bridge" data-lit="fG2@.06-.28">Feeling that small had an upside. Nothing in that city got built by one&nbsp;person.</p>
+    <p class="beat" id="turn" data-lit="fG2@.33-.70">Now I don't start with how big something could be. I start with who it's for, and most of my decisions follow from&nbsp;that.</p>
+    <div class="beat" id="north" data-lit="fG2@.80"><p>What I work toward</p><h2>Making someone else's life&nbsp;easier</h2></div>
+  </div></section>
 </main>
-<p id="fail">This browser couldn't start the 3D scene. <a href="/" style="color:inherit">Go to the original site</a></p>
+<script>window.FILM = [{ clip: 'film/f1/', from: '#s1', span: 48 }, { clip: 'film/f2a/', span: 85 }, { clip: 'film/f2b/', blend: 4, to: '#s2a' }, { clip: 'film/f3/', from: '#s2a', to: '#s2b' }, { clip: 'film/f4/', from: '#s2b', to: '#t3' }, { clip: 'film/f5/', span: 100, haze: .35 }, { clip: 'film/f6/', span: 110, haze: .35 }, { clip: 'film/f7/', to: '#t8', haze: .35 }, { clip: 'film/fA/', span: 70, haze: .35 }, { clip: 'film/fB/', span: 110, haze: .35 }, { clip: 'film/fC/', span: 110, haze: .35 }, { clip: 'film/fD/', span: 130, haze: .35, focus: [[0, .5], [.12, .55], [.45, .43], [.55, .43], [.8, .65], [1, .65]] }, { clip: 'film/fE1/', span: 75, haze: .35, focus: [[0, .65], [.45, .5]] }, { clip: 'film/fE2/', span: 150, haze: .6 }, { clip: 'film/fE3/', span: 120, haze: .6 }, { clip: 'film/fE4/', span: 150, haze: .35 }, { clip: 'film/fF1/', span: 150, haze: .35 }, { clip: 'film/fF2/', span: 200, haze: .35 }, { clip: 'film/fF3/', span: 120, haze: .35 }, { clip: 'film/fG1/', blend: 80, span: 130, haze: .3 }, { clip: 'film/fG2/', span: 1, auto: 20, haze: 0 }];</script>
 <script type="module" src="./nav.js"></script>
-<script type="module" src="./world.js"></script>
+<script type="module" src="./film.js"></script>
 </body>
 </html>

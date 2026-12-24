@@ -1,0 +1,9 @@
+/* The diploma's panel (play/desk-diploma.js): docked to one side like the lever's, so the unrolled sheet stays in view. */
+.play-diploma { position: fixed; right: clamp(1rem, 3vw, 2.4rem); top: 50%; transform: translateY(-50%); z-index: 8; width: min(21rem, calc(100% - 2rem)); padding: 1.1rem 1.2rem; border-radius: 16px; background: #1e130de8; color: #fbeedd; font: 400 1rem/1.45 'Hanken Grotesk', system-ui, sans-serif; box-shadow: 0 8px 36px #0007; }
+.play-diploma[hidden] { display: none; }
+.play-diploma h2 { margin: 0 0 .5rem; font: 400 1.35rem/1.2 'Young Serif', Georgia, serif; }
+.play-diploma blockquote { margin: 0; padding: .1rem 0 .1rem .8rem; border-left: 3px solid #8e332f; font: 400 1.15rem/1.4 'Young Serif', Georgia, serif; color: #fff4e2; }
+.play-diploma .play-dp-sub { margin: .45rem 0 0; color: #e4cda9; font-size: .92rem; }
+.play-diploma button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 640px) { .play-diploma { top: auto; bottom: max(.8rem, env(safe-area-inset-bottom)); transform: none; left: 50%; right: auto; translate: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .play-diploma { transition: none; } }

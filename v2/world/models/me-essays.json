@@ -1,0 +1,240 @@
+{
+ "clips": {
+  "walk": {
+   "frames": 27,
+   "duration": 1.0833,
+   "loop": true,
+   "floor_min": -0.0001,
+   "pelvis_z": [
+    0.847,
+    0.88
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 35_01 frames 157-289",
+   "scale": 0.9268,
+   "natural_speed": 1.2155,
+   "stride": 1.3167,
+   "lead": "l",
+   "wrists_tucked": 0.067,
+   "stance_slip_mps": 0.106
+  },
+  "run": {
+   "frames": 17,
+   "duration": 0.6667,
+   "loop": true,
+   "floor_min": 0.0063,
+   "pelvis_z": [
+    0.827,
+    0.909
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 35_17 frames 48-130",
+   "scale": 0.9268,
+   "natural_speed": 3.04,
+   "stride": 2.0267,
+   "lead": "l",
+   "wrists_tucked": 0.0,
+   "stance_slip_mps": 0.843
+  },
+  "idle": {
+   "frames": 68,
+   "duration": 2.7917,
+   "loop": true,
+   "floor_min": -0.0,
+   "pelvis_z": [
+    0.866,
+    0.867
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 111_28 frames 0-336",
+   "scale": 1.0721,
+   "wrists_tucked": 0.009
+  },
+  "sit_down": {
+   "frames": 47,
+   "duration": 1.9167,
+   "loop": false,
+   "floor_min": -0.007,
+   "pelvis_z": [
+    0.495,
+    0.833
+   ],
+   "source": "CMU 113_15 frames 170-330, then the book comes up",
+   "scale": 1.01,
+   "ik_miss": 0.0,
+   "book_from": 0.823
+  },
+  "stand_up": {
+   "frames": 47,
+   "duration": 1.9167,
+   "loop": false,
+   "floor_min": -0.007,
+   "pelvis_z": [
+    0.495,
+    0.86
+   ],
+   "source": "book lowered, then CMU 113_15 frames 520-690",
+   "scale": 1.01,
+   "book_until": 0.13
+  },
+  "sit_read": {
+   "frames": 97,
+   "duration": 4.0,
+   "loop": true,
+   "floor_min": -0.009,
+   "pelvis_z": [
+    0.493,
+    0.497
+   ],
+   "seam_deg": 0.0,
+   "source": "the seated end of sit_down, book up, breathing",
+   "hold_miss": {
+    "l": 0.0,
+    "r": 0.0
+   },
+   "eye_to_book": 0.356
+  },
+  "stairs_up": {
+   "frames": 32,
+   "duration": 1.2917,
+   "loop": true,
+   "floor_min": -0.1166,
+   "pelvis_z": [
+    0.819,
+    0.883
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 113_19 frames 138-216 and its mirror",
+   "scale": 1.01,
+   "rise": 0.20800000000000002,
+   "going": 0.20943951023931953,
+   "src_rise": 0.138,
+   "src_going": 0.388,
+   "ik_miss": 0.0,
+   "cycle_rise": 0.416,
+   "pelvis_drop_max": 0.071,
+   "lean_deg": 3.6,
+   "land_dz": 0.1566,
+   "land_fwd": 0.1577
+  },
+  "stairs_down": {
+   "frames": 35,
+   "duration": 1.4167,
+   "loop": true,
+   "floor_min": -0.0671,
+   "pelvis_z": [
+    0.791,
+    0.827
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 113_19 frames 509-593 and its mirror",
+   "scale": 1.01,
+   "rise": 0.20800000000000002,
+   "going": 0.20943951023931953,
+   "src_rise": 0.127,
+   "src_going": 0.42,
+   "ik_miss": 0.0,
+   "cycle_rise": 0.416,
+   "pelvis_drop_max": 0.0,
+   "lean_deg": 0.0,
+   "land_dz": -0.0719,
+   "land_fwd": 0.0724
+  },
+  "stairs_up_s": {
+   "frames": 32,
+   "duration": 1.2917,
+   "loop": true,
+   "floor_min": -0.162,
+   "pelvis_z": [
+    0.764,
+    0.891
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 113_19 frames 138-216 and its mirror",
+   "scale": 1.01,
+   "rise": 0.2888888888888889,
+   "going": 0.3888888888888889,
+   "src_rise": 0.138,
+   "src_going": 0.388,
+   "ik_miss": 0.0,
+   "cycle_rise": 0.5778,
+   "pelvis_drop_max": 0.189,
+   "lean_deg": 7.7,
+   "land_dz": 0.2175,
+   "land_fwd": 0.2928
+  },
+  "stairs_down_s": {
+   "frames": 35,
+   "duration": 1.4167,
+   "loop": true,
+   "floor_min": -0.0932,
+   "pelvis_z": [
+    0.763,
+    0.799
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 113_19 frames 509-593 and its mirror",
+   "scale": 1.01,
+   "rise": 0.2888888888888889,
+   "going": 0.3888888888888889,
+   "src_rise": 0.127,
+   "src_going": 0.42,
+   "ik_miss": 0.0,
+   "cycle_rise": 0.5778,
+   "pelvis_drop_max": 0.0,
+   "lean_deg": 0.0,
+   "land_dz": -0.0998,
+   "land_fwd": 0.1344
+  }
+ },
+ "fps": 24,
+ "book": {
+  "mesh": "Book",
+  "bone": "hand_r",
+  "seat_pelvis": 0.495,
+  "seated_pelvis_xy": [
+   -0.0519,
+   0.526
+  ]
+ },
+ "parts": {
+  "_kept_skin": {
+   "Delete.male_casualsuit03": 172,
+   "Delete.shoes05": 180
+  },
+  "Body": {
+   "verts": 8422,
+   "tris": 16208
+  },
+  "Outfit": {
+   "verts": 2379,
+   "tris": 4480
+  },
+  "Shoes": {
+   "verts": 1594,
+   "tris": 3064
+  },
+  "Hair": {
+   "verts": 1755,
+   "tris": 3344
+  },
+  "Brows": {
+   "verts": 124,
+   "tris": 192
+  },
+  "Eyes": {
+   "verts": 96,
+   "tris": 172
+  },
+  "Book": {
+   "verts": 32,
+   "tris": 48
+  }
+ },
+ "height": 1.647,
+ "note": "Blender axes in clips: forward -Y, left +X. In the GLB (Y-up) the model faces +Z.",
+ "credits": [
+  "Motion data from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+  "Body, clothes and hair: MakeHuman / MPFB system assets (CC0)."
+ ]
+}

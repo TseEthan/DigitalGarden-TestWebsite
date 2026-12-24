@@ -1,0 +1,77 @@
+{
+ "clips": {
+  "sit_read": {
+   "frames": 97,
+   "duration": 4.0,
+   "loop": true,
+   "floor_min": -0.002,
+   "pelvis_z": [
+    0.558,
+    0.562
+   ],
+   "seam_deg": 0.0,
+   "source": "the seated end of sit_down, book up, breathing",
+   "hold_miss": {
+    "l": 0.0,
+    "r": 0.0,
+    "leg_l": 0.0,
+    "leg_r": 0.0
+   },
+   "eye_to_book": 0.295
+  }
+ },
+ "fps": 24,
+ "book": {
+  "mesh": "Book",
+  "bone": "hand_r",
+  "seat_pelvis": 0.56,
+  "seated_pelvis_xy": [
+   -0.0403,
+   0.4634
+  ]
+ },
+ "parts": {
+  "_kept_skin": {
+   "Delete.male_casualsuit06": 0,
+   "Delete.shoes05": 0
+  },
+  "Body": {
+   "verts": 8712,
+   "tris": 17256
+  },
+  "Outfit": {
+   "verts": 3708,
+   "tris": 7168
+  },
+  "Shoes": {
+   "verts": 1594,
+   "tris": 3064
+  },
+  "Hair": {
+   "verts": 3239,
+   "tris": 4108
+  },
+  "Brows": {
+   "verts": 124,
+   "tris": 192
+  },
+  "Eyes": {
+   "verts": 96,
+   "tris": 172
+  },
+  "Lashes": {
+   "verts": 250,
+   "tris": 368
+  },
+  "Book": {
+   "verts": 32,
+   "tris": 48
+  }
+ },
+ "height": 1.501,
+ "note": "Blender axes in clips: forward -Y, left +X. In the GLB (Y-up) the model faces +Z.",
+ "credits": [
+  "Motion data from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+  "Body, clothes and hair: MakeHuman / MPFB system assets (CC0)."
+ ]
+}

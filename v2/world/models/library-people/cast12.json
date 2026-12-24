@@ -1,0 +1,14 @@
+[
+ {"name":"margaret","sex":"f","height":1.58,"role":"librarian","look":"older woman, grey bob, plum blouse and grey skirt"},
+ {"name":"mei","sex":"f","height":1.48,"role":"patron"},
+ {"name":"arthur","sex":"m","height":1.72,"role":"patron"},
+ {"name":"ellis","sex":"m","height":1.89,"role":"patron"},
+ {"name":"priya","sex":"f","height":1.51,"role":"patron"},
+ {"name":"tom","sex":"m","height":1.86,"role":"patron"},
+ {"name":"grace","sex":"f","height":1.66,"role":"patron"},
+ {"name":"kenji","sex":"m","height":1.62,"role":"patron"},
+ {"name":"rosa","sex":"f","height":1.58,"role":"patron"},
+ {"name":"samuel","sex":"m","height":1.81,"role":"patron"},
+ {"name":"lena","sex":"f","height":1.62,"role":"patron"},
+ {"name":"omar","sex":"m","height":1.82,"role":"patron"}
+]

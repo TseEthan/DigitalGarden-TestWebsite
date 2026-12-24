@@ -1,0 +1,326 @@
+{
+ "clips": {
+  "walk": {
+   "frames": 27,
+   "duration": 1.0833,
+   "loop": true,
+   "floor_min": 0.0025,
+   "pelvis_z": [
+    1.037,
+    1.074
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 35_01 frames 157-289",
+   "scale": 1.1151,
+   "natural_speed": 1.4624,
+   "stride": 1.5842,
+   "lead": "l",
+   "wrists_tucked": 0.087,
+   "mirrored_half": true,
+   "unbend_deg": 12.0,
+   "arm_swing": 0.85,
+   "unbend_lift_max": 0.0247,
+   "unbend_ik_miss": 0.0042,
+   "look_up_deg": 9.0,
+   "stance_slip_mps": 0.15
+  },
+  "run": {
+   "frames": 17,
+   "duration": 0.6667,
+   "loop": true,
+   "floor_min": 0.0026,
+   "pelvis_z": [
+    1.015,
+    1.116
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 35_17 frames 48-130",
+   "scale": 1.1151,
+   "natural_speed": 3.6576,
+   "stride": 2.4384,
+   "lead": "l",
+   "wrists_tucked": 0.0,
+   "mirrored_half": false,
+   "unbend_deg": 12.0,
+   "arm_swing": 1.0,
+   "unbend_lift_max": 0.021,
+   "unbend_ik_miss": 0.0,
+   "look_up_deg": 0.0,
+   "stance_slip_mps": 0.867
+  },
+  "idle": {
+   "frames": 68,
+   "duration": 2.7917,
+   "loop": true,
+   "floor_min": -0.0,
+   "pelvis_z": [
+    1.061,
+    1.062
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 111_28 frames 0-336",
+   "scale": 1.2899,
+   "wrists_tucked": 0.017,
+   "arms_hang": {
+    "l": [
+     -0.002,
+     0.113,
+     -0.012
+    ],
+    "r": [
+     0.002,
+     0.13,
+     -0.011
+    ]
+   }
+  },
+  "sit_down": {
+   "frames": 47,
+   "duration": 1.9167,
+   "loop": false,
+   "floor_min": -0.0122,
+   "pelvis_z": [
+    0.495,
+    1.019
+   ],
+   "source": "CMU 113_15 frames 170-330, then the book comes up",
+   "scale": 1.2152,
+   "ik_miss": 0.0,
+   "book_from": 0.823
+  },
+  "stand_up": {
+   "frames": 47,
+   "duration": 1.9167,
+   "loop": false,
+   "floor_min": -0.0071,
+   "pelvis_z": [
+    0.495,
+    1.048
+   ],
+   "source": "book lowered, then CMU 113_15 frames 520-690",
+   "scale": 1.2152,
+   "book_until": 0.13
+  },
+  "sit_read": {
+   "frames": 97,
+   "duration": 4.0,
+   "loop": true,
+   "floor_min": -0.002,
+   "pelvis_z": [
+    0.493,
+    0.497
+   ],
+   "seam_deg": 0.0,
+   "source": "the seated end of sit_down, book up, breathing",
+   "hold_miss": {
+    "l": 0.0,
+    "r": 0.0,
+    "leg_l": 0.0,
+    "leg_r": 0.0
+   },
+   "eye_to_book": 0.29
+  },
+  "stairs_up": {
+   "frames": 32,
+   "duration": 1.2917,
+   "loop": true,
+   "floor_min": -0.0933,
+   "pelvis_z": [
+    1.02,
+    1.08
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 113_19 frames 138-216 and its mirror",
+   "scale": 1.2152,
+   "rise": 0.20800000000000002,
+   "going": 0.20943951023931953,
+   "src_rise": 0.166,
+   "src_going": 0.467,
+   "ik_miss": 0.0,
+   "cycle_rise": 0.416,
+   "pelvis_drop_max": 0.036,
+   "lean_deg": 1.8,
+   "land_dz": 0.1552,
+   "land_fwd": 0.1562
+  },
+  "stairs_down": {
+   "frames": 35,
+   "duration": 1.4167,
+   "loop": true,
+   "floor_min": -0.0687,
+   "pelvis_z": [
+    0.979,
+    1.024
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 113_19 frames 509-593 and its mirror",
+   "scale": 1.2152,
+   "rise": 0.20800000000000002,
+   "going": 0.20943951023931953,
+   "src_rise": 0.152,
+   "src_going": 0.505,
+   "ik_miss": 0.0,
+   "cycle_rise": 0.416,
+   "pelvis_drop_max": 0.0,
+   "lean_deg": 0.0,
+   "land_dz": -0.0734,
+   "land_fwd": 0.0739
+  },
+  "stairs_up_s": {
+   "frames": 32,
+   "duration": 1.2917,
+   "loop": true,
+   "floor_min": -0.1295,
+   "pelvis_z": [
+    0.981,
+    1.082
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 113_19 frames 138-216 and its mirror",
+   "scale": 1.2152,
+   "rise": 0.2888888888888889,
+   "going": 0.3888888888888889,
+   "src_rise": 0.166,
+   "src_going": 0.467,
+   "ik_miss": 0.0,
+   "cycle_rise": 0.5778,
+   "pelvis_drop_max": 0.134,
+   "lean_deg": 5.2,
+   "land_dz": 0.2155,
+   "land_fwd": 0.2901
+  },
+  "stairs_down_s": {
+   "frames": 35,
+   "duration": 1.4167,
+   "loop": true,
+   "floor_min": -0.0954,
+   "pelvis_z": [
+    0.951,
+    0.995
+   ],
+   "seam_deg": 0.0,
+   "source": "CMU 113_19 frames 509-593 and its mirror",
+   "scale": 1.2152,
+   "rise": 0.2888888888888889,
+   "going": 0.3888888888888889,
+   "src_rise": 0.152,
+   "src_going": 0.505,
+   "ik_miss": 0.0,
+   "cycle_rise": 0.5778,
+   "pelvis_drop_max": 0.0,
+   "lean_deg": 0.0,
+   "land_dz": -0.1019,
+   "land_fwd": 0.1372
+  }
+ },
+ "fps": 24,
+ "book": {
+  "mesh": "Book",
+  "bone": "hand_r",
+  "seat_pelvis": 0.495,
+  "seated_pelvis_xy": [
+   -0.0625,
+   0.6033
+  ]
+ },
+ "parts": {
+  "Body": {
+   "verts": 13380,
+   "tris": 26756
+  },
+  "Book": {
+   "verts": 32,
+   "tris": 48
+  },
+  "Brows": {
+   "verts": 124,
+   "tris": 192
+  },
+  "Buckles": {
+   "verts": 16,
+   "tris": 24
+  },
+  "Cane": {
+   "verts": 604,
+   "tris": 1200
+  },
+  "Eyes": {
+   "verts": 96,
+   "tris": 172
+  },
+  "Ferrule": {
+   "verts": 24,
+   "tris": 44
+  },
+  "Hair": {
+   "verts": 19087,
+   "tris": 34424
+  },
+  "Jacket": {
+   "verts": 9901,
+   "tris": 19348
+  },
+  "Lashes": {
+   "verts": 250,
+   "tris": 368
+  },
+  "Patches": {
+   "verts": 530,
+   "tris": 878
+  },
+  "Satchel": {
+   "verts": 206,
+   "tris": 380
+  },
+  "SatchelTrim": {
+   "verts": 16,
+   "tris": 24
+  },
+  "Shirt": {
+   "verts": 1453,
+   "tris": 2582
+  },
+  "Shoes": {
+   "verts": 2222,
+   "tris": 4128
+  },
+  "Strap": {
+   "verts": 212,
+   "tris": 416
+  },
+  "Trousers": {
+   "verts": 4318,
+   "tris": 8446
+  }
+ },
+ "height": 1.904,
+ "sole_z": -0.0864,
+ "cane": {
+  "node": "Cane",
+  "length": 0.96,
+  "frame": "grip at the origin, tip at -Z*length (Blender); glTF: tip at -Y*length? see rowan.js",
+  "hand": "hand_r"
+ },
+ "extra_bones": {
+  "hem_l": {
+   "parent": "pelvis"
+  },
+  "hem_r": {
+   "parent": "pelvis"
+  },
+  "hem_b": {
+   "parent": "pelvis"
+  },
+  "satchel": {
+   "parent": "pelvis"
+  },
+  "hair": {
+   "parent": "head"
+  }
+ },
+ "note": "Blender axes in clips: forward -Y, left +X. In the GLB (Y-up) the model faces +Z. Same game_engine skeleton as the Reader plus the extra bones.",
+ "credits": [
+  "Motion data from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+  "Body base, eyes, brows, lashes, base shirt/trouser and boot meshes: MakeHuman / MPFB system assets (CC0). Jacket, hair, satchel, strap, cane and all textures: authored for this project."
+ ]
+}

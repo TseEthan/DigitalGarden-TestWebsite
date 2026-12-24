@@ -1,0 +1,574 @@
+{
+ "Body": {
+  "name": "Rowan_Skin",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.52,
+  "metalness": 0.0,
+  "map": "tex/rowan_skin.webp"
+ },
+ "Boots": {
+  "name": "Rowan_Boots",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.5,
+  "metalness": 0.0,
+  "map": "tex/rowan_boots.webp"
+ },
+ "Bracer_l": {
+  "name": "W_Leather",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.62,
+  "metalness": 0.0,
+  "map": "tex/w_leather.webp",
+  "normalMap": "tex/w_leather_n.webp",
+  "repeat": true
+ },
+ "Bracer_r": {
+  "name": "W_Leather",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.62,
+  "metalness": 0.0,
+  "map": "tex/w_leather.webp",
+  "normalMap": "tex/w_leather_n.webp",
+  "repeat": true
+ },
+ "BracerClasps_l": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "BracerClasps_r": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "Brows": {
+  "name": "Rowan_eyebrow010",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.8,
+  "metalness": 0.0,
+  "map": "tex/rowan_eyebrow010.webp",
+  "alphaTest": 0.4
+ },
+ "ChestBand": {
+  "name": "W_Leather",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.62,
+  "metalness": 0.0,
+  "map": "tex/w_leather.webp",
+  "normalMap": "tex/w_leather_n.webp",
+  "repeat": true
+ },
+ "Cincher": {
+  "name": "W_Leather",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.62,
+  "metalness": 0.0,
+  "map": "tex/w_leather.webp",
+  "normalMap": "tex/w_leather_n.webp",
+  "repeat": true
+ },
+ "Clasps": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "Eyes": {
+  "name": "Rowan_Eyes",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.15,
+  "metalness": 0.0,
+  "map": "tex/green_eye.webp"
+ },
+ "FingerGuards_l": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "FingerGuards_r": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "Hair": {
+  "name": "Rowan_Hair",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.68,
+  "metalness": 0.0,
+  "map": "tex/rowan_hair.webp",
+  "normalMap": "tex/rowan_hair_n.webp",
+  "repeat": true
+ },
+ "Halo": {
+  "name": "W_Engraved",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_engraved.webp",
+  "ormMap": "tex/w_engraved_orm.webp",
+  "normalMap": "tex/w_engraved_n.webp"
+ },
+ "Lashes": {
+  "name": "Rowan_eyelashes01",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.8,
+  "metalness": 0.0,
+  "map": "tex/eyelashes01.webp",
+  "alphaTest": 0.4
+ },
+ "Leggings": {
+  "name": "W_Legging",
+  "color": [
+   0.55,
+   0.55,
+   0.5
+  ],
+  "roughness": 0.9,
+  "metalness": 0.0,
+  "map": "tex/w_green.webp",
+  "normalMap": "tex/w_cloth_n.webp",
+  "repeat": true
+ },
+ "Lenses": {
+  "name": "W_Lens",
+  "color": [
+   0.9,
+   0.62,
+   0.25
+  ],
+  "roughness": 0.2,
+  "metalness": 0.0,
+  "emissive": [
+   1.0,
+   0.72,
+   0.32
+  ],
+  "emissiveIntensity": 3.0,
+  "side": "double"
+ },
+ "LensRings": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "Mantle": [
+  {
+   "name": "W_Mantle",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "roughness": 0.88,
+   "metalness": 0.0,
+   "map": "tex/w_mantle.webp",
+   "emissiveMap": "tex/w_mantle_e.webp",
+   "emissive": [
+    1.0,
+    0.78,
+    0.4
+   ],
+   "emissiveIntensity": 0.35
+  },
+  {
+   "name": "W_Ochre",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "roughness": 0.88,
+   "metalness": 0.0,
+   "map": "tex/w_ochre.webp",
+   "normalMap": "tex/w_cloth_n.webp",
+   "repeat": true
+  }
+ ],
+ "MantleClasps": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "Pages": {
+  "name": "W_Page",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.8,
+  "metalness": 0.0,
+  "map": "tex/w_page.webp",
+  "normalMap": "tex/w_page_n.webp",
+  "side": "double"
+ },
+ "Pauldron_l0": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "Pauldron_l1": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "Pauldron_l2": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "Pauldron_l3": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "Pauldron_r0": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "Pauldron_r1": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "Pauldron_r2": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "Pauldron_r3": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "StaffFerrule": {
+  "name": "W_Bronze",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_bronze.webp",
+  "ormMap": "tex/w_bronze_orm.webp",
+  "normalMap": "tex/w_bronze_n.webp",
+  "repeat": true
+ },
+ "StaffFilaments": {
+  "name": "W_Filament",
+  "color": [
+   0.9,
+   0.65,
+   0.25
+  ],
+  "roughness": 0.3,
+  "metalness": 0.5,
+  "emissive": [
+   1.0,
+   0.78,
+   0.35
+  ],
+  "emissiveIntensity": 4.0
+ },
+ "StaffLeaves": {
+  "name": "W_Leaf",
+  "color": [
+   0.16,
+   0.3,
+   0.1
+  ],
+  "roughness": 0.6,
+  "metalness": 0.0,
+  "side": "double"
+ },
+ "StaffMotes": {
+  "name": "W_Seed",
+  "color": [
+   0.9,
+   0.45,
+   0.08
+  ],
+  "roughness": 0.3,
+  "metalness": 0.0,
+  "emissive": [
+   1.0,
+   0.5,
+   0.1
+  ],
+  "emissiveIntensity": 1.6
+ },
+ "StaffSeed": {
+  "name": "W_Seed",
+  "color": [
+   0.9,
+   0.45,
+   0.08
+  ],
+  "roughness": 0.3,
+  "metalness": 0.0,
+  "emissive": [
+   1.0,
+   0.5,
+   0.1
+  ],
+  "emissiveIntensity": 1.6
+ },
+ "StaffWood": {
+  "name": "W_Walnut",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.5,
+  "metalness": 0.0,
+  "map": "tex/rowan_walnut.webp",
+  "normalMap": "tex/rowan_walnut_n.webp",
+  "repeat": true
+ },
+ "Tabard": {
+  "name": "W_Green",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.9,
+  "metalness": 0.0,
+  "map": "tex/w_green.webp",
+  "normalMap": "tex/w_cloth_n.webp",
+  "repeat": true
+ },
+ "TabardSkirt": {
+  "name": "W_Green",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.9,
+  "metalness": 0.0,
+  "map": "tex/w_green.webp",
+  "normalMap": "tex/w_cloth_n.webp",
+  "repeat": true
+ },
+ "TunicInner": {
+  "name": "W_Ivory",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.9,
+  "metalness": 0.0,
+  "map": "tex/w_ivory.webp",
+  "normalMap": "tex/w_cloth_n.webp",
+  "repeat": true
+ },
+ "TunicSkirt": {
+  "name": "W_Ivory",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.9,
+  "metalness": 0.0,
+  "map": "tex/w_ivory.webp",
+  "normalMap": "tex/w_cloth_n.webp",
+  "repeat": true
+ },
+ "Visor": {
+  "name": "W_Engraved",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.8,
+  "map": "tex/w_engraved.webp",
+  "ormMap": "tex/w_engraved_orm.webp",
+  "normalMap": "tex/w_engraved_n.webp"
+ }
+}

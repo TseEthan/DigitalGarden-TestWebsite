@@ -1,0 +1,178 @@
+/* The living library's interface: small, warm, out of the way. Only loaded with ?look=real&play=1. */
+body.play #labels { display: none; }
+body.play kbd { display: inline-block; min-width: 1.5em; padding: .05em .4em; margin: 0 .08em; border-radius: 5px; background: #ffffff1f; border: 1px solid #ffffff33; font: 600 .82em/1.4 'Hanken Grotesk', system-ui, sans-serif; text-align: center; }
+
+/* the site menu fades while you explore and comes back when you reach for it */
+body.play.play-moved #menu { opacity: .6; transition: opacity .6s; } /* quieter while you explore, but still readable on its dark ground */
+body.play.play-moved #menu:hover, body.play.play-moved #menu:focus-within { opacity: 1; }
+body.play.play-moved header { opacity: 0; transition: opacity .8s; }
+body.play.play-operating #menu, body.play.play-operating #characterBar, body.play.play-operating #listBtn, body.play.play-operating .play-help-btn, body.play.play-operating .play-continue, body.play.play-operating #hint { opacity: 0; pointer-events: none; }
+
+/* a tiny centre dot in first person: where "what's in front of you" is */
+.play-dot { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #fff6e6; box-shadow: 0 0 0 1px #0006; opacity: 0; pointer-events: none; z-index: 5; transition: opacity .3s; }
+body.fp:not(.play-reading):not(.play-operating) .play-dot { opacity: .55; }
+body.fp-touch .play-dot { display: none; }
+
+.play-prompt { position: fixed; left: 50%; bottom: clamp(5.5rem, 14vh, 8rem); transform: translateX(-50%); z-index: 6; display: flex; gap: 1rem; padding: .5rem .9rem; border-radius: 10px; background: #1d120cd9; color: #fbeedd; font: 500 1rem/1.4 'Hanken Grotesk', system-ui, sans-serif; box-shadow: 0 2px 14px #0005; pointer-events: none; white-space: nowrap; }
+.play-prompt[hidden] { display: none; }
+body.play-reading .play-prompt, body.play-operating .play-prompt { display: none; }
+
+/* touch: the round action buttons by the right thumb (interact here; run, rise, descend, boost, land come from
+   exploration-controller.js), each shown only when it applies */
+.vh { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+body.play { --cr: max(1rem, env(safe-area-inset-right)); --cb: max(1.25rem, env(safe-area-inset-bottom)); --cl: max(1rem, env(safe-area-inset-left)); --act: 3.6rem; --ctl: 2.9rem; }
+.play-act, .play-ctl { position: fixed; z-index: 7; display: grid; place-items: center; padding: 0; border: 1px solid oklch(.8 .09 78 / .55); border-radius: 50%; background: oklch(.17 .025 45 / .72); color: #ffe2b0; box-shadow: 0 2px 12px #0005; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+.play-act { right: var(--cr); bottom: var(--cb); width: var(--act); height: var(--act); background: #ffdaa0; color: #2b1810; border-color: #fff4dd; }
+.play-act svg, .play-ctl svg { width: 52%; height: 52%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.play-act:active, .play-ctl.on { transform: scale(.94); }
+.play-ctl.on { background: #ffdaa0; color: #2b1810; }
+.play-ctl { width: var(--ctl); height: var(--ctl); }
+.play-ctl.ctl-run, .play-ctl.ctl-up { right: calc(var(--cr) + (var(--act) - var(--ctl)) / 2); bottom: calc(var(--cb) + var(--act) + .7rem); }
+.play-ctl.ctl-down { right: calc(var(--cr) + var(--act) + .7rem); bottom: calc(var(--cb) + (var(--act) - var(--ctl)) / 2); }
+.play-ctl.ctl-boost { right: calc(var(--cr) + var(--act) + .45rem); bottom: calc(var(--cb) + var(--act) + .45rem); }
+.play-ctl.ctl-land { right: calc(var(--cr) + var(--act) + var(--ctl) + 1.4rem); bottom: calc(var(--cb) + (var(--act) - var(--ctl)) / 2); }
+.play-act[hidden], .play-ctl[hidden] { display: none; }
+
+/* the floating thumb stick: the zone (lower left) catches the thumb, the stick is drawn where it lands and rests,
+   faint, in the corner otherwise */
+#joyZone { position: fixed; left: 0; bottom: 0; z-index: 1; width: min(55vw, 20rem); height: clamp(10.5rem, 42vh, 19rem); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#joy { position: fixed; left: calc(var(--cl) + 3.25rem); bottom: calc(max(1.4rem, env(safe-area-inset-bottom)) + 3.25rem); z-index: 3; width: 6.5rem; height: 6.5rem; margin: -3.25rem; border-radius: 50%; border: 1.5px solid #fff3e04d; background: radial-gradient(circle, #0000 0 58%, #fff3e012 60% 100%); opacity: .6; pointer-events: none; transition: opacity .25s; }
+#joy[hidden] { display: none; }
+#joy span { position: absolute; left: 50%; top: 50%; width: 2.5rem; height: 2.5rem; margin: -1.25rem; border-radius: 50%; background: #fff3e033; border: 1px solid #fff3e066; transition: transform .14s ease-out; }
+#joy.on { opacity: 1; border-color: oklch(.8 .09 78 / .7); }
+#joy.on span { background: #ffdaa0d0; border-color: #fff4dd; transition: none; box-shadow: 0 2px 10px #0005; }
+#joy.run { box-shadow: 0 0 0 3px oklch(.8 .11 78 / .35), 0 0 18px oklch(.8 .11 78 / .35); }
+body.play-touch:not(.play-padmode) #pad { display: none !important; }
+body.play-padmode :is(#joy, #joyZone) { display: none !important; }
+
+/* welcome */
+.play-intro { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(30rem, calc(100% - 2.5rem)); padding: 1.6rem 1.7rem 1.4rem; border-radius: 16px; background: #1e130dee; color: #fbeedd; box-shadow: 0 10px 50px #0008; font: 400 1.05rem/1.55 'Hanken Grotesk', system-ui, sans-serif; transition: opacity .45s, transform .45s; }
+.play-intro h2 { margin: 0 0 .5rem; font: 400 1.9rem/1.15 'Young Serif', Georgia, serif; }
+.play-intro p { margin: 0 0 .8rem; }
+.play-intro .play-keys { color: #e4cda9; font-size: .95rem; }
+.play-intro.off { opacity: 0; transform: translate(-50%, -46%); pointer-events: none; }
+.play-intro[hidden] { display: none; }
+.play-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.play-row button, .play-continue, .play-tools button, .play-help button:not(.close), .play-resume button { padding: .55rem .9rem; border: 0; border-radius: 9px; background: #ffffff1c; color: inherit; font: 600 .95rem/1.3 'Hanken Grotesk', system-ui, sans-serif; cursor: pointer; }
+.play-row button:hover, .play-continue:hover, .play-tools button:hover { background: #ffffff2e; }
+.play-row button:first-child, .play-primary { background: #ffdaa0 !important; color: #2b1810 !important; }
+.play-row button:disabled { opacity: .35; cursor: default; }
+:is(.play-row, .play-tools, .play-help, .play-intro) button:focus-visible, .play-continue:focus-visible, .play-help-btn:focus-visible, .play-act:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.play-continue { position: fixed; left: clamp(1.25rem, 4vw, 3.4rem); bottom: clamp(1.25rem, 4vh, 2.4rem); z-index: 6; background: #1e130de6; color: #fbeedd; box-shadow: 0 2px 12px #0005; max-width: calc(100% - 7rem); text-align: left; }
+.play-continue[hidden] { display: none; }
+body.play .play-continue:not([hidden]) ~ #hint, body.play-moved #hint { opacity: 0; visibility: hidden; }
+body.play-touch .play-continue { left: var(--cl); bottom: calc(max(1.4rem, env(safe-area-inset-bottom)) + 7.4rem); max-width: calc(100% - 2rem - var(--act) - 1rem); }
+
+.play-help-btn { position: fixed; right: clamp(1rem, 3vw, 2rem); bottom: clamp(1rem, 3vh, 2rem); z-index: 6; width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: #1e130de6; color: #fbeedd; font: 700 1.15rem/1 'Hanken Grotesk', system-ui, sans-serif; box-shadow: 0 2px 10px #0005; cursor: pointer; }
+
+.play-help { width: min(28rem, calc(100% - 2rem)); padding: 1.4rem 1.5rem; border: 0; border-radius: 16px; background: #1e130d; color: #fbeedd; font: 400 1rem/1.5 'Hanken Grotesk', system-ui, sans-serif; }
+.play-help::backdrop { background: #0007; }
+.play-help h2 { margin: 0 0 .7rem; font: 400 1.5rem/1.2 'Young Serif', Georgia, serif; }
+.play-help dl { display: grid; grid-template-columns: auto 1fr; gap: .35rem 1rem; margin: 0 0 1rem; }
+.play-help dt { white-space: nowrap; color: #e4cda9; } .play-help dd { margin: 0; }
+.play-help label { display: flex; align-items: center; gap: .6rem; margin: .5rem 0; }
+.play-help input[type=range] { flex: 1; accent-color: #ffdaa0; }
+.play-help .play-small { font-size: .85rem; color: #d8c0a0; }
+.play-help .close { margin-top: .6rem; }
+
+/* the lever's panel: docked to one side so the lever stays in view */
+.play-lever { position: fixed; right: clamp(1rem, 3vw, 2.4rem); top: 50%; transform: translateY(-50%); z-index: 8; width: min(22rem, calc(100% - 2rem)); padding: 1.1rem 1.2rem; border-radius: 16px; background: #1e130de8; color: #fbeedd; font: 400 1rem/1.45 'Hanken Grotesk', system-ui, sans-serif; box-shadow: 0 8px 36px #0007; }
+.play-lever[hidden] { display: none; }
+.play-lever h2 { margin: 0 0 .5rem; font: 400 1.35rem/1.2 'Young Serif', Georgia, serif; }
+.play-lv-rows div { display: flex; justify-content: space-between; gap: 1rem; padding: .2rem 0; border-bottom: 1px solid #ffffff14; font-variant-numeric: tabular-nums; }
+.play-lv-rows span { color: #e4cda9; }
+.play-notches { display: flex; justify-content: space-between; margin: .8rem .2rem .2rem; height: .7rem; }
+.play-notches i { width: .7rem; height: .7rem; border-radius: 50%; background: #ffffff26; }
+.play-notches i.on { background: #e0b25a; box-shadow: 0 0 0 3px #e0b25a44; }
+.play-verdict { margin: .6rem 0 .2rem; min-height: 2.9em; }
+.play-note { margin: .6rem 0 0; padding: .55rem .7rem; border-radius: 9px; background: #e0b25a26; }
+.play-note[hidden] { display: none; }
+@media (max-width: 640px) { .play-lever { top: auto; bottom: max(.8rem, env(safe-area-inset-bottom)); transform: none; left: 50%; right: auto; translate: -50% 0; } .play-verdict { min-height: 0; } }
+
+/* the reader's extras */
+.play-progress { position: sticky; top: 0; z-index: 2; height: 4px; margin: 0 0 .2rem; background: #00000014; }
+.play-progress span { display: block; height: 100%; width: 0; background: #b8792e; transition: width .15s; }
+.play-progress i { position: absolute; top: -3px; width: 3px; height: 10px; background: #8e2a22; }
+.play-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .4rem 0 0; font: 500 .9rem/1.4 'Hanken Grotesk', system-ui, sans-serif; }
+.play-tools button { background: #00000012; color: inherit; }
+.play-tools button:hover { background: #0000001f; }
+.play-resume { color: #6b4a2c; } .play-resume[hidden] { display: none; }
+.play-resume button { margin-left: .4rem; padding: .25rem .6rem; background: #00000012; }
+.play-marks { display: flex; flex-wrap: wrap; gap: .35rem; width: 100%; margin: 0; padding: 0; list-style: none; }
+.play-marks:empty { display: none; }
+.play-marks li { display: flex; }
+.play-marks button { padding: .25rem .55rem !important; font-size: .82rem !important; border-radius: 7px 0 0 7px !important; }
+.play-marks button + button { border-radius: 0 7px 7px 0 !important; padding: .25rem .45rem !important; }
+
+.play-toast { position: fixed; left: 50%; top: clamp(1rem, 6vh, 3rem); transform: translate(-50%, -.5rem); z-index: 9; padding: .5rem .9rem; border-radius: 10px; background: #1e130de6; color: #fbeedd; font: 500 .95rem/1.3 'Hanken Grotesk', system-ui, sans-serif; opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s; }
+.play-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+.play-note-dialog { width: min(26rem, calc(100% - 2rem)); padding: 1.6rem 1.6rem 1.2rem; border: 0; border-radius: 6px; background: #f4ead4; color: #3a2616; font: 400 1.15rem/1.6 'Young Serif', Georgia, serif; box-shadow: 0 12px 40px #0008; }
+.play-note-dialog::backdrop { background: #0006; }
+.play-note-dialog .close { margin-top: .8rem; padding: .45rem .9rem; border: 0; border-radius: 8px; background: #3a26161a; font: 600 .95rem 'Hanken Grotesk', sans-serif; color: inherit; cursor: pointer; }
+
+/* just the essays: the room steps back behind the list */
+body.play-readonly #room { filter: blur(6px) brightness(.55); }
+
+@media (prefers-reduced-motion: reduce) { .play-intro, .play-toast, body.play.play-moved #menu, .play-progress span { transition: none; } }
+
+/* desktop: the keyboard and mouse do the walking, so the on-screen arrows step aside (touch keeps them in Reader/Owl) */
+@media (pointer: fine) { body.play #pad { display: none !important; } }
+body.play:has(.play-intro:not([hidden]):not(.off)) #hint { opacity: 0; visibility: hidden; }
+
+/* the reader's header: back, bookmark, read by the fire and the progress line stay in reach while you scroll */
+#reader .play-head { position: sticky; top: -1.5rem; z-index: 3; margin: -1.5rem calc(-1 * clamp(1.4rem, 5vw, 4.2rem)) .6rem; padding: 1.5rem clamp(1.4rem, 5vw, 4.2rem) 0; background: var(--paper); }
+#reader .play-head .close { position: static; }
+#reader .play-head .play-tools { margin: .5rem 0 .55rem; }
+#reader .play-head .play-progress { position: relative; top: auto; margin: 0; }
+.play-marks-home { margin: 0 0 .4rem; }
+
+/* touch: sound and the controls card join the character portrait in one small row up top, away from both thumbs; the
+   prompt sits above the thumbs and names what the round button does */
+body.play-touch :is(#soundBtn, .play-help-btn) { position: fixed; width: 2.75rem; height: 2.75rem; border: 1px solid oklch(.8 .09 78 / .45); border-radius: 50%; background: oklch(.17 .025 45 / .72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 1px 6px #0004; touch-action: manipulation; bottom: auto; z-index: 6; }
+body.play-touch #soundBtn svg { width: 1.2rem; }
+body.play-touch .play-help-btn { font-size: 1.05rem; }
+@media (max-width: 900px) {
+  body.play-touch :is(#soundBtn, .play-help-btn) { top: calc(4.7rem + 3.1rem); left: auto; }
+  body.play-touch #soundBtn { right: calc(1.1rem + 3.75rem + .5rem); }
+  body.play-touch .play-help-btn { right: calc(1.1rem + 3.75rem + .5rem + 2.75rem + .5rem); }
+  body.play-touch .char-transform { position: absolute; top: calc(100% + .4rem); right: .28rem; }
+}
+@media (min-width: 901px) {
+  body.play-touch :is(#soundBtn, .play-help-btn) { top: calc(clamp(1.25rem, 4vh, 2.6rem) + 5rem); right: auto; }
+  body.play-touch #soundBtn { left: calc(clamp(1.25rem, 4vw, 3.4rem) + 7.7rem + 3.75rem + .6rem); }
+  body.play-touch .play-help-btn { left: calc(clamp(1.25rem, 4vw, 3.4rem) + 7.7rem + 3.75rem + .6rem + 2.75rem + .5rem); }
+  body.play-touch .char-transform { position: absolute; top: calc(100% + .4rem); left: .28rem; }
+}
+@media (min-width: 901px) and (max-height: 590px) { body.play-touch :is(#soundBtn, .play-help-btn) { top: 6.25rem; } }
+body.play-touch #hint { pointer-events: none; }
+@media (min-width: 901px) { body.play-touch #hint { left: clamp(1.25rem, 4vw, 3.4rem); bottom: auto; top: calc(clamp(1.25rem, 4vh, 2.6rem) + 5rem + 3.5rem); max-width: min(30rem, calc(100% - 2.5rem)); } }
+body.play-touch .play-prompt { bottom: calc(max(1.4rem, env(safe-area-inset-bottom)) + 8.9rem); max-width: calc(100% - 2rem); white-space: normal; text-align: center; }
+
+/* the pointer becomes a hand over something you can use */
+body.play #room.can-use { cursor: pointer; }
+/* QA fixes (2026-12-22): Continue sits above the mute button; the hint hides while Continue shows; the note is centred; phone controls step aside for operating panels */
+body.play:not(.fp-touch) .play-continue { bottom: calc(clamp(1.25rem, 4vh, 2.4rem) + 3.7rem); }
+body.play:has(.play-continue:not([hidden])) #hint { opacity: 0; visibility: hidden; }
+.play-note-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; }
+body.play.play-operating :is(#soundBtn, #joy, #joyZone, .play-act, .play-ctl) { opacity: 0; pointer-events: none; }
+/* dialogue, reading, the lever, the controls card: every gameplay control steps away (exploration-controller.js sets ctl-off) */
+body.ctl-off :is(#joy, #joyZone, .play-act, .play-ctl, #pad) { opacity: 0 !important; pointer-events: none !important; visibility: hidden; }
+
+/* Conversations (library-librarian.js adds body.play-talking): the panel is the only control; movement, prompts and the
+   other buttons step away until it closes. Phones: the action button (Talk, Read...) sits above the walking pad, never on
+   Run, inside the safe areas. */
+body.play-talking :is(#pad, #joy, #joyZone, .play-ctl, .play-act, .play-prompt, .play-help-btn, .play-continue, #hint, #soundBtn, #characterBar, #listBtn, .play-dot, #menu, header) { opacity: 0 !important; pointer-events: none !important; visibility: hidden; }
+/* (the old text action button positions above the walking pad were retired with the round buttons, 2026-12-23) */
+
+/* phones: the first-visit welcome is a compact card low on the screen, just above the thumbs, not a panel across the middle */
+@media (max-width: 640px) {
+  .play-intro { top: auto; bottom: calc(max(1.4rem, env(safe-area-inset-bottom)) + 7.4rem); transform: translate(-50%, 0); width: calc(100% - 1.5rem); padding: .8rem 1rem .85rem; border-radius: 14px; font-size: .9rem; line-height: 1.4; }
+  .play-intro h2 { margin: 0 0 .25rem; font-size: 1.2rem; }
+  .play-intro p:not(.play-keys) { display: none; }
+  .play-intro .play-keys { margin: 0 0 .55rem; font-size: .82rem; }
+  .play-intro .play-row { margin-top: 0; }
+  .play-intro .play-row button { padding-block: .45rem; font-size: .88rem; }
+  .play-intro.off { transform: translate(-50%, .6rem); }
+}

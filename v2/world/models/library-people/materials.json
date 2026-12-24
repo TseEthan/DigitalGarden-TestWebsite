@@ -1,0 +1,317 @@
+{
+ "julian": {
+  "Outfit": {
+   "map": "male_casualsuit05.webp",
+   "normalMap": "male_casualsuit05_normal.webp",
+   "aoMap": "male_casualsuit05_ao.webp"
+  },
+  "Hair": {
+   "map": "short02.webp",
+   "normalMap": "short02_normal.webp"
+  },
+  "Shoes": {
+   "map": "shoes01.webp",
+   "normalMap": "shoes01_normal.webp"
+  },
+  "Body": {
+   "map": "young_lightskinned_male.webp"
+  },
+  "Eyes": {
+   "map": "brownlight_eye.webp"
+  },
+  "Brows": {
+   "map": "eyebrow012.webp"
+  },
+  "Lashes": {
+   "map": "eyelashes01.webp"
+  }
+ },
+ "mei": {
+  "Outfit": {
+   "map": "male_casualsuit03_512.webp"
+  },
+  "Hair": {
+   "map": "ponytail01_bled.webp"
+  },
+  "Shoes": {
+   "map": "shoes04_256.webp"
+  },
+  "Body": {
+   "map": "mei_skin.webp",
+   "aoMap": "mei_skin_ao.webp"
+  },
+  "Eyes": {
+   "map": "brown_eye.webp"
+  },
+  "Brows": {
+   "map": "eyebrow001.webp"
+  },
+  "Lashes": {
+   "map": "eyelashes01.webp"
+  }
+ },
+ "arthur": {
+  "Outfit": {
+   "map": "male_elegantsuit01_512.webp"
+  },
+  "Hair": {
+   "map": "short04_bled.webp"
+  },
+  "Shoes": {
+   "map": "shoes04_256.webp"
+  },
+  "Body": {
+   "map": "arthur_skin.webp",
+   "aoMap": "arthur_skin_ao.webp"
+  },
+  "Eyes": {
+   "map": "brown_eye.webp"
+  },
+  "Brows": {
+   "map": "eyebrow005.webp"
+  },
+  "Lashes": {
+   "map": "eyelashes01.webp"
+  }
+ },
+ "ellis": {
+  "Outfit": {
+   "map": "male_casualsuit01_512.webp"
+  },
+  "Hair": {
+   "map": "afro_bled.webp"
+  },
+  "Shoes": {
+   "map": "shoes01_256.webp"
+  },
+  "Body": {
+   "map": "ellis_skin.webp",
+   "aoMap": "ellis_skin_ao.webp"
+  },
+  "Eyes": {
+   "map": "brownlight_eye.webp"
+  },
+  "Brows": {
+   "map": "eyebrow003.webp"
+  },
+  "Lashes": {
+   "map": "eyelashes01.webp"
+  }
+ },
+ "margaret": {
+  "Outfit": {
+   "map": "margaret_outfit.webp"
+  },
+  "Hair": {
+   "map": "margaret_hair.webp"
+  },
+  "Shoes": {
+   "map": "shoes04_256.webp"
+  },
+  "Body": {
+   "map": "margaret_skin.webp",
+   "aoMap": "margaret_skin_ao.webp"
+  },
+  "Eyes": {
+   "map": "grey_eye.webp"
+  },
+  "Brows": {
+   "map": "eyebrow006.webp"
+  },
+  "Lashes": {
+   "map": "eyelashes01.webp"
+  }
+ },
+ "priya": {
+  "Outfit": {
+   "map": "priya_outfit.webp"
+  },
+  "Hair": {
+   "map": "long01_bled.webp"
+  },
+  "Shoes": {
+   "map": "shoes05_256.webp"
+  },
+  "Body": {
+   "map": "priya_skin.webp",
+   "aoMap": "priya_skin_ao.webp"
+  },
+  "Eyes": {
+   "map": "brown_eye.webp"
+  },
+  "Brows": {
+   "map": "eyebrow002.webp"
+  },
+  "Lashes": {
+   "map": "eyelashes01.webp"
+  }
+ },
+ "tom": {
+  "Outfit": {
+   "map": "tom_outfit.webp"
+  },
+  "Hair": {
+   "map": "short01_bled.webp"
+  },
+  "Shoes": {
+   "map": "shoes02_256.webp"
+  },
+  "Body": {
+   "map": "tom_skin.webp",
+   "aoMap": "tom_skin_ao.webp"
+  },
+  "Eyes": {
+   "map": "blue_eye.webp"
+  },
+  "Brows": {
+   "map": "eyebrow007.webp"
+  },
+  "Lashes": {
+   "map": "eyelashes01.webp"
+  }
+ },
+ "grace": {
+  "Outfit": {
+   "map": "grace_outfit.webp"
+  },
+  "Hair": {
+   "map": "braid01_bled.webp"
+  },
+  "Shoes": {
+   "map": "shoes04_256.webp"
+  },
+  "Body": {
+   "map": "grace_skin.webp",
+   "aoMap": "grace_skin_ao.webp"
+  },
+  "Eyes": {
+   "map": "brown_eye.webp"
+  },
+  "Brows": {
+   "map": "eyebrow004.webp"
+  },
+  "Lashes": {
+   "map": "eyelashes01.webp"
+  }
+ },
+ "kenji": {
+  "Outfit": {
+   "map": "kenji_outfit.webp"
+  },
+  "Hair": {
+   "map": "short03_bled.webp"
+  },
+  "Shoes": {
+   "map": "shoes03_256.webp"
+  },
+  "Body": {
+   "map": "kenji_skin.webp",
+   "aoMap": "kenji_skin_ao.webp"
+  },
+  "Eyes": {
+   "map": "brown_eye.webp"
+  },
+  "Brows": {
+   "map": "eyebrow008.webp"
+  },
+  "Lashes": {
+   "map": "eyelashes01.webp"
+  }
+ },
+ "rosa": {
+  "Outfit": {
+   "map": "rosa_outfit.webp"
+  },
+  "Hair": {
+   "map": "rosa_hair.webp"
+  },
+  "Shoes": {
+   "map": "shoes04_256.webp"
+  },
+  "Body": {
+   "map": "rosa_skin.webp",
+   "aoMap": "rosa_skin_ao.webp"
+  },
+  "Eyes": {
+   "map": "green_eye.webp"
+  },
+  "Brows": {
+   "map": "eyebrow010.webp"
+  },
+  "Lashes": {
+   "map": "eyelashes01.webp"
+  }
+ },
+ "samuel": {
+  "Outfit": {
+   "map": "samuel_outfit.webp"
+  },
+  "Hair": {
+   "map": "samuel_hair.webp"
+  },
+  "Shoes": {
+   "map": "shoes01_256.webp"
+  },
+  "Body": {
+   "map": "samuel_skin.webp",
+   "aoMap": "samuel_skin_ao.webp"
+  },
+  "Eyes": {
+   "map": "brown_eye.webp"
+  },
+  "Brows": {
+   "map": "eyebrow011.webp"
+  },
+  "Lashes": {
+   "map": "eyelashes01.webp"
+  }
+ },
+ "lena": {
+  "Outfit": {
+   "map": "lena_outfit.webp"
+  },
+  "Hair": {
+   "map": "bob01_bled.webp"
+  },
+  "Shoes": {
+   "map": "shoes05_256.webp"
+  },
+  "Body": {
+   "map": "lena_skin.webp",
+   "aoMap": "lena_skin_ao.webp"
+  },
+  "Eyes": {
+   "map": "bluegreen_eye.webp"
+  },
+  "Brows": {
+   "map": "eyebrow002.webp"
+  },
+  "Lashes": {
+   "map": "eyelashes01.webp"
+  }
+ },
+ "omar": {
+  "Outfit": {
+   "map": "omar_outfit.webp"
+  },
+  "Hair": {
+   "map": "short04_bled.webp"
+  },
+  "Shoes": {
+   "map": "shoes06_256.webp"
+  },
+  "Body": {
+   "map": "omar_skin.webp",
+   "aoMap": "omar_skin_ao.webp"
+  },
+  "Eyes": {
+   "map": "brownlight_eye.webp"
+  },
+  "Brows": {
+   "map": "eyebrow003.webp"
+  },
+  "Lashes": {
+   "map": "eyelashes01.webp"
+  }
+ }
+}

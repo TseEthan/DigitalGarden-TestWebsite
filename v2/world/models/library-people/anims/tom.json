@@ -1,0 +1,40 @@
+{
+ "clips": {
+  "idle": {
+   "frames": 68,
+   "duration": 2.7917,
+   "loop": true
+  },
+  "sit_down": {
+   "frames": 47,
+   "duration": 1.9167,
+   "loop": false,
+   "book_from": 0.823
+  },
+  "stand_up": {
+   "frames": 47,
+   "duration": 1.9167,
+   "loop": false,
+   "book_until": 0.13
+  },
+  "walk": {
+   "frames": 27,
+   "duration": 1.0833,
+   "loop": true,
+   "natural_speed_measured": 1.2935,
+   "natural_speed": 1.3948
+  }
+ },
+ "fps": 24,
+ "book": {
+  "seat_pelvis": 0.56,
+  "seated_pelvis_xy": [
+   -0.0601,
+   0.5852
+  ]
+ },
+ "source": "ref/avatar/people/build/tom/rig.blend (retarget.py run of build.py); exported by ref/avatar/people/life/tools/export_anims.py",
+ "credits": [
+  "Motion data from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
+ ]
+}

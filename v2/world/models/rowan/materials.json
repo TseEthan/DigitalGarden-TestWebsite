@@ -1,0 +1,185 @@
+{
+ "Body": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.52,
+  "metalness": 0.0,
+  "map": "tex/rowan_skin.webp"
+ },
+ "Book": {
+  "color": [
+   0.36,
+   0.2,
+   0.1
+  ],
+  "roughness": 0.5,
+  "metalness": 0.0
+ },
+ "Brows": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.8,
+  "metalness": 0.0,
+  "map": "tex/rowan_eyebrow010.webp",
+  "alphaTest": 0.4
+ },
+ "Buckles": {
+  "color": [
+   0.55,
+   0.38,
+   0.13
+  ],
+  "roughness": 0.38,
+  "metalness": 0.9
+ },
+ "Cane": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.0,
+  "map": "tex/rowan_walnut.webp",
+  "normalMap": "tex/rowan_walnut_n.webp",
+  "repeat": true
+ },
+ "Eyes": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.15,
+  "metalness": 0.0,
+  "map": "tex/green_eye.webp"
+ },
+ "Ferrule": {
+  "color": [
+   0.03,
+   0.028,
+   0.025
+  ],
+  "roughness": 0.8,
+  "metalness": 0.0
+ },
+ "Hair": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.68,
+  "metalness": 0.0,
+  "map": "tex/rowan_hair.webp",
+  "normalMap": "tex/rowan_hair_n.webp",
+  "repeat": true
+ },
+ "Jacket": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.9,
+  "metalness": 0.0,
+  "map": "tex/rowan_cord.webp",
+  "normalMap": "tex/rowan_cord_n.webp",
+  "repeat": true
+ },
+ "Lashes": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.8,
+  "metalness": 0.0,
+  "map": "tex/eyelashes01.webp",
+  "alphaTest": 0.4
+ },
+ "Patches": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.95,
+  "metalness": 0.0,
+  "map": "tex/rowan_suede.webp",
+  "normalMap": "tex/rowan_suede_n.webp",
+  "repeat": true
+ },
+ "Satchel": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.9,
+  "metalness": 0.0,
+  "map": "tex/rowan_canvas.webp",
+  "normalMap": "tex/rowan_canvas_n.webp",
+  "repeat": true
+ },
+ "SatchelTrim": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.68,
+  "metalness": 0.0,
+  "map": "tex/rowan_leather.webp",
+  "normalMap": "tex/rowan_leather_n.webp",
+  "repeat": true
+ },
+ "Shirt": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.85,
+  "metalness": 0.0,
+  "map": "tex/rowan_shirt.webp"
+ },
+ "Shoes": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.5,
+  "metalness": 0.0,
+  "map": "tex/rowan_boots.webp"
+ },
+ "Strap": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.68,
+  "metalness": 0.0,
+  "map": "tex/rowan_leather.webp",
+  "normalMap": "tex/rowan_leather_n.webp",
+  "repeat": true
+ },
+ "Trousers": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.88,
+  "metalness": 0.0,
+  "map": "tex/rowan_trousers.webp"
+ }
+}

@@ -53,6 +53,19 @@ function softenHighlights(shader) {
   `);
 }
 
+// The beam's defeat (rowan-combat.js): each person's materials share one uniform, dis.value 0..1. Above 0, fragments go
+// in a fixed pattern on the body (bind-pose cells about 2.6 cm), with a warm rim at the edge of what remains.
+function dissolve(shader, dis, disK) {
+  shader.uniforms.uDis = dis; shader.uniforms.uDisK = disK; /* uDisK: metres per position unit (the phone cast's quantized meshes carry it as the node scale) */
+  shader.vertexShader = 'uniform float uDisK;\nvarying vec3 vDisP;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vDisP = position * uDisK;');
+  shader.fragmentShader = 'uniform float uDis;\nvarying vec3 vDisP;\n' + shader.fragmentShader
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    float dE = 0.;
+    if (uDis > 0.) { float dN = fract(sin(dot(floor(vDisP * 38.), vec3(12.9898, 78.233, 37.719))) * 43758.5453); if (dN < uDis) discard; dE = 1. - smoothstep(0., .12, dN - uDis); }`)
+    .replace('#include <opaque_fragment>', `outgoingLight += dE * vec3(1., .62, .25) * 1.4;
+    #include <opaque_fragment>`);
+}
+
 async function materials() {
   const [res, small] = await Promise.all([fetch(base + 'materials.json'), PHONE ? fetch(base + 'm/list.json').then((r) => (r.ok ? r.json() : [])).catch(() => []) : []]);
   if (!res.ok) throw new Error('Missing cast materials');
@@ -67,6 +80,7 @@ async function materials() {
     return cache.get(file);
   }
   return async name => {
+    const dis = { value: 0 }, disK = { value: 1 };
     const mats = { Book: new THREE.MeshStandardMaterial({ roughness: .82, vertexColors: true }) };
     await Promise.all(Object.entries(table[name] || {}).map(async ([part, files]) => {
       if (typeof files !== 'object' || files === null) return;
@@ -82,14 +96,17 @@ async function materials() {
       props.roughness = ({ Eyes: .22, Body: .63, Hair: .59, Shoes: .47 })[part] ?? .87;
       mats[part] = new THREE.MeshStandardMaterial(props);
     }));
-    return root => root.traverse(o => {
+    const dress = root => root.traverse(o => {
       if (!o.isMesh || !mats[o.name]) return;
       o.material = mats[o.name];
-      o.material.onBeforeCompile = softenHighlights;
+      if (Math.abs(o.scale.x - 1) > 1e-6) disK.value = o.scale.x;
+      o.material.onBeforeCompile = (sh) => { softenHighlights(sh); dissolve(sh, dis, disK); };
       if (o.name === 'Book') o.material.vertexColors = !!o.geometry.attributes.color;
       o.receiveShadow = true;
       o.frustumCulled = false;
     });
+    dress.dis = dis;
+    return dress;
   };
 }
 
@@ -214,14 +231,17 @@ export async function loadPeople({ desks, reduce, blob, room = {}, camera = null
   group.name = 'Library people';
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const url = name => base + name + '.meshopt.glb';
+  /* phones: the simplified cast (A2: gltfpack -si 0.5, same skeleton, morphs and clips) for the readers listed in m/geo.json */
+  const geo = PHONE ? fetch(base + 'm/geo.json').then((r) => (r.ok ? r.json() : [])).then((a) => new Set(a)).catch(() => new Set()) : Promise.resolve(new Set());
   const style = materials();
   const station = buildStation(group);
   const playerTask = Promise.all([loadMe(group, { url: url('julian'), meta: base + 'julian.json', motion: 2 }), style.then(make => make('julian'))])
-    .then(([player, dress]) => { dress(player.holder); player.holder.name = 'julian'; return player; });
+    .then(([player, dress]) => { dress(player.holder); player.dis = dress.dis; player.holder.name = 'julian'; return player; });
   const loadOne = async (cfg) => {
-    addClipsOnLoad(url(cfg.id), base + 'anims/' + cfg.id + '.meshopt.glb', loader);
-    const [actor, dress] = await Promise.all([loadMe(group, { url: url(cfg.id), meta: base + 'anims/' + cfg.id + '.json', motion: 2 }), style.then(make => make(cfg.id))]);
-    dress(actor.holder); actor.holder.name = cfg.id;
+    const G = await geo, u = G.has(cfg.id + '.meshopt.glb') ? base + 'm/' + cfg.id + '.meshopt.glb' : url(cfg.id);
+    addClipsOnLoad(u, base + 'anims/' + cfg.id + '.meshopt.glb', loader);
+    const [actor, dress] = await Promise.all([loadMe(group, { url: u, meta: base + 'anims/' + cfg.id + '.json', motion: 2 }), style.then(make => make(cfg.id))]);
+    dress(actor.holder); actor.dis = dress.dis; actor.holder.name = cfg.id;
     return actor;
   };
   const player = await playerTask;
@@ -301,6 +321,9 @@ export async function loadPeople({ desks, reduce, blob, room = {}, camera = null
   const pelvisW = new V();
   let started = false;
   window.__npc = life; life.loadLog = loadLog; life.phone = PHONE;
+  // the beam struck near here: everyone within r (on any floor, in sight of it) looks over for 1.2-2 s
+  life.startle = (pt, r = 9, except = null) => { const now = performance.now(); for (const p of people) { if (p === except || p.down || p.attending || !p.glance) continue;
+    if (Math.hypot(p.pos.x - pt.x, p.pos.z - pt.z) > r) continue; p.startle = { pt: pt.clone(), until: now + 1200 + Math.random() * 800 + Math.random() * 300 }; } };
   return {
     group, player, life, station, people, ready,
     // standing and walking people, as [x, z, r, level] circles for the visitor's collision
@@ -311,17 +334,21 @@ export async function loadPeople({ desks, reduce, blob, room = {}, camera = null
       life.update(started ? dt : 0, pos);
       started = true;
       for (const p of people) {
-        p.actor.holder.visible = !p.culled;
+        p.actor.holder.visible = !p.culled && (!p.down || !!p.showDown);
         p.pelvis.getWorldPosition(pelvisW); const y = p.y0 + .017;
         p.shadows[0].position.set(pelvisW.x, y, pelvisW.z); p.shadows[1].position.set(p.pos.x, y + .001, p.pos.z);
-        p.shadows[0].visible = p.shadows[1].visible = !p.culled;
+        p.shadows[0].visible = p.shadows[1].visible = !p.culled && !p.down;
       }
       // seated readers sometimes look up at someone walking past (about a third of the time, not the librarian in a
       // conversation), briefly, then back to the book
       // standing or walking, giving way to the visitor: a brief look at them now and then (life sets ackUntil), never a stare
-      if (!reduce) for (const p of people) { if (p.sit || !p.glance) continue; const st = p.glance.st, on = (p.ackUntil || 0) > life.t;
+      // something happened at a point (the beam): a look there for a moment, seated or standing, then back
+      const nowT = performance.now();
+      for (const p of people) { if (!p.startle || !p.glance || p.down || p.attending) continue; const st = p.glance.st;
+        if (nowT < p.startle.until) { st.target.copy(p.startle.pt); st.targetAt = nowT; st.want = 1; } else { st.want = 0; p.startle = null; p.peekCool = nowT + 4000; } }
+      if (!reduce) for (const p of people) { if (p.sit || !p.glance || p.startle) continue; const st = p.glance.st, on = (p.ackUntil || 0) > life.t;
         if (on) { st.want = 1; p.acking = true; } else if (p.acking) { st.want = 0; p.acking = false; } }
-      if (!reduce) for (const p of people) { if (!p.sit || p.attending || !p.glance) continue; const st = p.glance.st;
+      if (!reduce) for (const p of people) { if (!p.sit || p.attending || !p.glance || p.startle) continue; const st = p.glance.st;
         if (p.peek) { const w = p.peek.who; if (performance.now() < p.peek.until && !w.seat) { w.head.getWorldPosition(st.target); st.targetAt = performance.now(); } else { st.want = 0; p.peek = null; p.peekCool = performance.now() + 8000; } continue; }
         if (performance.now() < (p.peekCool || 0)) continue;
         for (const w of people) { if (w === p || w.seat || w.v < .3 || w.level !== p.level) continue; const d = Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z);

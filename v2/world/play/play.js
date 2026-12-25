@@ -27,14 +27,14 @@ export function initPlay(ctx) {
 
   // the first-person choice joins the reader and the owl in the character bar
   const bar = document.getElementById('characterBar');
-  if (bar && !bar.querySelector('[data-character="first"]')) {
+  if (bar && !bar.querySelector('[data-character="first"]') && !bar.querySelector('#charTransform')) {
     const b = document.createElement('button'); b.type = 'button'; b.dataset.character = 'first'; b.setAttribute('aria-pressed', String(!!ctx.FP)); b.setAttribute('aria-label', 'First person: just you, no character');
     b.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 20q16-15 32 0q-16 15-32 0Z"/><circle cx="20" cy="20" r="5.6" fill="currentColor"/></svg><span>You</span>';
     bar.querySelector('button')?.before(b); bar.hidden = false;
     for (const x of bar.querySelectorAll('[data-character]')) x.setAttribute('aria-pressed', String(x.dataset.character === prevChar));
   }
   const hint = document.getElementById('hint'); setTimeout(() => document.body.classList.add('play-moved'), 25000); /* the walking hint never outstays 25 s */
-  const fpHint = () => { if (ctx.FP) hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Left thumb to walk, drag to look. Tap a lit desk to use it.' : 'W A S D to walk, drag to look, E to use what’s in front of you. Shift walks faster.'; };
+  const fpHint = () => { if (ctx.FP) hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Left thumb to walk, drag to look. Tap a lit desk to use it.' : 'W A S D to walk, drag to look, E to use what’s in front of you. Hold Space to walk faster, V for Rowan.'; };
   fpHint(); ctrl.showStick();
 
   // returning visitors start where they last stood (if it is still a safe place to stand)

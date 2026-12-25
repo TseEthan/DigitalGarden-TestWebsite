@@ -87,7 +87,7 @@
    1.0,
    1.0
   ],
-  "roughness": 0.9,
+  "roughness": 0.82,
   "metalness": 0.0,
   "map": "tex/rowan_cord.webp",
   "normalMap": "tex/rowan_cord_n.webp",

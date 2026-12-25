@@ -36,7 +36,7 @@ const head = (NV) => /* glsl */`
 varying vec3 vPW; varying vec3 vPN;
 uniform sampler2D uBrush; uniform float uBS, uJit, uAlb, uShade, uExp, uProj, uWarmK, uCoolK, uDbg, uBlend;
 uniform vec3 uWarm, uCool, uSteps; uniform float uEdgeR, uFlat, uLoose, uTwoSide, uFill;
-uniform sampler2D uFbT; uniform vec3 uFbC; uniform float uFbOn, uFbK, uFbCh, uFea, uRoof; uniform float uRoofPh, uRoofGain; uniform vec3 uRoofPlT, uRoofTiT;
+uniform sampler2D uFbT; uniform vec3 uFbC; uniform float uFbOn, uFbK, uFbCh, uFea, uRoof; uniform vec3 uSunD; uniform float uSkyOn, uSkyT; uniform float uRoofPh, uRoofGain; uniform vec3 uRoofPlT, uRoofTiT;
 uniform highp sampler2DArray uPTA; uniform highp sampler2DArray uPDA; uniform mat4 uPM[NV]; uniform vec3 uPP[NV]; uniform vec3 uPF[NV]; uniform float uPOn[NV]; uniform float uPRoof[NV]; uniform vec3 uPSk0[NV]; uniform vec3 uPSk1[NV];
 float brushN(vec3 p, vec3 n, float sc) { vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z + 1e-5);
   return texture2D(uBrush, p.zy * sc).r * w.x + texture2D(uBrush, p.xz * sc).r * w.y + texture2D(uBrush, p.xy * sc).r * w.z - 0.5; }
@@ -117,6 +117,13 @@ vec3 roofTimber(vec3 p, vec3 n) { float ax = abs(p.x), zr = p.z - 4.0 * floor(p.
   float ao = mix(0.7, 1.0, smoothstep(0.0, 0.35, (15.69 - (ax - 5.85) * 0.58491 - p.y) * 0.8632)); // where timber meets the plaster
   ao *= mix(0.75, 1.0, smoothstep(0.0, 0.45, 8.5 - ax)) * (ax < 3.3 ? mix(0.8, 1.0, smoothstep(0.0, 0.25, 17.2 - p.y)) : 1.0); // into the wall; against the laylight
   return c * ao * (0.8 + 0.2 * clamp(n.y * 0.5 + 0.5, 0.0, 1.0) + 0.06 * max(-sign(p.x) * n.x, 0.0)); }
+// the visual pass (2026-12-24): the sky over the laylight, display-referred (it goes through invAces like the photos): a late-afternoon gradient,
+// slow soft clouds lit from the sun's side, and a warm glow where the sun sits (the same direction the sun's shadows fall from)
+vec3 skyAt(vec3 d) { float up = clamp(d.y, 0.0, 1.0), sd = max(dot(d, uSunD), 0.0);
+  vec3 c = mix(vec3(0.94, 0.86, 0.72), vec3(0.47, 0.64, 0.88), pow(up, 0.6)); c = mix(c, vec3(1.0, 0.88, 0.68), 0.45 * pow(sd, 5.0));
+  vec2 p = d.xz / max(d.y, 0.12) * 0.3 + vec2(uSkyT * 0.006, uSkyT * 0.0022); float cl = rf(vec3(p * 1.7, 2.0)), cv = smoothstep(0.36, 0.66, cl) * (0.6 + 0.4 * smoothstep(0.3, 0.7, rn(vec3(p * 0.35, 9.0))));
+  float lit = clamp(0.5 + 2.2 * (cl - rf(vec3(p * 1.7 + uSunD.xz * 0.09, 2.0))), 0.0, 1.0); vec3 cc = mix(vec3(0.74, 0.74, 0.78), vec3(1.0, 0.95, 0.86), lit) * mix(1.0, 1.08, pow(sd, 3.0));
+  c = mix(c, cc, cv * 0.95); return c + vec3(1.0, 0.86, 0.6) * (0.22 * pow(sd, 24.0) + 0.5 * pow(sd, 600.0)); }
 bool nookAt(vec3 p) { return p.x > 6.2 && p.x < 9.6 && p.y < 4.88 && p.z > -21.6 && p.z < -15.3; } /* the corner round the spiral stair */
 float nookCam() { return smoothstep(1.0, 2.4, cameraPosition.x) * (1.0 - smoothstep(-12.4, -10.8, cameraPosition.z)); } /* 1 while you stand at or climb the stair */
 bool soffitAt(vec3 p) { return p.x > 6.62 && p.y > 4.88 && p.y < 5.0 && abs(p.z) < 19.7; } // the gallery's underside: its boards and the joists under them
@@ -180,21 +187,44 @@ if (uProj > 0.5) {
   if (fwidth(float(i2)) > 0.0 || max(length(g2x), length(g2y)) > 0.05) { g2x = vec2(0.0); g2y = vec2(0.0); }
   vec3 c1 = i1 < 0 ? vec3(0.0) : toLin(textureGrad(uPTA, vec3(uv1, float(i1)), g1x, g1y).rgb), c2 = i2 < 0 ? c1 : toLin(textureGrad(uPTA, vec3(uv2, float(i2)), g2x, g2y).rgb);
   if (uFbOn > 0.5 && !(vPW.x < -6.9 && abs(vPW.z) < 1.6 && vPW.y < 2.1)) { vec3 an = abs(nN); vec2 tc = an.y > max(an.x, an.z) ? vPW.xz : an.x > an.z ? vPW.zy : vPW.xy; vec2 dt = texture2D(uFbT, tc * 0.27).rg; // photo-matched fallback: the photos' own colour for this material, with stone or plaster grain cut from them (not inside the firebox, which the live fire lights),
-    vec3 fb = uFbC * (1.0 + (mix(dt.r, dt.g, uFbCh) - 0.5) * 2.0 * uFbK) * (1.0 - 0.24 * smoothstep(0.3, 0.9, -nN.y)); // undersides a little in shade, as in the photos
+    float gr = mix(dt.r, dt.g, uFbCh);
+#if REALK > 0
+    if (nookAt(vPW) || (uFbK > 0.55 && vPW.x > 8.0 && vPW.y > 5.25 && vPW.y < 11.0 && nN.x < -0.7)) gr = dt.g; /* where the blocks are drawn: grain only (the stone channel also carries a photo's diamond of shade, which tiled into a saw-tooth row) */
+#endif
+    vec3 fb = uFbC * (1.0 + (gr - 0.5) * 2.0 * uFbK) * (1.0 - 0.24 * smoothstep(0.3, 0.9, -nN.y)); // undersides a little in shade, as in the photos
 #if REALK > 0
     fb *= 1.0 - 0.3 * smoothstep(13.2, 13.9, vPW.y) * step(7.6, abs(vPW.x)); if (soffitAt(vPW)) fb = soffitWood(vPW, nN); bool gwall = (vPW.x > 8.0 && vPW.y > 5.25 && vPW.y < 11.0 && nN.x < -0.7) || nookAt(vPW); float hz = abs(nN.x) > abs(nN.z) ? vPW.z : vPW.x; if (uFbK > 0.55 && gwall) { float cy = (vPW.y - 5.25) / 0.42, row = floor(cy), cz = hz / 0.84 + 0.5 * mod(row, 2.0), jy = min(fract(cy), 1.0 - fract(cy)) * 0.42, jz = min(fract(cz), 1.0 - fract(cz)) * 0.84; fb *= (0.9 + 0.2 * rh(vec3(floor(cz), row, 5.0))) * mix(0.62, 1.0, smoothstep(0.004, 0.016, min(jy, jz))); } else if (uFbK > 0.48 && uFbK < 0.52 && gwall) { float by = vPW.y / 0.076, brow = floor(by), bz = hz / 0.23 + 0.5 * mod(brow, 2.0), ky = min(fract(by), 1.0 - fract(by)) * 0.076, kz = min(fract(bz), 1.0 - fract(bz)) * 0.23; fb *= (0.84 + 0.3 * rh(vec3(floor(bz), brow, 7.0))) * mix(0.7, 1.0, smoothstep(0.003, 0.009, min(ky, kz))); } /* its brick panels: stretcher courses, each brick its own tone */ /* the gallery wall's ashlar: coursed blocks, each its own tone, with mortar joints */ /* the gallery underside: timber boards and joists, not flat plaster */ // the wall heads sit in the eaves' shade, not lit like the wall below
 #endif
     gl_FragColor.rgb = invAces(fb, uExp); }
-  float fw = 0.0; if (uFill > 0.5 && io >= 0 && seen < 0.5 && !(REALK > 0 && uFbOn > 0.5 && soffitAt(vPW)) && (REALK < 1 || dot(nN, normalize(uPP[io] - vPW)) > 0.15)) { /* real look: borrow paint only for a surface that faces the view it borrows from (wall heads above every camera smeared) */ float ok; vec3 fc = fillI(io, vPW, nN, uvo, ok); if (ok > 0.5) { fw = sk; gl_FragColor.rgb = mix(gl_FragColor.rgb, invAces(fc, uExp), fw); } } // only where no view saw it at all: thin things a view did see (rails, chair backs, book edges) stay as they are
+  float fk = 1.0;
+#if REALK > 0
+  if (uFbOn > 0.5 && nookAt(vPW)) fk = 1.0 - nookCam(); /* the stair corner, seen from the stair: no borrowed paint either (it tiled another photo's railing into a saw-tooth row) */
+#endif
+  float fw = 0.0; if (uFill > 0.5 && io >= 0 && seen < 0.5 && !(REALK > 0 && uFbOn > 0.5 && soffitAt(vPW)) && (REALK < 1 || dot(nN, normalize(uPP[io] - vPW)) > 0.15)) { /* real look: borrow paint only for a surface that faces the view it borrows from (wall heads above every camera smeared) */ float ok; vec3 fc = fillI(io, vPW, nN, uvo, ok); if (ok > 0.5) { fw = sk * fk; gl_FragColor.rgb = mix(gl_FragColor.rgb, invAces(fc, uExp), fw); } } // only where no view saw it at all: thin things a view did see (rails, chair backs, book edges) stay as they are
   float gwin = 0.0;
 #if REALK > 0
   if (uTwoSide > 0.5 && vPW.x > 8.0 && vPW.y > 4.9 && vPW.y < 11.0 && abs(vPW.z) < 19.7) { gwin = smoothstep(4.0, 5.6, cameraPosition.y) * smoothstep(4.5, 6.0, cameraPosition.x); w *= 1.0 - gwin; } // the round windows beside the gallery, seen from the gallery: every photo saw them edge-on
 #endif
   gl_FragColor.rgb = mix(gl_FragColor.rgb, invAces(mix(c2, c1, k), uExp), w); gl_FragColor.a = 1.0 - max(w, fw);
+#if REALK > 0 && defined(USE_MAP) && defined(USE_INSTANCING)
+  if (uLoose > 0.5 && w > 0.0) { float bk = (1.0 - smoothstep(1.2, 3.2, length(cameraPosition - vPW))) * w; if (bk > 0.0) { vec3 st = texture2D(map, vMapUv).rgb; float sl = dot(st, vec3(0.3, 0.59, 0.11)) / 0.8, ex = min(vMapUv.x - 0.08, 0.92 - vMapUv.x), ed = vMapUv.y < 0.985 ? mix(0.62, 1.0, smoothstep(0.0, 0.07, ex)) : 1.0; vec3 tn = vec3(1.0);
+#ifdef USE_COLOR
+    tn = mix(vec3(1.0), vColor.rgb / max(dot(vColor.rgb, vec3(0.3333)), 0.05), 0.22);
+#endif
+    gl_FragColor.rgb *= mix(vec3(1.0), clamp(sl * ed * tn, vec3(0.5), vec3(1.3)), bk * 0.85); } } /* shelved books close up: the photos are soft at arm's length, so each spine's own bands, edges and tint are laid over them (fades in under about 3 m) */
+#endif
 #if REALK > 0
   if (gwin > 0.0) gl_FragColor.rgb = mix(gl_FragColor.rgb, invAces(clamp(diffuseColor.rgb * 0.5, 0.0, 1.0) * vec3(0.8, 0.9, 1.06), uExp), gwin); // their own leaded glazing, at the photos' daylight level rather than blown white
 #endif
-  if (uRoof > 0.5) { if (uRoof > 2.5 && vPW.y < 13.28) w = 0.0; /* braces and wall posts below the hammer beam: the photos drew them as iron scrollwork */ vec3 rc = uRoof < 1.5 ? diffuseColor.rgb : uRoof < 2.5 ? roofPlaster(vPW) * (uRoofPh > 0.5 ? uRoofPlT : vec3(1.0)) : roofTimber(vPW, nN) * (uRoofPh > 0.5 ? uRoofTiT : vec3(1.0)); gl_FragColor.rgb = invAces(mix(rc, mix(c2, c1, k) * uRoofGain, w), uExp); /* with roof photos, the designed roof is toned to them where it shows through */ gl_FragColor.a = 0.0; } // the roof: its own photos (views tagged roof) where they saw it, the designed roof under them as the soft fallback; no glow added on top
+  float eb = 0.0;
+#if REALK > 0
+  if (uRoof > 1.5 && uRoof < 2.5) { eb = smoothstep(16.8, 18.0, abs(vPW.z)); w *= 1.0 - eb; } /* the end bays' plaster: no roof photo saw it squarely (it smeared white low down), so it is the designed plaster, with more of its own mottling */
+#endif
+  float pane = 0.0; vec3 skyC = vec3(0.0); float sunG = 0.0;
+  if (uRoof > 0.5 && uRoof < 1.5 && uSkyOn > 0.5) { float lu = dot(diffuseColor.rgb, vec3(0.3333)); pane = smoothstep(0.28, 0.5, lu); vec3 vd = normalize(vPW - cameraPosition); vd.y = abs(vd.y); /* the panes: clear glass with the sky behind, each pane's own tone and the grime along its bars kept */
+    skyC = skyAt(vd) * mix(vec3(1.0), diffuseColor.rgb / max(lu, 0.05), 0.35) * (0.93 + 0.07 * smoothstep(0.5, 0.9, lu)); sunG = smoothstep(0.995, 0.9995, dot(vd, uSunD)); w = 0.0; }
+  if (uRoof > 0.5) { if (uRoof > 2.5 && vPW.y < 13.28) w = 0.0; /* braces and wall posts below the hammer beam: the photos drew them as iron scrollwork */ vec3 rc = uRoof < 1.5 ? diffuseColor.rgb : uRoof < 2.5 ? roofPlaster(vPW) * (uRoofPh > 0.5 ? uRoofPlT : vec3(1.0)) * mix(vec3(1.0), (0.8 + 0.4 * rf(vPW * vec3(0.9, 0.9, 0.7) + 11.0)) * (0.92 + 0.16 * rn(vPW * vec3(3.1, 3.1, 1.7))) * vec3(1.3, 1.06, 0.72), eb) : roofTimber(vPW, nN) * (uRoofPh > 0.5 ? uRoofTiT : vec3(1.0)); gl_FragColor.rgb = invAces(mix(rc, mix(c2, c1, k) * uRoofGain, w), uExp); /* with roof photos, the designed roof is toned to them where it shows through */ gl_FragColor.a = 0.0; } // the roof: its own photos (views tagged roof) where they saw it, the designed roof under them as the soft fallback; no glow added on top
+  if (pane > 0.0) { gl_FragColor.rgb = mix(gl_FragColor.rgb, invAces(skyC, uExp), pane); gl_FragColor.a = pane * sunG; } // only the sun itself glows; the rest of the sky stays crisp
   if (uDbg > 6.5) gl_FragColor.rgb = invAces(vec3(i1 < 0 ? 0.0 : float(i1 + 1) / float(NV), i2 < 0 ? 0.0 : float(i2 + 1) / float(NV), k), uExp); // 7: first view, second view, their blend
   else if (uDbg > 5.5) { if (fw > 0.5 && w < 0.5) gl_FragColor.rgb = invAces(vec3(0.0, 0.7, 0.2), uExp); } // filled: green
   else if (uDbg > 4.5) { if (sk > 0.0 && max(w, fw) < 0.5) gl_FragColor.rgb = invAces(vec3(0.6, 0.0, 0.6), uExp); } // uncovered: magenta
@@ -303,12 +333,13 @@ void main() {
 }
 
 export async function applyPilot({ scene, renderer, composer, mode, M = {}, skip = [], extra = {} }) {
+  for (const k in M) if (M[k] && M[k].userData) M[k].userData.libKey = k; /* env-break.js tells the room's materials apart by these tags */
   const proj = mode === 'a', views = proj ? await viewList() : [], NV = Math.max(1, views.length), ROOFV = views.some((v) => v.roof); /* roof views (roof: true in views.json) paint only the roof; until there are any, the roof is wholly the designed one */
   const U = {
     uBrush: { value: brushTex() }, uBS: { value: .9 }, uJit: { value: .55 }, uAlb: { value: .32 }, uShade: { value: Q.get('shade') === '0' || (REAL && Q.get('shade') !== '1') ? 0 : 1 }, uExp: { value: renderer.toneMappingExposure }, uProj: { value: 0 }, uDbg: { value: +(Q.get('dbg') || 0) }, uBlend: { value: +(Q.get('blend') || (REAL ? .3 : .015)) },
     uWarm: { value: new THREE.Color(1, .38, .1) }, uWarmK: { value: 1.6 }, uCool: { value: new THREE.Vector3(.8, .9, 1.12) }, uCoolK: { value: 1 }, uSteps: { value: new THREE.Vector3(.55, 1.7, 3.4) }, uEdgeR: { value: Q.get('hy') === '0' ? 0 : 2 }, uFill: { value: Q.get('fill') === '0' ? 0 : 1 },
     uPTA: { value: null }, uPDA: { value: null }, uPM: { value: Array.from({ length: NV }, () => new THREE.Matrix4()) }, uPP: { value: Array.from({ length: NV }, () => new THREE.Vector3()) }, uPF: { value: Array.from({ length: NV }, () => new THREE.Vector3()) }, uPOn: { value: new Array(NV).fill(0) }, uRoofPh: { value: ROOFV ? 1 : 0 }, uRoofGain: { value: 1.5 }, uRoofPlT: { value: new THREE.Vector3(0.54, 0.51, 0.54) }, uRoofTiT: { value: new THREE.Vector3(0.3, 0.36, 0.44) }, /* measured: roof photo over designed roof, linear */ uPSk0: { value: Array.from({ length: NV }, (_, i) => new THREE.Vector3(...(views[i]?.skip ? views[i].skip.slice(0, 3) : [1e5, 1e5, 1e5]))) }, uPSk1: { value: Array.from({ length: NV }, (_, i) => new THREE.Vector3(...(views[i]?.skip ? views[i].skip.slice(3, 6) : [-1e5, -1e5, -1e5]))) }, uPRoof: { value: views.map((v) => (v.roof ? 1 : 0)).concat([0]).slice(0, NV) },
-    uFbT: { value: null }, uFea: { value: Q.get('fea') === '0' ? 0 : 1 },
+    uFbT: { value: null }, uFea: { value: Q.get('fea') === '0' ? 0 : 1 }, uSunD: { value: new THREE.Vector3(.76, .6, .24) }, uSkyOn: { value: REAL && Q.get('sky') !== '0' ? 1 : 0 }, uSkyT: { value: 0 },
   };
   const skipSet = new Set(); for (const o of skip) o?.traverse((c) => skipSet.add(c));
   const mats = new Set(), loose = new Set([M.dark, M.books, M.coal].filter(Boolean)); scene.traverse((o) => { if (!o.isMesh || skipSet.has(o) || o.isSkinnedMesh) return; for (const m of [].concat(o.material)) {

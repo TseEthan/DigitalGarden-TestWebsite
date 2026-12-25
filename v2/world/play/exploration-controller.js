@@ -9,19 +9,27 @@
 //    see the coordinator patch); until it does, the stick presses the arrow keys in ctx.keys (8 directions).
 //  - right side: library.js's canvas drag turns the view (one finger); two fingers on the room pinch-zoom (zoom getter:
 //    first person narrows the field of view, the follow camera can read ctrl.zoom for its distance).
-//  - action buttons near the right thumb, shown only when they apply: interact (play-ui's .play-act), run (while moving),
-//    rise / descend (owl), and for Rowan in flight: rise / descend / boost / land, which dispatch
-//    window 'rowan:fly' CustomEvents with detail { up, down, boost, land } (booleans, sent on every change).
-//    Future buttons: add them with addAction({ cls, label, svg, slot, show: () => bool, hold: (on) => {} }).
+//  - action buttons near the right thumb, shown only when they apply. Rowan walking: Transform (always) and Interact
+//    (play-ui's .play-act, when something is in reach). Rowan flying: Rise, Descend, Boost and Land. They dispatch
+//    window 'rowan:fly' { up, down, boost, land } (booleans, sent on every change); Transform dispatches 'rowan:transform'.
+//    Add more with addAction({ cls, label, svg, show: () => bool, hold: (on) => {} }).
+//
+// Keys while flying (rowan-mode.js): W A S D fly, Space or Shift boost, E up, Q or C down, T land. No beam and no time
+// reversal (removed 2026-12-25).
+//  - C also descends (as Q does in rowan-mode.js). Ctrl is deliberately not a descend key: Ctrl+W closes the tab,
+//    Ctrl+D bookmarks, Ctrl+S saves, and browsers do not let a page stop Ctrl+W.
 //  - everything lets go on pointercancel, lostpointercapture, blur, hidden tab, dialogue, reading and the lever.
 const EYE = 1.65, SEAT_EYE = 1.12, WALK = 1.55, RUN = 3.4, TURN = 1.9; // metres, m/s, rad/s
 
 const SVG = {
   run: '<svg viewBox="0 0 24 24"><path d="M5 6.5 10.5 12 5 17.5M12.5 6.5 18 12l-5.5 5.5"/></svg>',
-  up: '<svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6M12 8v12M6 4h12"/></svg>',
-  down: '<svg viewBox="0 0 24 24"><path d="M6 10l6 6 6-6M12 16V4M6 20h12"/></svg>',
+  up: '<svg viewBox="0 0 24 24"><path d="M6 12.5l6-6 6 6M6 18.5l6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24"><path d="M6 5.5l6 6 6-6M6 11.5l6 6 6-6"/></svg>',
   boost: '<svg viewBox="0 0 24 24"><path d="M13 3 6 13.5h5L10 21l8-11h-5z"/></svg>',
-  land: '<svg viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M4.5 19.5h15"/></svg>',
+  land: '<svg viewBox="0 0 24 24"><path d="M12 3.5v9M8.5 9 12 12.5 15.5 9"/><path d="M4 16.5h16M7 20h10"/></svg>',
+  transform: '<svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/><circle cx="12" cy="12" r="2.2"/></svg>',
+  fire: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg>',
+  reverse: '<svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 3.8v4.4h4.4"/><path d="M12 8v4.3l2.8 1.8"/></svg>',
 };
 
 export function makeController(ctx, state, ui) {
@@ -128,7 +136,7 @@ export function makeController(ctx, state, ui) {
   /* ---------- touch: action buttons near the right thumb ---------- */
   const acts = [];
   let runBtn = false, fly = { up: false, down: false, boost: false, land: false };
-  const char = () => document.getElementById('characterBar')?.dataset.current || (ctx.FP ? 'first' : ctx.OWL ? 'owl' : 'reader');
+  const char = () => document.getElementById('characterBar')?.dataset.current || (window.__rowan ? 'rowan' : ctx.FP ? 'first' : ctx.OWL ? 'owl' : 'reader');
   const rowanFlying = () => char() === 'rowan' && (body.classList.contains('rowan-flying') || !!(window.__chars && window.__chars.rowanFlight) || (window.__rowan && window.__rowan.mode === 'flying'));
   function sendFly(k, on) { if (fly[k] === on) return; fly = { ...fly, [k]: on }; window.dispatchEvent(new CustomEvent('rowan:fly', { detail: { ...fly } })); }
   function addAction({ cls, label, svg, show, hold }) {
@@ -143,21 +151,35 @@ export function makeController(ctx, state, ui) {
     const a = { b, show, release: () => set(false) }; acts.push(a); if (touch) document.body.append(b); return a;
   }
   const grounded = () => !ctx.OWL && char() !== 'rowan' || (char() === 'rowan' && !rowanFlying());
-  addAction({ cls: 'ctl-run', label: 'Hold to run', svg: SVG.run, show: () => grounded() && (joy.id !== null || !!ctx.path || !!ctx.stair), hold: (v) => { runHeld = v; runBtn = v && !ctx.FP; keysFromStick(); } });
+  const rowanWalking = () => char() === 'rowan' && !rowanFlying() && !!window.__rowan && window.__rowan.mode === 'walk';
+  addAction({ cls: 'ctl-transform', label: 'Transform', svg: SVG.transform, show: rowanWalking, hold: (v) => { if (v && rowanWalking()) window.dispatchEvent(new CustomEvent('rowan:transform', { detail: { source: 'touch' } })); } });
+  addAction({ cls: 'ctl-run', label: 'Hold to run', svg: SVG.run, show: () => char() !== 'rowan' && grounded() && (joy.id !== null || !!ctx.path || !!ctx.stair), hold: (v) => { runHeld = v; runBtn = v && !ctx.FP; keysFromStick(); } });
   addAction({ cls: 'ctl-up', label: 'Rise', svg: SVG.up, show: () => ctx.OWL || rowanFlying(), hold: (v) => { if (rowanFlying()) sendFly('up', v); else { if (v) ctx.cancel(); setKey('KeyE', v); } } });
   addAction({ cls: 'ctl-down', label: 'Descend', svg: SVG.down, show: () => ctx.OWL || rowanFlying(), hold: (v) => { if (rowanFlying()) sendFly('down', v); else { if (v) ctx.cancel(); setKey('KeyQ', v); } } });
   addAction({ cls: 'ctl-boost', label: 'Boost', svg: SVG.boost, show: () => rowanFlying(), hold: (v) => sendFly('boost', v) });
   addAction({ cls: 'ctl-land', label: 'Land', svg: SVG.land, show: () => rowanFlying(), hold: (v) => sendFly('land', v) });
 
+  /* ---------- flying keys handled here: C also descends (rowan-mode reads E up, Q/C down, Space/Shift boost).
+     The beam and time reversal were removed on 2026-12-25; fire() and reverse() stay as no-ops for old callers. ---------- */
+  let cDown = false;
+  const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable); };
+  const fire = () => {}, reverse = () => {}, canAct = () => false;
+  addEventListener('keydown', (e) => {
+    if (!rowanFlying() || e.metaKey || e.ctrlKey || e.altKey || typing()) return;
+    if (e.code === 'KeyF' || e.code === 'KeyR') { e.preventDefault(); e.stopImmediatePropagation(); } /* in the air F and R do nothing (no "Read by the fire" by accident) */
+  }, true);
+
   /* ---------- touch: when the controls step away, and letting go ---------- */
   let off = false;
-  function letGoAll() { if (joy.id !== null) { try { zone.releasePointerCapture(joy.id); } catch { /* gone */ } } releaseStick(); for (const a of acts) a.release(); for (const k of [...held]) setKey(k, false); runHeld = runBtn = false; pts.clear(); pinch = null; swallow = false; lookX = lookY = 0; }
+  function letGoAll() { if (cDown) { cDown = false; sendFly('down', false); } if (joy.id !== null) { try { zone.releasePointerCapture(joy.id); } catch { /* gone */ } } releaseStick(); for (const a of acts) a.release(); for (const k of [...held]) setKey(k, false); runHeld = runBtn = false; pts.clear(); pinch = null; swallow = false; lookX = lookY = 0; }
   addEventListener('blur', () => { raw.clear(); letGoAll(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) letGoAll(); });
   addEventListener('orientationchange', letGoAll); addEventListener('resize', () => { if (joy.id === null) return; letGoAll(); });
   const padMode = () => !!state.prefs.pad;
   function tick() {
-    requestAnimationFrame(tick); if (!touch) return;
+    requestAnimationFrame(tick);
+    if (cDown && !rowanFlying()) { cDown = false; sendFly('down', false); }
+    if (!touch) return;
     const nowOff = ui.blocked() || body.classList.contains('play-reading') || body.classList.contains('play-operating') || body.classList.contains('play-talking') || !!ctx.reader.open;
     if (nowOff !== off) { off = nowOff; body.classList.toggle('ctl-off', off); if (off) letGoAll(); }
     body.classList.toggle('play-padmode', padMode());
@@ -191,10 +213,10 @@ export function makeController(ctx, state, ui) {
   }
 
   return {
-    key, input, speed, drag, place, lock, unlock, showStick, addAction, letGo: letGoAll,
+    key, input, speed, drag, place, lock, unlock, showStick, addAction, letGo: letGoAll, fire, reverse, get canFire() { return canAct(); },
     stick: stick3, // [x, y, magnitude] for the Reader/Owl (null when the thumb is off), read each frame by library.js
     get stickRun() { return joy.run; }, get zoom() { return ctx.FP ? zFP : z3; }, get lookSens() { return sens(); },
-    get debug() { return { joy: { id: joy.id, x: +joy.x.toFixed(3), y: +joy.y.toFixed(3), mag: +joy.mag.toFixed(3), run: joy.run }, held: [...held], off, zFP, z3, fly: { ...fly }, runHeld }; },
+    get debug() { return { joy: { id: joy.id, x: +joy.x.toFixed(3), y: +joy.y.toFixed(3), mag: +joy.mag.toFixed(3), run: joy.run }, held: [...held], off, zFP, z3, fly: { ...fly }, runHeld, firing: false }; },
     get locked() { return locked; }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, get eye() { return eye; },
     forward: (out) => out.set(-Math.sin(ctx.yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(ctx.yaw) * Math.cos(pitch)),
   };

@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./library.css">
 <link rel="stylesheet" href="./nav.css">
-<script>(function(){var s=location.search;if(!/[?&]look=/.test(s)){var q=new URLSearchParams(s);q.set('look','real');q.set('play','1');q.set('people','1');if(!q.has('me'))q.set('me','reader');history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash);}})();</script>
+<script>(function(){var s=location.search;if(!/[?&]look=/.test(s)){var q=new URLSearchParams(s);q.set('look','real');q.set('play','1');q.set('people','1');q.set('me','rowan');history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash);}})();</script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
@@ -15,52 +15,18 @@
 <div id="labels"></div>
 <header><h1>Essays</h1></header>
 <button id="listBtn" type="button" aria-haspopup="dialog">Essay list</button>
-<div id="characterBar" class="char-select" hidden>
-  <button type="button" id="charToggle" class="char-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="charMenu" aria-label="Character: choose who you are">
-    <span class="char-portrait" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true">
-      <path fill="#9c331e" d="M5 39q1-12 15-12t15 12Z"/>
-      <path fill="#432325" d="M4 23Q0 5 20 6q20-1 16 18l-4 7H8z"/>
-      <ellipse cx="20" cy="23" rx="13" ry="12" fill="#f4b178"/>
-      <path fill="#432325" d="M7 22Q9 6 31 13l2 10-8-7q-4 6-18 6Z"/>
-      <path fill="#167377" stroke="#103939" d="M5 15Q6 0 21 1q12 0 14 14z"/>
-      <rect x="3" y="10" width="34" height="6" rx="3" fill="#2f9893"/>
-      <path fill="#ffc86a" d="M25 10h6v6h-6z"/>
-      <g fill="none" stroke="#301d20" stroke-width="1.7">
-        <circle cx="14" cy="24" r="5"/><circle cx="26" cy="24" r="5"/>
-        <path d="M19 24h2M17 30q3 3 6 0"/>
-      </g>
-      <path stroke="#301d20" stroke-linecap="round" stroke-width="2.8" d="M14 24v1m12-1v1"/>
-    </svg></span>
-    <svg class="char-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6 6 7.6 9 4.6"/></svg>
-    <span class="char-name" aria-hidden="true">Reader</span>
+<div id="characterBar" class="char-select" data-current="rowan" hidden>
+  <button type="button" id="charTransform" class="char-transform" aria-label="Transform" title="Transform" aria-keyshortcuts="T" hidden>
+    <span class="char-portrait rowan" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#2a1a16"/><path fill="#6e2422" d="M5 40q1-12 15-12t15 12Z"/><path fill="#3b1614" d="M14 28l6 6 6-6 3 2-9 9-9-9Z"/><ellipse cx="20" cy="19.5" rx="8.4" ry="9.6" fill="#e3ad84"/><path fill="#4a2c1c" d="M11.2 19q-1-11.5 8.8-11.5T28.8 19q-2-6.2-8.8-6.6-6.8.4-8.8 6.6Z"/><path fill="none" stroke="#3a2418" stroke-width="1.4" stroke-linecap="round" d="M16.2 19.6h1.6m4.4 0h1.6M18 24.6q2 1.3 4 0"/></svg></span>
+    <span class="char-portrait warden" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#13201a"/><circle cx="20" cy="15.5" r="10.5" fill="none" stroke="#ffb54a" stroke-width="1.3" opacity=".85"/><path fill="#1f3b2c" d="M3 40q2-16 9-17l8 4 8-4q7 1 9 17Z"/><path fill="#d6a24a" d="M12 23l8 4 8-4 1.5 2.5L20 31l-9.5-5.5Z"/><path fill="#22422f" d="M10.5 21q0-13 9.5-13t9.5 13l-3 3h-13Z"/><ellipse cx="20" cy="19" rx="6.4" ry="7.4" fill="#d9a580"/><path fill="#ffcf73" d="M14 17.6h12v2.4H14z"/><path fill="none" stroke="#fff1c9" stroke-width=".9" d="M14.8 18.8h10.4"/></svg></span>
+    <span class="char-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg></span>
+    <span class="char-name" aria-hidden="true">Transform <kbd>T</kbd></span>
   </button>
-  <button type="button" id="charTransform" class="char-transform" aria-label="Transform" title="Transform" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/><circle cx="12" cy="12" r="2.4"/></svg></button>
-  <div id="charMenu" class="char-menu" role="menu" aria-label="Character" hidden>
-    <button type="button" role="menuitemradio" aria-checked="false" data-character="first" aria-label="You: first person, no character" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#2b1a12"/><path fill="none" stroke="#f3dcb4" stroke-width="2.6" stroke-linecap="round" d="M6 20q14-13 28 0q-14 13-28 0Z"/><circle cx="20" cy="20" r="5.2" fill="#e0b25a"/><circle cx="18.4" cy="18.4" r="1.4" fill="#fff6e6"/></svg><span>You</span></button>
-    <button type="button" role="menuitemradio" aria-checked="false" data-character="reader" aria-label="Reader, human"><svg viewBox="0 0 40 40" aria-hidden="true">
-      <path fill="#9c331e" d="M5 39q1-12 15-12t15 12Z"/>
-      <path fill="#432325" d="M4 23Q0 5 20 6q20-1 16 18l-4 7H8z"/>
-      <ellipse cx="20" cy="23" rx="13" ry="12" fill="#f4b178"/>
-      <path fill="#432325" d="M7 22Q9 6 31 13l2 10-8-7q-4 6-18 6Z"/>
-      <path fill="#167377" stroke="#103939" d="M5 15Q6 0 21 1q12 0 14 14z"/>
-      <rect x="3" y="10" width="34" height="6" rx="3" fill="#2f9893"/>
-      <path fill="#ffc86a" d="M25 10h6v6h-6z"/>
-      <g fill="none" stroke="#301d20" stroke-width="1.7">
-        <circle cx="14" cy="24" r="5"/><circle cx="26" cy="24" r="5"/>
-        <path d="M19 24h2M17 30q3 3 6 0"/>
-      </g>
-      <path stroke="#301d20" stroke-linecap="round" stroke-width="2.8" d="M14 24v1m12-1v1"/>
-    </svg><span>Reader</span></button>
-    <button type="button" role="menuitemradio" aria-checked="false" data-character="owl" aria-label="Owl"><svg viewBox="0 0 40 40" aria-hidden="true">
-      <ellipse cx="20" cy="20" rx="18" ry="17" fill="#c97739"/>
-      <path d="M20 13C3 1-4 27 20 34 44 27 37 1 20 13Z" fill="#fff1c0" stroke="#793720" stroke-width="1.6"/>
-      <path d="m20 27-3.6-6h7.2z" fill="#e89529"/>
-      <g fill="#2d1922"><ellipse cx="12.5" cy="19" rx="4.8" ry="5.6"/><ellipse cx="27.5" cy="19" rx="4.8" ry="5.6"/></g>
-      <g fill="#fff"><circle cx="11" cy="17.5" r="1.35"/><circle cx="26" cy="17.5" r="1.35"/></g>
-      <path d="M9 33q11 6 22 0" fill="none" stroke="#16807c" stroke-width="4" stroke-linecap="round"/>
-    </svg><span>Owl</span></button>
-    <button type="button" role="menuitemradio" aria-checked="false" data-character="rowan" aria-label="Rowan" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#23302a"/><path fill="#5a3a2a" d="M6 40q1-12 14-12t14 12Z"/><path fill="#3d5a45" d="M5 40q2-14 8-15l7 6 7-6q6 1 8 15Z"/><ellipse cx="20" cy="20" rx="8.5" ry="9.5" fill="#e9b48a"/><path fill="#6b3f22" d="M11 19q0-11 9-11t9 11q-3-6-9-6t-9 6Z"/><path fill="none" stroke="#e0b25a" stroke-width="1.6" stroke-linecap="round" d="M33 6v28M31 8l2-3 2 3"/></svg><span>Rowan</span></button>
-  </div>
+  <button type="button" id="charView" class="char-transform char-view" data-view="first" aria-label="First person view" title="First person view" aria-keyshortcuts="V" hidden>
+    <span class="char-portrait view-eye" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#2a1a16"/><path fill="none" stroke="#f3d9a6" stroke-width="2" stroke-linejoin="round" d="M7 20q13-13 26 0-13 13-26 0Z"/><circle cx="20" cy="20" r="4.2" fill="#f3d9a6"/></svg></span>
+    <span class="char-portrait view-rowan" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#2a1a16"/><path fill="#6e2422" d="M5 40q1-12 15-12t15 12Z"/><ellipse cx="20" cy="19.5" rx="8.4" ry="9.6" fill="#e3ad84"/><path fill="#4a2c1c" d="M11.2 19q-1-11.5 8.8-11.5T28.8 19q-2-6.2-8.8-6.6-6.8.4-8.8 6.6Z"/></svg></span>
+    <span class="char-name" aria-hidden="true">First person <kbd>V</kbd></span>
+  </button>
 </div>
 <button id="soundBtn" type="button" aria-pressed="false" aria-label="Sound" title="Sound is off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 <div id="pad" role="group" aria-label="Walk">

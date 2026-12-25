@@ -8,12 +8,12 @@ export function makeUI(ctx, state) {
   // one prompt: what you can do with the thing in front of you
   const prompt = el('div', 'play-prompt'); prompt.setAttribute('role', 'status'); prompt.setAttribute('aria-live', 'polite'); prompt.hidden = true; document.body.append(prompt);
   const dot = el('div', 'play-dot'); dot.setAttribute('aria-hidden', 'true'); document.body.append(dot);
-  const keyName = (k, owl) => ({ KeyE: owl ? 'R' : 'E', KeyF: 'F', Enter: '↵' })[k];
+  const keyName = (k, owl) => ({ KeyE: owl ? 'R' : 'E', KeyF: 'F', Enter: '↵' })[k]; /* owl: only if a page is ever loaded with the old characters */
 
   // a short welcome on the first visit; afterwards only "Continue reading"
   const intro = el('section', 'play-intro'); intro.setAttribute('aria-label', 'Welcome');
   intro.innerHTML = `<h2>The Reading Room</h2><p>Three essays are waiting under the lamps. Walk over, look closer, pick one up, or skip straight to the list.</p>
-    <p class="play-keys">${touch ? 'Left thumb to walk · drag to look · pinch to zoom · tap things to use them' : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · drag to look · <kbd>E</kbd> use · <kbd>Shift</kbd> faster'}</p>
+    <p class="play-keys">${touch ? 'Left thumb to move · drag to look · tap to use' : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · drag to look · <kbd>E</kbd> use · <kbd>T</kbd> transform'}</p>
     <div class="play-row"><button type="button" data-a="explore">Look around</button><button type="button" data-a="list">Essay list</button><button type="button" data-a="continue" hidden></button></div>`;
   document.body.append(intro);
   const cont = el('button', 'play-continue'); cont.type = 'button'; cont.hidden = true; document.body.append(cont);
@@ -31,8 +31,8 @@ export function makeUI(ctx, state) {
   const helpBtn = el('button', 'play-help-btn', '?'); helpBtn.type = 'button'; helpBtn.setAttribute('aria-label', 'Controls and settings'); helpBtn.setAttribute('aria-expanded', 'false'); document.body.append(helpBtn);
   const help = el('dialog', 'play-help'); help.setAttribute('aria-labelledby', 'playHelpH');
   help.innerHTML = `<h2 id="playHelpH">Controls</h2>
-    <dl>${touch ? '<dt>Walk</dt><dd>Left thumb, anywhere low on the left; push to the edge to run</dd><dt>Look</dt><dd>Drag the room</dd><dt>Zoom</dt><dd>Pinch</dd><dt>Use</dt><dd>Tap the thing, or the round button</dd><dt>Go somewhere</dt><dd>Tap the floor</dd><dt>Owl</dt><dd>Round arrows rise and descend</dd>'
-      : '<dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk and step sideways</dd><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Turn</dd><dt>Drag</dt><dd>Look around</dd><dt><kbd>Shift</kbd></dt><dd>Walk faster</dd><dt>Click the floor</dt><dd>Walk there</dd><dt><kbd>E</kbd></dt><dd>Use (<kbd>R</kbd> as the owl)</dd><dt><kbd>F</kbd></dt><dd>Look closer</dd><dt><kbd>Esc</kbd></dt><dd>Stop, put down, step back</dd><dt><kbd>E</kbd> / <kbd>Q</kbd></dt><dd>Owl: rise and descend</dd>'}</dl>
+    <dl>${touch ? '<dt>Walk</dt><dd>Left thumb, anywhere low on the left; push to the edge to run</dd><dt>Look</dt><dd>Drag the room</dd><dt>Zoom</dt><dd>Pinch</dd><dt>Use</dt><dd>Tap the thing, or the round button</dd><dt>Go somewhere</dt><dd>Tap the floor</dd><dt>Transform</dt><dd>The star button (or Rowan’s portrait)</dd><dt>View</dt><dd>The eye button: first person or Rowan</dd><dt>Flying</dt><dd>Thumb flies; round buttons rise, descend, boost and land</dd>'
+      : '<dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</dt><dd>Walk</dd><dt><kbd>Space</kbd> (hold)</dt><dd>Walk faster</dd><dt>Drag</dt><dd>Look around</dd><dt>Click the floor</dt><dd>Walk there</dd><dt><kbd>E</kbd></dt><dd>Use</dd><dt><kbd>F</kbd></dt><dd>Look closer (walking)</dd><dt><kbd>T</kbd></dt><dd>Transform / land</dd><dt><kbd>V</kbd></dt><dd>First person / Rowan</dd><dt><kbd>Esc</kbd></dt><dd>Stop, put down, step back</dd><dt>Flying</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fly, <kbd>Space</kbd> boost, <kbd>E</kbd> up, <kbd>Q</kbd> down</dd>'}</dl>
     <label>Look speed <input type="range" min=".4" max="2" step=".1" data-p="sens"></label>
     <label><input type="checkbox" data-p="sway"> A little sway while walking</label>
     ${touch ? '<label>Thumb stick dead zone <input type="range" min="0" max=".35" step=".01" data-p="dead"></label><label><input type="checkbox" data-p="pad"> Arrow buttons instead of the thumb stick</label>' : ''}
@@ -48,11 +48,50 @@ export function makeUI(ctx, state) {
   if (dead) { dead.value = state.prefs.dead ?? .12; dead.oninput = () => state.pref('dead', +dead.value); }
   if (padP) { padP.checked = !!state.prefs.pad; padP.onchange = () => state.pref('pad', padP.checked); }
   help.querySelector('[data-store]').textContent = state.persistent ? 'Your place, bookmarks and progress are kept in this browser only.' : 'This browser isn’t keeping anything, so progress lasts for this visit only.';
-  helpBtn.onclick = () => { help.showModal(); helpBtn.setAttribute('aria-expanded', 'true'); };
+  helpBtn.onclick = () => { if (guideMin()) { setGuideMin(false); guide.querySelector('.rw-x')?.focus({ preventScroll: true }); return; } help.showModal(); helpBtn.setAttribute('aria-expanded', 'true'); };
   help.addEventListener('close', () => helpBtn.setAttribute('aria-expanded', 'false'));
   help.addEventListener('click', (e) => { const a = e.target.closest('button')?.dataset.a; if (e.target === help) help.close();
     if (a === 'close') help.close(); if (a === 'lock') { help.close(); act.lock?.(); } if (a === 'readonly') { help.close(); act.readOnly?.(); }
     if (a === 'reset' && confirm('Forget your reading progress, bookmarks and the state of the desks in this browser?')) { act.reset?.(); help.close(); toast('Progress forgotten'); } });
+
+  // the keys card, bottom right (on phones: icons, under the top row, clear of both thumbs). It shows only what works
+  // now: Rowan walking or Rowan flying, and follows window.__rowan.onMode (if rowan-mode offers it), body.rowan-flying
+  // and __rowan.mode. Collapsed, it folds into the "?" button (whose next press opens it again); the choice is kept.
+  const GKEY = 'essays.guide', I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const ICON = {
+    stick: I('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3.2"/>'), drag: I('<path d="M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/>'),
+    pinch: I('<path d="M5 5l5 5M19 19l-5-5M5 5v4M5 5h4M19 19v-4M19 19h-4"/>'), tap: I('<circle cx="12" cy="9" r="2.4"/><path d="M12 13v8M8.5 4.5a5 5 0 0 1 7 0"/>'),
+    transform: I('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/><circle cx="12" cy="12" r="2.2"/>'),
+    up: I('<path d="M6 12.5l6-6 6 6M6 18.5l6-6 6 6"/>'), down: I('<path d="M6 5.5l6 6 6-6M6 11.5l6 6 6-6"/>'), boost: I('<path d="M13 3 6 13.5h5L10 21l8-11h-5z"/>'),
+    land: I('<path d="M12 3.5v9M8.5 9 12 12.5 15.5 9"/><path d="M4 16.5h16M7 20h10"/>'), use: I('<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1a1.5 1.5 0 0 1 3 0v1.5m0-.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.8-2.4L5 15.5a1.5 1.5 0 0 1 2.3-1.9L9 15"/>'),
+  };
+  const K = (...k) => k.map((x) => `<kbd>${x}</kbd>`).join('');
+  const ROWS = touch ? { /* simplified (2026-12-24): one row per idea; the on-screen buttons carry their own icons */
+    walk: [['stick', 'Move'], ['drag', 'Look'], ['tap', 'Use'], ['transform', 'Transform']],
+    fly: [['stick', 'Fly'], ['up', 'Up / down'], ['boost', 'Boost'], ['land', 'Land']],
+  } : { /* 2026-12-25: Space speeds up; no beam or rewind */
+    walk: [[K('W', 'A', 'S', 'D'), 'Move · ' + K('Space') + ' run'], ['Drag', 'Look'], [K('E'), 'Use'], [K('T'), 'Transform'], [K('V'), 'View']],
+    fly: [[K('W', 'A', 'S', 'D'), 'Fly · ' + K('Space') + ' boost'], [K('E') + ' ' + K('Q'), 'Up / down'], [K('T'), 'Land']],
+  };
+  const guide = el('aside', 'rw-guide' + (touch ? ' rw-touch' : '')); guide.setAttribute('aria-label', 'Controls'); guide.setAttribute('aria-live', 'polite');
+  document.body.append(guide);
+  let gMode = null, gKey = '', gMin = false; try { gMin = localStorage.getItem(GKEY) === 'min'; } catch { /* private mode */ }
+  const guideMin = () => gMin;
+  function setGuideMin(v) { gMin = !!v; try { localStorage.setItem(GKEY, gMin ? 'min' : 'open'); } catch { /* private mode */ } guide.hidden = gMin; helpBtn.classList.toggle('guide-min', gMin); helpBtn.setAttribute('aria-label', gMin ? 'Show the controls' : 'Controls and settings'); }
+  function rowanMode() { const r = window.__rowan; if (!r) return null; const m = r.mode; if (document.body.classList.contains('rowan-flying') || m === 'flying' || m === 'transforming' || m === 'landing' || m === 'reversing') return 'fly'; return 'walk'; } /* public names (A2): walk | transforming | flying | landing | reversing */
+  function renderGuide() {
+    const m = rowanMode() || 'walk', key = m + (window.__rowan ? '+r' : '') + (document.getElementById('characterBar')?.classList.contains('fp') ? '+fp' : ''); if (key === gKey) return; gKey = key; gMode = m;
+    const rows = ROWS[m].filter(([, w]) => (window.__rowan || !/Transform|View/.test(w)));
+    guide.dataset.mode = m;
+    guide.innerHTML = `<div class="rw-head"><b>${m === 'fly' ? 'Flying' : document.getElementById('characterBar')?.classList.contains('fp') ? 'First person' : 'Walking'}</b><button type="button" class="rw-set">Settings</button><button type="button" class="rw-x" aria-label="Hide the controls" title="Hide (the ? button brings them back)">×</button></div>`
+      + `<dl>${rows.map(([k, w]) => `<div><dt>${touch ? ICON[k] : k}</dt><dd>${w}</dd></div>`).join('')}</dl>`;
+  }
+  guide.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('rw-x')) { setGuideMin(true); helpBtn.focus({ preventScroll: true }); } if (b.classList.contains('rw-set')) helpBtn.onclick(); });
+  guide.addEventListener('pointerdown', (e) => e.stopPropagation());
+  renderGuide(); setGuideMin(gMin);
+  let hooked = false; const hook = () => { const r = window.__rowan; if (!hooked && r && typeof r.onMode === 'function') { hooked = true; try { r.onMode(() => renderGuide()); addEventListener('rowan:mode', () => renderGuide()); } catch { /* older rowan-mode */ } } };
+  new MutationObserver(renderGuide).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setInterval(() => { hook(); renderGuide(); }, 400);
 
   // the lever's panel: slide the weight, push the long end, read the essay
   const lev = el('section', 'play-lever'); lev.setAttribute('aria-label', 'The lever'); lev.hidden = true;
@@ -106,5 +145,6 @@ export function makeUI(ctx, state) {
     lockChanged(l) { document.body.classList.toggle('play-locked', l); if (l) toast('Mouse steers the view · Esc to stop'); },
     moved() { document.body.classList.add('play-moved'); hideIntro(); },
     get helpOpen() { return help.open; }, get introOpen() { return !intro.hidden; },
+    guide: { el: guide, get mode() { return gMode; }, get collapsed() { return gMin; }, collapse: (v = true) => setGuideMin(v), refresh: () => { gKey = ''; renderGuide(); } },
   };
 }

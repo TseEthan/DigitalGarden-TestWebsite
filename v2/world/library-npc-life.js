@@ -647,6 +647,57 @@ export function makeLife({ scene, people, room = {}, reduce = false, camera = nu
   // debug: interrupt someone's errand (they put back anything they hold, the whole way, then go home)
   life.interrupt = (id) => { const p = life.people.find((q) => q.id === id); if (!p || !p.away) return false; p.giveUp(); return true; };
 
+  // ---- the Lantern-Warden's beam (rowan-combat.js) ----
+  // defeat(p): out of the simulation at once (the caller hides the body). The errand, its reservations and the stand-up
+  // token are dropped; a book in hand is handed back in the record (book, slot) for the caller to let fall and later fly
+  // home, and its slot stays reserved meanwhile so nobody goes looking for it. The home seat stays theirs.
+  // revive(rec): back where they fell, then back to what they were doing: in their own seat at once, reading; standing
+  // at home, reading; anywhere else, walking home. paused: the whole cast holds still (during the time reversal).
+  life.down = []; life.paused = false;
+  life.defeat = (who) => {
+    const p = typeof who === 'string' ? life.people.find((q) => q.id === who) : who; if (!p || p.down) return null;
+    const i = life.people.indexOf(p); if (i < 0) return null;
+    const rec = { p, id: p.id, t: life.t, pos: p.pos.clone(), h: p.h, level: p.level, seat: p.seat, sitK: p.sit ? p.sit.k : null, away: p.away, errand: p.errand, home: !!(p.seat && p.seat === p.homeSeat), book: null, bookKey: null };
+    if (p.bk) { const bk = p.bk; if (bk.held || bk.out > .001) { life.held.delete(bk.book); rec.book = { book: bk.book, slot: bk.slot }; } p.bk = null; }
+    if (life.token === p) life.token = null;
+    p.steps = []; p.path = null; p.goal = null; p.errand = null; p.givingUp = false; p.yielding = false; p.v = 0; p.tuckWant = 0; p.lean = p.crouch = p.lookW = 0; p.stuck = false;
+    life.release(p);
+    if (rec.book && rec.book.slot.key) { rec.bookKey = rec.book.slot.key; if (life.free(rec.bookKey)) life.reserved.set(rec.bookKey, rec); }
+    p.down = true; life.people.splice(i, 1); life.down.push(p); p.note('defeated');
+    return rec;
+  };
+  life.revive = (rec) => {
+    const p = rec.p; if (!p.down) return false;
+    p.down = false; const j = life.down.indexOf(p); if (j >= 0) life.down.splice(j, 1);
+    let k = life.people.findIndex((q) => q.idx > p.idx); if (k < 0) k = life.people.length; life.people.splice(k, 0, p);
+    if (rec.bookKey && life.reserved.get(rec.bookKey) === rec) life.reserved.delete(rec.bookKey);
+    const home = p.homeSeat, S = [];
+    p.away = false; p.errand = null; p.givingUp = false; p.steps = []; p.path = null; p.v = 0;
+    if (rec.home) { p.settle(home); p.nextAt = life.t + life.rand(30, 90); p.note('revived, reading'); return true; }
+    // standing (or caught half in or out of another chair): where they fell, or the nearest clear spot to it
+    p.seat = null; p.sit = null; p.drop = 0; p.h = rec.h;
+    const at = rec.pos, g = p.level ? life.gridU : life.grid;
+    let x = at.x, z = at.z; const clear = (a, b) => life.clearAt(a, b, p.level) && !life.personAt(p, a, b, .55);
+    if (!clear(x, z)) { let best = null; for (let r = .15; r <= 1.5 && !best; r += .15) for (let a = 0; a < 16; a++) { const tx = x + r * Math.cos(a * PI / 8), tz = z + r * Math.sin(a * PI / 8); if (clear(tx, tz) && (p.level || g.ok(tx, tz))) { best = [tx, tz]; break; } } if (best) [x, z] = best; }
+    p.pos.set(x, p.y0, z);
+    if (p.home && Math.hypot(x - p.home.x, z - p.home.z) < .3) { p.h = p.home.h; p.wArm = p.wSpine = p.wHead = 1; p.bookOn = true; p.note('revived, reading'); return true; }
+    if (home) { S.push(p.stepGo(p.feetFor(home, home.he), home.he)); S.push(p.stepSit(home)); }
+    else if (p.home) { S.push(p.stepGo(new V(p.home.x, p.y0, p.home.z), p.home.h)); S.push(p.stepLayer(1, 1, 1, 1)); }
+    p.steps = S; p.away = true; p.givingUp = true; p.note('revived, going home');
+    return true;
+  };
+  // someone fell near here: those idle on their feet within 2.2 m step back half a metre and come back
+  // (people walking or seated only look, see library-people.js)
+  life.react = (point, level) => {
+    for (const p of life.people) {
+      if (p.level !== level || p.seat || p.sit || p.bk || p.steps.length || p.path) continue;
+      const dx = p.pos.x - point.x, dz = p.pos.z - point.z, d = Math.hypot(dx, dz); if (d > 2.2 || d < .05) continue;
+      const spot = p.freeSpot(dx / d, dz / d, .5); if (!spot) continue;
+      const back = p.home ? new V(p.home.x, p.y0, p.home.z) : p.pos.clone(), hb = p.home ? p.home.h : p.h;
+      p.steps = [p.stepLayer(.3, .5, .2, .35), p.stepGo(spot, p.h), p.stepWait(1.2 + life.rand(0, .8)), p.stepGo(back, hb), p.stepLayer(1, 1, 1, 1)]; p.note('step back');
+    }
+  };
+
   function initSlots() {
     if (life.slots) return; let top = scene; while (top.parent) top = top.parent; if (top === scene && !scene.isScene) return; life.slots = [];
     const raw = shelfSlots(top, R.CASES.concat(R.GCASES));
@@ -737,7 +788,7 @@ export function makeLife({ scene, people, room = {}, reduce = false, camera = nu
 
   // dt: real seconds; visitor: the walker's position
   life.update = (dt, visitorPos) => {
-    initSlots();
+    initSlots(); if (life.paused) return;
     if (life.camera) { pm.multiplyMatrices(life.camera.projectionMatrix, life.camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pm); }
     const sub = life.timeScale > 1 ? Math.ceil(life.timeScale * dt / .034) : 1, h = dt * life.timeScale / sub;
     for (let s = 0; s < sub; s++) {

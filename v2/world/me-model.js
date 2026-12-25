@@ -274,6 +274,25 @@ export async function loadMe(scene, { url = 'models/me-essays.glb', meta = 'mode
     sinceFoot = foot ? 0 : sinceFoot + d;
     return foot;
   }
+  /* 2026-12-25: joint-snap guard (motion 2: the NPCs). The integrity run caught single-frame jumps of 25-28 deg at the
+     knees and hips (and 18 deg turns of the whole body) when a clip change, an errand start or an IK target switch landed
+     between two frames. After the pose, each of these bones may turn at most SNAP_STEP from the previous frame (local
+     rotation); the rest of the motion is untouched, so a normal stride (well under the step) passes through exactly.
+     A teleport, a long frame or the first frame resets the memory. */
+  const SNAP_BONES = ['pelvis', 'spine_01', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r'].map((n) => body.getObjectByName(n)).filter(Boolean);
+  const snapPrev = { have: false, yaw: 0, q: SNAP_BONES.map(() => new THREE.Quaternion()) };
+  const SNAP_OFF = /[?&]snap=0\b/.test(location.search); /* ?snap=0: the guard off, for comparison runs */
+  function limitSnaps(d, reset) {
+    if (SNAP_OFF) return;
+    const m = (8 + 380 * d) * Math.PI / 180;
+    for (let i = 0; i < SNAP_BONES.length; i++) {
+      const b = SNAP_BONES[i], q = snapPrev.q[i];
+      if (!reset && snapPrev.have) { const a = q.angleTo(b.quaternion); if (a > m) b.quaternion.copy(q.slerp(b.quaternion, m / a)); }
+      q.copy(b.quaternion);
+    }
+    snapPrev.have = true;
+  }
+
   return {
     holder, actions: A, meta: M, dur, info, book, lp: LPH, gait: GT,
     // call every frame with the walker's state; returns { foot } on the frames where the pose changed
@@ -298,7 +317,12 @@ export async function loadMe(scene, { url = 'models/me-essays.glb', meta = 'mode
         const ev = GT.update(d, { pos: P, vel }, pred, wantYaw); GT.apply(); gMix(d); look = 0;
         sinceFoot += d; let foot = null; for (const e of ev) if (e.type === 'heel') { foot = 'floor'; sinceFoot = 0; }
         return { foot, gait: ev }; }
-      if (motion >= 2) { holder.position.copy(place.position); holder.rotation.y = place.rotation.y; return { foot: pose(st, Math.max(dt, 1e-4)) }; } // every frame: no stepping of pose or place
+      if (motion >= 2) { // every frame: no stepping of pose or place
+        const d = Math.max(dt, 1e-4), jump = !snapPrev.have || dt > .25 || holder.position.distanceToSquared(place.position) > .25;
+        holder.position.copy(place.position);
+        let y = place.rotation.y; if (!jump && !st.sit && !st.stair && !SNAP_OFF) { const dy = Math.atan2(Math.sin(y - snapPrev.yaw), Math.cos(y - snapPrev.yaw)), m = (7 + 300 * d) * Math.PI / 180; if (Math.abs(dy) > m) y = snapPrev.yaw + Math.sign(dy) * m; }
+        holder.rotation.y = y; snapPrev.yaw = y;
+        const foot = pose(st, d); limitSnaps(d, jump); return { foot }; }
       acc += dt; if (acc < 1 / fps && !st.force) return null;
       const d = acc; acc = 0; const foot = pose(st, d); holder.position.copy(place.position); holder.rotation.y = place.rotation.y; return { foot };
     },

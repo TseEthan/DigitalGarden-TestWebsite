@@ -17,7 +17,7 @@
 // - Input (keyboard, mobile buttons, clicks) comes in through update(dt, input):
 //   { x, y: move (-1..1; y forward), up, down, boost, land (true on the frame T is pressed), flyTo: {x, y, z, land} | null,
 //     look: { dx, dy } (radians, camera orbit), yaw: camera yaw if the caller owns it }
-//   keyInput(set) turns a Set of KeyboardEvent.code values into that (Space up, Q down, Shift boost, WASD / arrows, T).
+//   keyInput(set) turns a Set of KeyboardEvent.code values into that (E up, Q/C down, Space or Shift boost, WASD / arrows, T).
 // - Clicks (input.flyTo): a route over a coarse 40 cm grid (A*, weighted, worked in 6 ms slices while he hovers a moment,
 //   at most 400 ms of work), shortened to straight legs the capsule clears, then flown with the same physics; no route:
 //   the straight line. route / routeInfo show the plan; planRoute(from, to) plans on demand; noRoute = true forces the
@@ -392,5 +392,5 @@ export function createFlight({ scene, camera, room = {}, lib = (typeof window !=
 export function keyInput(keys) {
   const k = (c) => keys.has(c);
   return { x: (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0), y: (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0),
-    up: k('Space'), down: k('KeyQ'), boost: k('ShiftLeft') || k('ShiftRight') || k('Shift'), land: k('KeyT') };
+    up: k('KeyE'), down: k('KeyQ') || k('KeyC'), boost: k('Space') || k('ShiftLeft') || k('ShiftRight') || k('Shift'), land: k('KeyT') };
 }

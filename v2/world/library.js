@@ -20,7 +20,7 @@ const PILOT = REAL ? 'a' : PAINT ? ((location.search.match(/[?&]pilot=(\w+)/) ||
 const MEV = PAINT ? ((location.search.match(/[?&]me=(\w+)/) || [])[1] || '') : ''; // me=v2: the re-rigged avatar (arms-down rest, smooth 24 fps), before its paint; me=v3: the rebuild from the reference sheets, unpainted; me=v4: b9 (approved face/hair b8, hand-built shirt and sneakers), unpainted; me=pilot: v4 with the feasibility pilot's painted textures and painterly light (paint/me-pilot); me=lp: cp13 Experiment A, the low-poly hand-textured head on the v4 body (ref/avatar/cp13/model)
 const PLATE = PAINT && /[?&]plate\b/.test(location.search); // clean views for the painter: no people, no outlines // the painted look, in progress: a rigged 3D Ethan instead of the toy figure
 // Optional fully rigged cast for the photographic room and its play mode.
-const PEOPLE = REAL && !PLATE && new URLSearchParams(location.search).get('people') === '1';
+const PEOPLE = REAL && !PLATE && (PLAY || new URLSearchParams(location.search).get('people') === '1'); /* Rowan lives in the people module's player slot */
 let cast = null;
 // Explicit previews take precedence over the saved character preference.
 const avatar = new URLSearchParams(location.search).get('me');
@@ -28,7 +28,7 @@ const CHOICE = !PLATE && (!REAL || PLAY) && (!avatar || avatar === 'owl' || avat
 let savedCharacter;
 try { savedCharacter = localStorage.getItem('essays.character'); } catch {}
 let playSaved = null; if (PLAY) try { playSaved = localStorage.getItem('essays.play.character'); } catch {}
-const pickC = PLAY ? (avatar || playSaved || 'first') : (avatar || savedCharacter);
+const pickC = CHOICE ? 'rowan' : PLAY ? (avatar || playSaved || 'first') : (avatar || savedCharacter); /* Rowan is the only character; saved 'reader' / 'owl' / 'first' mean him */
 let OWL = CHOICE && pickC === 'owl', FP = PLAY && pickC === 'first', ROWAN = CHOICE && pickC === 'rowan', P = null; /* ROWAN: walks like the reader until the Rowan module takes over (listen for 'character:switched') */
 const curC = () => FP ? 'first' : OWL ? 'owl' : ROWAN ? 'rowan' : 'reader'; /* FP: first person (play only); P: the play layer once loaded */
 const STYL = PAINT && MEV === 'stylized'; const STYL_L = STYL && /[?&]light=1/.test(location.search); /* cp15: light=1 -> B with the shirt and shoes simplified (cp14 settings), its unused embedded textures dropped, 1024 px paint */ // cp15 Candidate B: the approved 3B/4A paintings transferred onto the v4 model, kept out of the painterly filter, walking with the authored footstep gait (ref/avatar/cp15)
@@ -389,7 +389,7 @@ const moveKey = k => k.startsWith('Arrow') || (OWL && (k === 'KeyE' || k === 'Ke
 const press = (k, on) => { if (on && k !== 'Space') { path = null; then = null; if (stair && k.startsWith('Arrow')) { stair.auto = false; stair.then = null; } if (sit && moveKey(k)) standUp(); } on ? keys.add(k) : keys.delete(k); padB.find((b) => b.dataset.k === k)?.classList.toggle('on', on); if (on) { intro = Math.max(intro, .999); if (OWL) $('hint').classList.add('off'); } };
 let dash = 0, spaceAt = 0, spaceMoved = false; // dash: 0 walking, 1 flat out
 addEventListener('keydown', (e) => { if (P && P.key(e)) return; if (busy() || e.metaKey || e.ctrlKey || e.altKey) return; const k = code(e); if (moveKey(k)) { e.preventDefault(); press(k, true); } else if (k.startsWith('Shift')) keys.add('Shift'); else if (k === 'Space' && !e.target.closest?.('button')) { e.preventDefault(); if (!e.repeat) { press('Space', true); spaceAt = performance.now(); spaceMoved = !!path; } } else if (k === 'Enter' && !e.target.closest?.('button')) act(e); });
-addEventListener('keyup', (e) => { if (P && P.keyUp(e)) return; const k = code(e); if (moveKey(k)) press(k, false); else if (k.startsWith('Shift')) keys.delete('Shift'); else if (k === 'Space' && keys.has('Space')) { press('Space', false); if (performance.now() - spaceAt < 280 && !spaceMoved) act(e); } });
+addEventListener('keyup', (e) => { if (P && P.keyUp(e)) return; const k = code(e); if (moveKey(k)) press(k, false); else if (k.startsWith('Shift')) keys.delete('Shift'); else if (k === 'Space' && keys.has('Space')) { press('Space', false); if (performance.now() - spaceAt < 280 && !spaceMoved && !HOLD) act(e); } }); /* !HOLD: in the air Space is boost, never a tap-to-use */
 // Enter, or a quick tap of space: sit, read, or take the stair, whichever is near. Holding space runs, faster the longer it's held
 function act(e) { if (sit) { e.preventDefault(); standUp(); } else if (near) { e.preventDefault(); openEssay(near.essay); } else if (seatNear) { e.preventDefault(); goSit(seatNear); } else if (stairNear()) { e.preventDefault(); stairLabel.onclick(); } }
 const letGo = () => { for (const k of [...keys]) press(k, false); }; addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
@@ -462,9 +462,10 @@ function controls(){
 }
 controls();
 $('characterBar').addEventListener('click', (event) => {
-  const button = event.target.closest('[data-character]');
+  const button = event.target.closest('[data-character],[data-view]'); /* data-view: the Rowan / first-person view button (character-menu.js) */
   if (!CHOICE || !button) return;
-  const next = button.dataset.character;
+  const next = button.dataset.character || button.dataset.view;
+  if (next !== 'rowan' && next !== 'first') return; /* Rowan and the first-person view are the only choices (2026-12-25) */
   if (event.detail) button.blur();
   if (next === 'rowan' && !(window.__chars && window.__chars.rowan)) return;
   if (curC() === next) return; const wasFP = FP, prevC = curC();
@@ -902,8 +903,14 @@ const FS_ON = PILOT === 'a' && (MEV === 'v2' || (MEV === 'lp' && /[?&]fs=1/.test
 if (FS_ON) import('./fireside.js').then(({ fireside }) => { FS = fireside({ renderer, camera, scene, at: FS_CAM, wipe: MEV === 'lp' && !/[?&]fsx=fade/.test(location.search) }); window.__fs = FS; setTimeout(() => FS.preload(), 6000); }).catch((e) => console.warn('fireside did not load', e));
 // on a phone the visitor's own character is fetched before the projected room's images (the room is already usable)
 const peopleLoading = PEOPLE ? import('./library-people.js').then(({loadPeople}) => loadPeople({desks,reduce,blob,camera,room:{SOLID,CIRC,LOW}})) : null;
+const rowanLoading = PEOPLE && CHOICE ? import('./rowan-mode.js').then((m) => { m.preloadRowan({ snd, reduce }); return m; }) : null; /* his rig loads off-stage while the room comes in */
 const roomFirst = peopleLoading && (matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600) ? peopleLoading.catch(() => {}) : Promise.resolve();
-const roomReady = PILOT && roomFirst.then(() => import('./paint-pilot.js')).then(({ applyPilot }) => applyPilot({ THREE, scene, renderer, composer, camera, M, mode: PILOT, skip: [...readers.map((p) => p.g), you.g, blob, ring] })).then((P) => { window.__pilot = P; }).catch((e) => console.warn('pilot did not load', e));
+/* the visual pass (2026-12-24), real look: the ~100 window panes were a mesh and a material each (a draw call apiece); they share a handful of
+   textures and gains, so each (texture, gain) pair becomes one merged mesh. The beam's glass chips still find them (env-break looks for
+   scene-level MeshBasicMaterial meshes with a map). The skylight stays its own mesh (roofGlass). ?vis=0 keeps them separate. */
+if (REAL && !/[?&]vis=0\b/.test(location.search)) { const gl = new Map(); for (const o of [...scene.children]) { const m = o.material; if (!o.isMesh || o.isInstancedMesh || o.name || !m || !m.isMeshBasicMaterial || !m.map || m.fog !== false || m.transparent) continue; const k = m.map.uuid + '|' + m.color.getHexString(); if (!gl.has(k)) gl.set(k, []); gl.get(k).push(o); }
+  for (const list of gl.values()) { if (list.length < 2) continue; const geos = list.map((o) => { o.updateMatrixWorld(); const g = o.geometry.clone().applyMatrix4(o.matrixWorld); return g.index ? g.toNonIndexed() : g; }); const mg = mergeGeometries(geos); if (!mg) continue; const mesh = new THREE.Mesh(mg, list[0].material); for (const o of list) { scene.remove(o); o.geometry.dispose(); if (o.material !== list[0].material) o.material.dispose(); } for (const g of geos) g.dispose(); scene.add(mesh); } }
+const roomReady = PILOT && roomFirst.then(() => import('./paint-pilot.js')).then(({ applyPilot }) => applyPilot({ THREE, scene, renderer, composer, camera, M, mode: PILOT, skip: [...readers.map((p) => p.g), you.g, blob, ring] })).then((P) => { window.__pilot = P; if (REAL && !/[?&]vis=0\b/.test(location.search)) return import('./real-visual.js').then(({ initVisual }) => { window.__visual = initVisual({ scene, renderer, composer, camera, M, sun, bloom, pilot: P, reduce, people: window.__people }); }).catch((e) => console.warn('visual pass did not load', e)); }).catch((e) => console.warn('pilot did not load', e));
 if (PEOPLE) {
   window.__chars = Object.assign(window.__chars || {}, { rowan: true });
   const loading = peopleLoading;
@@ -915,7 +922,7 @@ if (PEOPLE) {
     scene.add(people.group);
     cast = window.__people = people;
     window.__me = people.player;
-    import('./rowan-mode.js').then(({ rowanMode }) => rowanMode({ people, scene, camera, renderer, snd, reduce, room: { SOLID, CIRC, LOW }, lib: window.__lib })).catch((e) => console.warn('Rowan mode unavailable', e));
+    (rowanLoading || import('./rowan-mode.js')).then(({ rowanMode }) => rowanMode({ people, scene, camera, renderer, snd, reduce, room: { SOLID, CIRC, LOW }, lib: window.__lib })) /* 2026-12-25: the beam and time reversal (rowan-combat.js, env-break.js) are removed */.catch((e) => console.warn('Rowan mode unavailable', e));
   }).catch(error => {
     if (!FP && !OWL) me.root.visible = true;
     console.warn('Library people unavailable',error);

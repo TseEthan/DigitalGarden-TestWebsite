@@ -14,8 +14,24 @@ export const WARDEN = {
   mantle: { k: 26, c: 5.6, gain: .06, drag: .32, max: .6, sway: .03, hang: 1.5, hangSign: -1, bankSign: -1, lean: 0, kneeGap: .17, coverK: 1.4 },  // hang: how much of the torso's bank the chains take back (weight: it hangs instead of swinging out sideways); lean: the same for the forward lean (0: in flight the legs trail, so the mantle follows the body); kneeGap/coverK: the mantle is kept at least kneeGap behind the knees at their depth, so the skirt never pokes through it when the legs trail  // spring per chain: stiffness, damping, lag per m/s² of body acceleration (rad), streaming back with speed (rad at 6 m/s), clamp, idle sway (rad)
   halo: { bob: .006, rate: .55 },                                    // metres, Hz
   motes: { spin: .8 },                                               // rad/s around the seed
-  glow: { seed: 1.6, lens: 2.2, stars: .35, pulse: .18, rate: .7 },  // emissive intensities and a slow breathing pulse
+  glow: { seed: 1.6, lens: 1.4, stars: .35, pulse: .18, rate: .7 },  // emissive intensities and a slow breathing pulse
 };
+
+/* restrained verdigris on the bronze, only in edges and recesses: the build bakes a per-vertex mask (COLOR_0, renamed vmask
+   below so three does not multiply the colour by it) from open borders, sharp convex edges and concave recesses; here the
+   bronze is mixed toward a matte green patina by it */
+const VERD = new THREE.Color(.30, .48, .36).convertSRGBToLinear();
+function verdigris(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uVerd = { value: VERD };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 vmask; varying float vVm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvVm = vmask.r;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uVerd; varying float vVm;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uVerd * (.8 + .4 * diffuseColor.g / max(.05, diffuseColor.r)), clamp(vVm, 0., 1.) * .78);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .82, clamp(vVm, 0., 1.) * .78);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, .12, clamp(vVm, 0., 1.) * .78);');
+  };
+  m.customProgramCacheKey = () => 'warden-verdigris';
+}
 
 export async function loadWarden(scene, { base = 'models/rowan/', reduce = false, clip = 'hover' } = {}) {
   const gl = new GLTFLoader();
@@ -35,7 +51,9 @@ export async function loadWarden(scene, { base = 'models/rowan/', reduce = false
     if (e.emissiveMap) p.emissiveMap = await tex(e.emissiveMap, true, false);
     if (e.alphaTest) Object.assign(p, { alphaTest: e.alphaTest, transparent: true, depthWrite: false });
     p.side = part === 'Body' || part === 'Eyes' ? THREE.FrontSide : THREE.DoubleSide;
-    return new THREE.MeshStandardMaterial(p);
+    const m = new THREE.MeshStandardMaterial(p);
+    if (e.verdigris) verdigris(m);
+    return m;
   };
   const mats = {};
   await Promise.all(Object.entries(table).map(async ([part, e]) => { mats[part] = Array.isArray(e) ? await Promise.all(e.map((x) => make(part, x))) : await make(part, e); }));
@@ -44,7 +62,8 @@ export async function loadWarden(scene, { base = 'models/rowan/', reduce = false
   for (const [part, m] of Object.entries(mats)) {
     const o = byName[part]; if (!o) continue;
     const meshes = o.isMesh ? [o] : o.children.filter((c) => c.isMesh);
-    meshes.forEach((c, i) => { c.material = Array.isArray(m) ? m[Math.min(i, m.length - 1)] : m; c.frustumCulled = false; c.castShadow = true; });
+    meshes.forEach((c, i) => { c.material = Array.isArray(m) ? m[Math.min(i, m.length - 1)] : m; c.frustumCulled = false; c.castShadow = true;
+      const g = c.geometry; if (g.attributes.color) { g.setAttribute('vmask', g.attributes.color); g.deleteAttribute('color'); } });   /* the verdigris mask, not a tint */
   }
   const glowMats = { seed: [mats.StaffSeed, mats.StaffMotes].filter(Boolean), lens: [mats.Lenses].filter(Boolean), fil: [mats.StaffFilaments].filter(Boolean), stars: Array.isArray(mats.Mantle) ? [mats.Mantle[0]] : [] };
   // ---- bones, parts, staff

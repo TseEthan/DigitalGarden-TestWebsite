@@ -5,7 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { addInk } from './ink.js';
-import { paintMats, paintUniforms, skyGLSL, surfGLSL } from './paint.js';
+import { PAINT, paintTex, paintMats, paintUniforms, skyGLSL, surfGLSL } from './paint.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
@@ -197,7 +197,7 @@ const hillY = (x, z) => {
 }
 const glowMat = new THREE.MeshBasicMaterial({ color: '#ffb765' });
 { // a hilltop observatory, stylised rather than a copy of any one building
-  const o = new THREE.Group(); o.position.set(14, 53, -38); near.add(o);
+  const o = new THREE.Group(); o.position.set(14, 53, -38); near.add(o); o.renderOrder = 11; // drawn after the painted backdrop, if there is one
   const wall = new THREE.MeshStandardMaterial({ color: '#efe6d6', roughness: .85 });
   const copper = new THREE.MeshStandardMaterial({ color: '#6d5443', roughness: .5, metalness: .55, envMap: envTex, envMapIntensity: .35 });
   const cyl = (r, h, y, mat = wall, r2 = r) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, h, 72), mat); m.position.y = y + h / 2; o.add(m); return m; };
@@ -643,6 +643,18 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .45, .7, .82); compos
 bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('texture2D( tDiffuse, vUv );', 'texture2D( tDiffuse, vUv );if(!(dot(texel.xyz,vec3(1.))<9999.))texel=vec4(0.,0.,0.,1.);'); // one invalid pixel must never spread through the glow
 composer.addPass(new OutputPass());
 const ink = addInk(composer, camera, { fade: [500, 2600] });
+// TEST (?look=paint or ?look=gen): the opening view as one painted backdrop, with only the observatory in 3D in front of it.
+// It covers the sky, mountains, city and hill, and fades into the 3D city as the dive begins.
+const BD = { m: null };
+if (PAINT['home:backdrop']) paintTex('home:backdrop').then((t) => { if (!t) return;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, depthTest: false, depthWrite: false, fog: false, toneMapped: false, blending: THREE.CustomBlending }));
+  m.renderOrder = 10; m.frustumCulled = false; m.position.z = -10; camera.add(m); if (!camera.parent) scene.add(camera); BD.m = m; BD.ia = t.image.width / t.image.height;
+  BD.sun = [sunLight.color.clone(), sunLight.intensity, hemi.color.clone(), hemi.groundColor.clone()]; });
+const SUNSET = [new THREE.Color('#ffa772'), new THREE.Color('#7d5a8c'), new THREE.Color('#2e1a26')];
+const backdrop = (p) => { const m = BD.m; if (!m) return 0; const a = 1 - ss(.08, .2, p); m.visible = a > 0; m.material.opacity = a;
+  // light the observatory like the painting: low orange sun, purple sky fill
+  sunLight.color.lerpColors(BD.sun[0], SUNSET[0], a); sunLight.intensity = BD.sun[1]; hemi.color.lerpColors(BD.sun[2], SUNSET[1], a); hemi.groundColor.lerpColors(BD.sun[3], SUNSET[2], a);
+  const h = 2 * 10 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), w = h * camera.aspect; if (w / h > BD.ia) m.scale.set(w, w / BD.ia, 1); else m.scale.set(h * BD.ia, h, 1); return a; };
 
 /* ---------- the watch hand around the screen edge ---------- */
 const svg = document.getElementById('ticks'); let tickEls = [], hand;
@@ -759,7 +771,7 @@ function frame(now) {
 
   const vh = innerHeight; if (!inMap && !inNY) scrim.style.opacity = 1 - ss(vh * .35, vh * 1.05, scrollY);
   // city outlines step back while the New York cards are up, so they don't run through the titles
-  svg.style.opacity = 1 - .9 * dark; hand(p); if (ink) ink.uniforms.uStrength.value = 1 - .85 * (NY.frame.visible ? NY.frame.material.opacity : 0); composer.render(); if (!frame.lit) { frame.lit = true; const c = document.documentElement.classList; c.add('lit'); setTimeout(() => c.add('far'), 900); } requestAnimationFrame(frame);
+  svg.style.opacity = 1 - .9 * dark; hand(p); const bda = backdrop(p); if (ink) ink.uniforms.uStrength.value = (1 - .85 * (NY.frame.visible ? NY.frame.material.opacity : 0)) * (1 - bda); composer.render(); if (!frame.lit) { frame.lit = true; const c = document.documentElement.classList; c.add('lit'); setTimeout(() => c.add('far'), 900); } requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 window.__ready = true;

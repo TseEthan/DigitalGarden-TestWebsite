@@ -61,6 +61,7 @@ export function makeSound({ fire, clock, ctx: given = null } = {}) {
       const now = ctx.currentTime; if (next < now) next = now; while (next < now + ahead) { crack(next); next += -Math.log(1 - Math.random()) / 6 * (Math.random() < .18 ? .2 : 1); }
     },
     // a footfall: soft soles on tile, a hollow board on the gallery, a wooden tread that makes the iron stair ring
+    cane(at = 0) { if (!ctx || !on) return; const t = (at || ctx.currentTime) + .004, v = .9 + Math.random() * .2; burst(t, 2300 * v, 2.2, .025, .05 * v, feetP); tone(t, 420 * v, .045, .07, feetP); tone(t, 980 * v, .3, .012, feetP, .97); },
     step(kind, at = 0) {
       if (!ctx || !on) return; const t = (at || ctx.currentTime) + .005, v = .88 + Math.random() * .24;
       if (kind === 'tile') { burst(t, 1500 * v, .8, .045, .09 * v, feetP); burst(t, 300 * v, 1.1, .07, .24, feetP); tone(t, 100 * v, .05, .15, feetP); }

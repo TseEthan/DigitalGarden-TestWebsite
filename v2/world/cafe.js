@@ -7,7 +7,12 @@ import { makeStage, still, tex, soft, mixer, weld } from './stage.js';
 import { makeEthan, REST, ease, clamp, ss } from './ethan.js';
 import { makeStreet } from './street.js';
 import { paintMats } from './paint.js';
+import { makeProjector, projectorCard } from './project.js';
 
+// ?plate=room|ethan renders the still plate a painting is made from: a fixed master camera (PROJ), nothing that moves.
+export const PROJ = { pos: [-.25, 1.32, 4.4], at: [-.25, 1.32, -1], fov: 38 }; const PLATE = new URLSearchParams(location.search).get('plate');
+// The painted room (paint/cafe-*) cast back onto the scene from PROJ: the default since 2026-12-25 (user approved). ?look=plain shows the old 3D room.
+const PROJECT = !/look=plain/.test(location.search), ME_RECT = [1515 / 4096, 806 / 2304, 1429 / 4096, 1429 / 2304]; let walkers = null, meCard = null, meShown = true, meFace = null, meOld = null, meHead = null, blinkAt = 3, faceCur = null, faceQ = [], smear = 0; const BREATH = { value: 0 }; const FACES = 'base type2 blink glance wave1 wave2 sip laugh nervous annoyed angry eyeroll facepalm crossed loudtype stop temper burst singed singed2'.split(' '); // where the painted figure's crop sits in the room painting
 const $ = (id) => document.getElementById(id), PI = Math.PI, rnd = mixer(19), scene = new THREE.Scene(), street = makeStreet(), camera = new THREE.PerspectiveCamera(30, 1, .1, 120);
 const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .8, ...o }), box = (w, h, d, r) => r ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d), put = (geo, m, x, y, z, par = scene, cast = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; par.add(o); return o; };
 
@@ -43,7 +48,7 @@ weld(scene); // the walls, frame and panelling never move
   new GLTFLoader().setDRACOLoader(draco).load(new URL('./models/cafe.glb', import.meta.url).href, (gl) => {
     const parts = []; gl.scene.traverse((m) => { if (m.isMesh) parts.push(m); });
     const swap = (kind, old, par, x = 0, y = 0, z = 0) => { for (const o of old) o.removeFromParent(); for (const m of parts.filter((m) => m.name.startsWith(kind + '_'))) { m.removeFromParent(); m.material = MAT[m.material.name] || MAT.wood; m.castShadow = m.receiveShadow = true; m.position.set(x, y, z); par.add(m); } };
-    swap('table', oldTable, seat, 0, 0, .56); swap('chair', oldChair, seat); swap('plant', [...plant.children], plant); paintMats(MAT, 'cafe'); draco.dispose();
+    swap('table', oldTable, seat, 0, 0, .56); swap('chair', oldChair, seat); swap('plant', [...plant.children], plant); paintMats(MAT, 'cafe'); draco.dispose(); if (PROJECT) painted();
   });
 }
 
@@ -77,6 +82,24 @@ const POKES = [
   ...['You’re still doing it.', 'I can feel my eyebrows.', 'One more. Try me.', 'Don’t. You. Dare.'].map((say, i) => ({ note: 'Ethan is about to burst.', go: [[2.6, (t) => mad({ red: .62 + i * .13, shake: .4 + i * .32, hs: 1.04 + i * .075 + Math.abs(jig(t, 7 + i * 2, .025)), grit: i > 1 ? 1 : .4 * i, wide: .3 + i * .22, hairUp: .3 + i * .23, rise: .03 + i * .02, mw: .17 + i * .02, mc: -.5, sweat: 1 }), 16, say, 'puff' + i], [2, mad({ red: .5 + i * .1, shake: .2, hs: 1.02 + i * .05, hairUp: .2 + i * .2 }), 3]] })),
 ];
 const BACK = { note: 'Ethan is back, a little singed.', go: [[1.7, eye({ wide: .9, mc: 0, mw: .07, mo: .12, teeth: 0, by: .8, hairUp: 1.5 }), 14], [3, eye({ mc: .8, mw: .2, ba: -.6, by: .4, hairUp: 1.2, hz: .08 }), 6, 'Okay. Email works too.', 'email'], [1.8, smile({ hairUp: .6 }), 3]] };
+const frameFor = (a, i, t, now) => { // the painted frame for what he is doing: drawn poses, held, on twelves
+  if (a === HELLO || a === HI) return i === 0 ? (Math.floor(t * 4) % 2 ? 'wave2' : 'wave1') : 'glance';
+  if (a === GLANCE) return 'glance'; if (a === SIP) return 'sip';
+  if (a === BACK) return i === 0 ? 'singed' : 'singed2';
+  const k = POKES.indexOf(a); if (k >= 0) return k === 0 && i > 0 ? 'glance' : ['laugh', 'nervous', 'annoyed', 'angry', 'eyeroll', 'facepalm', 'crossed', 'loudtype', 'stop', 'temper'][k] || 'burst';
+  if (now > blinkAt && now < blinkAt + .13) return 'blink'; if (now > blinkAt + .13) blinkAt = now + 2.5 + rnd() * 3.5;
+  return Math.floor(now * 3) % 2 ? 'type2' : null; };
+// Between two painted poses: in-betweens from the flow where it is reliable (paint/me/tw.json), else a one-step drawn dissolve.
+const faceShow = (card, n, op) => { const t = meFace.userData.frames[n || 'base']; card.visible = !!t; if (t) { if (card.material.map !== t) { card.material.map = t; card.material.needsUpdate = true; } card.material.opacity = op; } };
+function faceStep(want) {
+  if (faceQ.length) { faceShow(meFace, faceQ.shift(), 1); meOld.visible = false; return; }
+  if (smear) { smear--; faceShow(meFace, faceCur, 1); meOld.visible = false; return; }
+  if (want === faceCur) { faceShow(meFace, faceCur, 1); meOld.visible = false; return; }
+  const a = faceCur || 'base', b = want || 'base', T = meFace.userData.tw, q = T[a + '>' + b] || (T[b + '>' + a] && [...T[b + '>' + a]].reverse());
+  if (q) { faceQ = [...q.slice(1), b]; faceShow(meFace, q[0], 1); meOld.visible = false; }
+  else { faceShow(meOld, a, 1); faceShow(meFace, b, .5); smear = 1; }
+  faceCur = want; }
+const breathe = (m) => { m.onBeforeCompile = (sh) => { sh.uniforms.uBreath = BREATH; sh.vertexShader = 'uniform float uBreath;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed.y += uBreath * smoothstep(.05, .7, position.y);'); }; m.needsUpdate = true; };
 const HELLO = { go: [[2.6, (t) => wave(t), 9], [1.2, smile(), 5]] }, GLANCE = { go: [[2, smile({ mw: .17 }), 5]] }, HI = { go: [[2.3, (t) => wave(t, { mo: 0 }), 7], [.8, smile(), 5]] }, SIP = { go: [[1.1, { hy: -.35, hx: -.02, Lx: .1, mc: .4, lx: -.4, twist: -.08, Ry: T + .05, Ly: T + .05 }, 4], [1.6, { hy: -.75, hx: -.04, mc: .45, lx: -.5, twist: -.15, Ry: T + .05, Ly: T + .05 }, 3]] }; // looks out at the street
 
 /* ---------- confetti, smoke and one very large star ---------- */
@@ -86,7 +109,7 @@ const star = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.42), new THREE.MeshBa
 const tuft = new THREE.Mesh(me.hair.geometry, me.K.hair), shoes = [-1, 1].map((k) => { const o = new THREE.Mesh(box(.1, .085, .25, .035), me.K.shoe); o.k = k; return o; }), bits = [tuft, ...shoes]; bits.forEach((o) => { o.castShadow = true; o.visible = false; o.v = new THREE.Vector3(); seat.add(o); });
 let hop = 0, boom = 0, soot = 0; const C = new THREE.Vector3(), Q = new THREE.Quaternion(), MM = new THREE.Matrix4(), S3 = new THREE.Vector3();
 function explode(t) {
-  boom = t; me.root.visible = false; hop = 1; seat.localToWorld(C.set(0, .95, .02)); conf.visible = true; for (const c of cPos) { const a = rnd() * 2 * PI, e = rnd() * 1.5 - .25, v = (still ? .8 : 1.5) + rnd() * 2.6; c.p.copy(C); c.p.y += (rnd() - .5) * .6; c.v.set(Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v + 1.5, Math.sin(a) * Math.cos(e) * v * .7 + .5); c.on = true; }
+  boom = t; me.root.visible = false; meShown = false; hop = 1; seat.localToWorld(C.set(0, .95, .02)); conf.visible = true; for (const c of cPos) { const a = rnd() * 2 * PI, e = rnd() * 1.5 - .25, v = (still ? .8 : 1.5) + rnd() * 2.6; c.p.copy(C); c.p.y += (rnd() - .5) * .6; c.v.set(Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v + 1.5, Math.sin(a) * Math.cos(e) * v * .7 + .5); c.on = true; }
   for (let i = 0; i < 30; i++) { const a = i * 2.4; puff(C.x + Math.cos(a) * .12, C.y + (rnd() - .5) * .5, C.z + Math.sin(a) * .12, Math.cos(a) * 1.1, .35 + rnd() * .8, Math.sin(a) * .8, .1 + rnd() * .09, .9 + rnd() * .7); }
   tuft.position.set(0, 1.35, 0); tuft.v.set(.02, 3.3, .72); shoes.forEach((o) => { o.position.set(o.k * .08, 1.1, .1); o.v.set(o.k * .28, 2.4 + o.k * .3, .45); }); bits.forEach((o) => { o.visible = true; o.rest = false; }); star.position.copy(C).lerp(camera.position, .25); star.visible = true;
 }
@@ -112,27 +135,92 @@ function tick(dt, now) {
   clock = now; street.tick(still ? 0 : dt, still ? 0 : now); at += dt;
   /* choose the pose */
   let pose, rate = 6;
-  if (act === 'gone') { pose = eye(); if (at > 2.7) { me.root.visible = true; bits.forEach((o) => { o.visible = false; }); soot = 1; Object.assign(s, REST, BACK.go[0][1]); play(BACK); seat.localToWorld(C.set(0, .9, 0)); for (let i = 0; i < 9; i++) puff(C.x, C.y, C.z, Math.cos(i * .7) * .7, .3, Math.sin(i * .7) * .5, .07, .7); } }
+  if (act === 'gone') { pose = eye(); if (at > 2.7) { me.root.visible = true; meShown = true; bits.forEach((o) => { o.visible = false; }); soot = 1; Object.assign(s, REST, BACK.go[0][1]); play(BACK); seat.localToWorld(C.set(0, .9, 0)); for (let i = 0; i < 9; i++) puff(C.x, C.y, C.z, Math.cos(i * .7) * .7, .3, Math.sin(i * .7) * .5, .07, .7); } }
   else if (act) { let t = at, i = 0; while (act && i < act.go.length && t > act.go[i][0]) t -= act.go[i++][0]; if (i >= act.go.length) { if (act === HELLO && over) { pose = smile(); rate = 5; at -= dt; step = i; } else { play(null); nextLook = now + 3.5 + rnd() * 3; } } else { const [, p, r, words, fx] = act.go[i]; if (i !== step) { step = i; speak(words || ''); FX[fx]?.(); } pose = typeof p === 'function' ? p(t) : p; rate = r; if (fx?.startsWith('puff') && !still && rnd() < .1 + .07 * fx[4]) { const k = rnd() < .5 ? -1 : 1; me.head.localToWorld(C.set(k * .12, .03, 0)); puff(C.x, C.y, C.z, k * .5, .35, .1, .022 + .008 * fx[4], .7); } } }
-  if (!pose) { pose = work(still ? 0 : now); if (now > nextLook) { looks++; play(looks % 3 === 0 ? SIP : looks % 2 ? HI : GLANCE); } }
+  let fi = -1, ft = 0; if (act && act !== 'gone') { let t = at, i = 0; while (i < act.go.length && t > act.go[i][0]) t -= act.go[i++][0]; fi = Math.min(i, act.go.length - 1); ft = t; }
+  if (!pose) { pose = work(still || PLATE ? 0 : now); if (!PLATE && now > nextLook) { looks++; play(looks % 3 === 0 ? SIP : looks % 2 ? HI : GLANCE); } }
   if (count && now - lastPoke > 45) count = 0;
   ease(s, pose, dt, rate); jolt *= Math.exp(-dt * 9); hop *= Math.exp(-dt * 7); soot = Math.max(0, soot - dt / 9);
   const keep = [s.twist, s.roll]; s.twist -= jolt * .16; s.roll += jolt * .09; me.apply(s, still ? 0 : now, dt); [s.twist, s.roll] = keep;
   me.K.skin.color.multiplyScalar(1 - soot * .5); me.K.shirt.color.set('#eef0f1').multiplyScalar(1 - soot * .55); const back = act === BACK ? at : 9, b = still ? 1 : 1 - Math.exp(-back * 6) * Math.cos(back * 15); me.root.scale.set(2 - clamp(b, .6, 1.3), Math.max(.03, b), 2 - clamp(b, .6, 1.3));
+  const tw = !PROJECT || still || Math.floor(now * 12) !== Math.floor((now - dt) * 12); // painted look: effects move on twelves
+  if (meCard) { // the painted figure stands in for the modelled one: same squash on the way back, same jolt when poked
+    me.root.visible = false; meCard.visible = meShown; const sq = me.root.scale; meCard.scale.set(sq.x, sq.y, 1);
+    const step = Math.floor(now * 12), j = (k) => Math.sin(step * 12.9898 + k * 78.233) * .5; // shakes move on twelves, like drawn animation
+    if (meFace) { const want = still ? null : frameFor(act && act !== 'gone' ? act : null, fi, ft, now) || null; if (tw || still) faceStep(want); meFace.visible = meShown && meFace.visible; meOld.visible = meShown && meOld.visible; const up = faceCur === 'sip' && !faceQ.length; cup.children.forEach((c, i) => { if (i) c.visible = !up; }); }
+    BREATH.value = still ? 0 : Math.sin(now * 2 * PI / 4.2) * .004;
+    meCard.position.copy(meCard.userData.home); meCard.position.x += s.shake * .005 * j(1) - (Math.round(jolt * 3) / 3) * .006; meCard.position.y += s.shake * .004 * j(2); }
   /* things on the table */
   const h = Math.abs(Math.sin(now * 17)) * hop; laptop.position.y = TOP + h * .05; laptop.rotation.z = Math.sin(now * 21) * hop * .07; laptop.lid.rotation.x = .32 + Math.sin(now * 19) * hop * .15; cup.position.y = TOP + h * .07; cup.rotation.z = Math.sin(now * 23) * hop * .14; book.position.y = TOP + h * .035; lamp.rotation.z = Math.sin(now * 1.1) * .006 + (boom ? Math.sin((now - boom) * 3) * .09 * Math.exp(-(now - boom) * .5) : 0);
-  for (const p of steam) { const k = still ? p.k : (now * .26 + p.k) % 1; p.position.set(Math.sin(k * 6 + p.k * 9) * .012, .08 + k * .19, 0); p.scale.setScalar(.035 + k * .08); p.material.opacity = .28 * Math.sin(k * PI); }
+  if (tw) for (const p of steam) { const k = still ? p.k : (now * .26 + p.k) % 1; p.position.set(Math.sin(k * 6 + p.k * 9) * .012, .08 + k * .19, 0); p.scale.setScalar(.035 + k * .08); p.material.opacity = .28 * Math.sin(k * PI); }
   /* bits in the air */
-  if (conf.visible) { let any = false; cPos.forEach((c, i) => { if (c.on) { c.v.y -= 3.4 * dt; c.v.multiplyScalar(1 - 1.5 * dt); c.p.addScaledVector(c.v, dt); c.r.x += c.w * dt; c.r.z += c.w * .6 * dt; if (c.p.y < .01) { c.on = false; c.p.y = .006; c.r.set(0, c.w, 0); } any = true; } const gone = ss(7, 9, now - boom); MM.compose(c.p, Q.setFromEuler(c.r), S3.set(c.big, 1, c.big).multiplyScalar(1 - gone)); conf.setMatrixAt(i, MM); }); conf.instanceMatrix.needsUpdate = true; if (now - boom > 9.2) conf.visible = false; }
-  pf.forEach((p, i) => { p.a += dt; const k = clamp(p.a / p.life); p.v.multiplyScalar(1 - 2.6 * dt); p.p.addScaledVector(p.v, dt); const r = k < 1 ? p.r * (.4 + 1.5 * Math.sqrt(k)) * (1 - ss(.55, 1, k)) : 0; MM.makeScale(r, r, r).setPosition(p.p); puffs.setMatrixAt(i, MM); }); puffs.instanceMatrix.needsUpdate = true;
+  if (conf.visible) { let any = false; cPos.forEach((c, i) => { if (c.on) { c.v.y -= 3.4 * dt; c.v.multiplyScalar(1 - 1.5 * dt); c.p.addScaledVector(c.v, dt); c.r.x += c.w * dt; c.r.z += c.w * .6 * dt; if (c.p.y < .01) { c.on = false; c.p.y = .006; c.r.set(0, c.w, 0); } any = true; } const gone = ss(7, 9, now - boom); MM.compose(c.p, Q.setFromEuler(c.r), S3.set(c.big, 1, c.big).multiplyScalar(1 - gone)); if (tw) conf.setMatrixAt(i, MM); }); if (tw) conf.instanceMatrix.needsUpdate = true; if (now - boom > 9.2) conf.visible = false; }
+  pf.forEach((p, i) => { p.a += dt; const k = clamp(p.a / p.life); p.v.multiplyScalar(1 - 2.6 * dt); p.p.addScaledVector(p.v, dt); const r = k < 1 ? p.r * (.4 + 1.5 * Math.sqrt(k)) * (1 - ss(.55, 1, k)) : 0; if (PROJECT) MM.compose(p.p, camera.quaternion, S3.set(r, r, r)); else MM.makeScale(r, r, r).setPosition(p.p); if (tw) puffs.setMatrixAt(i, MM); }); if (tw) puffs.instanceMatrix.needsUpdate = true;
+  if (PROJECT) bits.forEach((o) => { o.visible = false; });
+  if (walkers && tw) for (const p of walkers) { const f = (still ? 0 : now) * Math.abs(p.v) / p.k * 4.6 + p.ph, st = Math.floor(f / PI * 2) % 2; p.card.material.map.offset.x = (p.card.material.map.userData.look * 2 + st) / 10; p.card.position.y = .86 + (st ? .025 : 0); }
   for (const o of bits) if (o.visible && !o.rest) { o.v.y -= 6.5 * dt; o.position.addScaledVector(o.v, dt); o.rotation.x += dt * 5; const g = o === tuft ? TOP + .0 : .03 + TOP; if (o.v.y < 0 && o.position.y < g) { o.position.y = g; o.rest = true; o.rotation.set(o === tuft ? -.5 : 0, o === tuft ? .6 : o.k * .3, 0); } }
   if (star.visible) { const k = now - boom, z = still ? 1 : 1.05 * ss(0, .13, k) + .06 * ss(.1, .8, k); star.scale.setScalar(Math.max(.01, z)); star.material.opacity = 1 - ss(.95, 1.25, k); star.quaternion.copy(camera.quaternion); if (k > 1.3) star.visible = false; }
   /* camera: a slow push in on arrival, then it only leans a little with the pointer */
   intro = Math.min(1, intro + dt / 3.4); const e = window.__snap ? 1 : 1 - Math.pow(1 - intro, 3), k = 1 - Math.exp(-dt * 2.2); if (!still) { cx += (mx - cx) * k; cy += (my - cy) * k; } const sway = still ? 0 : Math.sin(now * .23) * .03;
-  camera.position.set(base.x + (1 - e) * -1.1 + cx * .1 + sway, base.y + (1 - e) * .22 - cy * .035, base.z + (1 - e) * 1.5); camera.lookAt(LK.set(base.x + cx * .03, base.y - .02, -1)); camera.updateMatrixWorld();
+  if (PROJECT && !PLATE) {
+    // Painted: the camera stays where the painting was made from (plus a few centimetres of lean), and the shot is framed with the
+    // lens instead: the same window size and place as the unpainted page, so the projection never shows what the painter could not see.
+    const X = PROJ.pos[0] + cx * .06 + sway * .6, Y = PROJ.pos[1] - cy * .025, Z = PROJ.pos[2], hh = (base.z + (1 - e) * 1.2 - WIN.z) * Math.tan(PI / 12), D = Z - WIN.z, W = innerWidth, H = innerHeight;
+    camera.position.set(X, Y, Z); camera.lookAt(X, Y, -1); camera.fov = 2 * Math.atan(hh / D) * 180 / PI;
+    camera.setViewOffset(W, H, (base.x - X) / (hh * W / H) * W / 2, -(base.y - .03 - Y) / hh * H / 2, W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  } else { camera.position.set(base.x + (1 - e) * -1.1 + cx * .1 + sway, base.y + (1 - e) * .22 - cy * .035, base.z + (1 - e) * 1.5); camera.lookAt(LK.set(base.x + cx * .03, base.y - .02, -1)); camera.updateMatrixWorld(); }
+  if (PLATE) { camera.fov = PROJ.fov; camera.position.set(...PROJ.pos); camera.lookAt(...PROJ.at); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); me.root.visible = PLATE === 'ethan'; scene.visible = PLATE !== 'street';
+    if (PLATE.startsWith('mask')) { // white shapes on black: the whole room (mask), or just the lamp (mask-lamp)
+      const W = new THREE.MeshBasicMaterial({ color: '#fff', side: THREE.DoubleSide }), K = new THREE.MeshBasicMaterial({ color: '#000', side: THREE.DoubleSide });
+      street.scene.visible = false; street.scene.background = null; sheen.visible = false; stage.bloom.strength = 0; stage.renderer.toneMapping = THREE.NoToneMapping;
+      const inLamp = (o) => { for (let q = o; q; q = q.parent) if (q === lamp) return true; return false; };
+      const onTable = (o) => { let inSeat = false; for (let q = o; q; q = q.parent) { if (q === me.root || /^chair_/.test(q.name) || oldChair.includes(q)) return false; if (q === seat) inSeat = true; } return inSeat; };
+      scene.traverse((o) => { if (o.isMesh && o !== star) o.material = (PLATE === 'mask-lamp' && !inLamp(o)) || (PLATE === 'mask-table' && !onTable(o)) ? K : W; }); } for (const p of steam) p.material.opacity = 0; for (const o of [...street.people.map((p) => p.g), ...street.boats.map((b) => b.g)]) o.visible = false; }
   seat.updateMatrixWorld(); me.root.getWorldPosition(P); you.a = clamp(Math.atan2(camera.position.x - P.x, camera.position.z - P.z) - TURN, .3, 1.2);
   /* keep the button and the speech bubble on him */
   const px = (v) => { v.project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, [hx, hy] = px(P.set(seat.position.x, 1.52, seat.position.z)), [, low] = px(P.set(seat.position.x, .72, seat.position.z)), w = (low - hy) * .62; btn.style.cssText = `left:${hx - w * .52}px;top:${hy}px;width:${w}px;height:${low - hy}px`;
-  if (say.classList.contains('on')) { me.head.getWorldPosition(P); P.y += .2 + s.hairUp * .04; const [bx, by] = px(P), half = say.offsetWidth / 2; say.style.transform = `translate(${clamp(bx - half, 10, innerWidth - 2 * half - 10)}px,${Math.max(8, by - say.offsetHeight - 10)}px)`; }
+  if (say.classList.contains('on')) { if (meHead && meCard?.visible) { meHead.getWorldPosition(P); P.y += .06; } else { me.head.getWorldPosition(P); P.y += .2 + s.hairUp * .04; } const [bx, by] = px(P), half = say.offsetWidth / 2; say.style.transform = `translate(${clamp(bx - half, 10, innerWidth - 2 * half - 10)}px,${Math.max(8, by - say.offsetHeight - 10)}px)`; }
 }
-const stage = makeStage($('cafe'), [street.scene, scene], camera, { sharp: 1.6, exposure: 1.02, glow: [.2, .7, 1.1], fit, tick, ink: { fade: [40, 110] } }); document.fonts?.load('190px "Young Serif"').then(() => { const m = star.material.map, x = m.image.getContext('2d'); x.strokeText('POP!', 0, 0); x.fillText('POP!', 0, 0); m.needsUpdate = true; });
+const stage = makeStage($('cafe'), [street.scene, scene], camera, { sharp: 1.6, exposure: 1.02, glow: [.2, .7, 1.1], fit, tick, ink: PROJECT ? false : { fade: [40, 110] } }); document.fonts?.load('190px "Young Serif"').then(() => { const m = star.material.map, x = m.image.getContext('2d'); x.strokeText('POP!', 0, 0); x.fillText('POP!', 0, 0); m.needsUpdate = true; });
+
+/* ---------- the painted room (?look=proj) ---------- */
+function painted() {
+  const P = makeProjector({ ...PROJ, aspect: 16 / 9 }), loose = new Set([sheen, conf, puffs, star, ...bits, ...steam]);
+  const moving = (o) => { for (let p = o; p; p = p.parent) if (p === me.root || loose.has(p)) return true; return false; };
+  const blob = (x, w, h, light, dark, n, seed) => { const r = mixer(seed), c = []; for (let i = 0; i < n; i++) { const a = i / n * 2 * PI; c.push([w / 2 + Math.cos(a) * w * .22 * (.7 + r() * .5), h / 2 + Math.sin(a) * h * .18 * (.7 + r() * .5), w * (.13 + r() * .09)]); }
+    const draw = (col, dx, dy, k) => { x.fillStyle = col; x.beginPath(); for (const [cx, cy, rr] of c) { x.moveTo(cx + dx + rr * k, cy + dy); for (let j = 1; j <= 14; j++) { const q = j / 14 * 2 * PI, w2 = rr * k * (.9 + .1 * Math.sin(j * 3.7 + cx)); x.lineTo(cx + dx + Math.cos(q) * w2, cy + dy + Math.sin(q) * w2); } } x.fill(); };
+    draw(dark, 0, 0, 1); draw(light, -w * .035, -h * .05, .82); x.globalAlpha = .55; for (let i = 0; i < 26; i++) { const [cx, cy, rr] = c[i % n]; x.fillStyle = i % 3 ? light : '#fffaf0'; x.fillRect(cx - w * .06 + r() * rr * .8, cy - h * .09 + r() * rr * .5, w * (.03 + r() * .04), h * (.012 + r() * .015)); } x.globalAlpha = 1; };
+  puffs.geometry = new THREE.PlaneGeometry(2.4, 2.4); puffs.material = new THREE.MeshBasicMaterial({ map: tex(256, 256, (x, w, h) => blob(x, w, h, '#f6ead2', '#c7a487', 6, 7)), transparent: true, alphaTest: .4, depthWrite: false, toneMapped: false });
+  conf.material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
+  const wisp = tex(128, 256, (x, w, h) => { x.lineCap = 'round'; x.strokeStyle = '#f5ead8'; x.globalAlpha = .9; for (let k = 0; k < 2; k++) { x.lineWidth = 16 - k * 7; x.beginPath(); for (let j = 0; j <= 20; j++) { const t = j / 20; x[j ? 'lineTo' : 'moveTo'](w / 2 + Math.sin(t * 7 + k) * w * .22 * t, h * (.95 - t * .9)); } x.stroke(); x.strokeStyle = '#fffbf3'; } });
+  for (const p of steam) { p.material.map = wisp; p.material.color.set('#ffffff'); p.material.needsUpdate = true; }
+  stage.renderer.toneMapping = THREE.NoToneMapping; stage.bloom.strength = .12; sheen.visible = false;
+  Promise.all([P.load('paint/cafe-room.webp'), P.load('paint/cafe-clean.webp'), P.load('paint/cafe-view.webp')]).then(([room, clean, view]) => {
+    view = view || room;
+    if (!room) return;
+    // the far view: the painting on one sheet behind everything; the near promenade, railing and river keep their shapes
+    const far = new Set(street.far), cast = (s) => s.traverse((o) => { if (o.isMesh && !moving(o)) o.material = P.material(o, room, clean || room); });
+    for (const o of street.far) o.visible = false; // people and boats: painted cut-outs on cards in place of the modelled ones, stepping on twelves
+    const card = (t, w, h, y, flip) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .35, depthWrite: false, toneMapped: false, fog: false })); m.position.y = y; m.scale.x = flip ? -1 : 1; return m; };
+    const hideKids = (g) => g.children.forEach((c) => { c.visible = false; });
+    P.load('paint/walkers.webp').then((t) => { if (!t) return; street.people.forEach((p, i) => { hideKids(p.g); const tt = t.clone(); tt.repeat.set(.1, 1); tt.userData.look = i % 5; tt.needsUpdate = true; const c = card(tt, 1.31, 1.75, .86, p.v < 0); c.rotation.y = -p.g.rotation.y; p.g.add(c); p.card = c; }); walkers = street.people; });
+    Promise.all([P.load('paint/ferry.webp'), P.load('paint/sail.webp')]).then(([f, sl]) => street.boats.forEach((b, i) => { const t = i ? sl : f; if (!t) return; hideKids(b.g); const k = i ? .5 : .48, [w, h] = (i ? [1.55, 1.56] : [3.6, 2.03]).map((v) => v * k), c = card(t, w, h, h / 2 - .06, i ? b.v > 0 : b.v < 0); c.rotation.y = -b.g.rotation.y; b.g.add(c); }));
+    const sheet = projectorCard(P, view, 78); sheet.material = P.material(sheet, view, view, { depth: false }); street.scene.add(sheet); street.scene.background = null;
+    for (const s of [scene, street.scene]) s.updateMatrixWorld(true);
+    // Phones hide the lamp, so the wall behind it must be the clean one. The painted shade and cord are fuller than the modelled
+    // ones: for this one look the lamp stands in a little larger, so the wall knows to drop the painted lamp all round it.
+    const lv = lamp.visible, kept = lamp.children.map((c) => c.scale.clone()); lamp.visible = true; lamp.children.forEach((c, i) => c.scale.set(i ? 1.45 : 9, i ? 1.6 : 1, i ? 1.45 : 9)); lamp.updateMatrixWorld(true);
+    P.depth(stage.renderer, [scene, street.scene], [me.root, ...loose]); lamp.visible = lv; lamp.children.forEach((c, i) => c.scale.copy(kept[i])); lamp.updateMatrixWorld(true);
+    // Ethan, painted: frames cut from paintings of the table crop (tools/patch.py), on a card where he sits
+    P.load('paint/me/type.webp').then((t) => { if (!t) return; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; meCard = projectorCard(P, t, 4.7, { rect: ME_RECT, pivot: [.47, .62], overlay: true, order: -1, segs: 32 }); breathe(meCard.material); meCard.userData.frames = { type: t }; scene.add(meCard);
+      const [x, y, w, h] = ME_RECT, R = [x + 380 / 2048 * w, y + 200 / 2048 * h, w / 2, h / 2], px = x + .47 * w, py = y + .62 * h; // the upper-body crop the poses were painted on
+      const H = 2 * 4.7 * Math.tan(P.cam.fov * PI / 360), W = H * P.cam.aspect; meHead = new THREE.Object3D(); meHead.position.set((R[0] + .53 * R[2] - px) * W, -(R[1] + .13 * R[3] - py) * H, 0); meCard.add(meHead);
+      Promise.all(['paint/me/tw.json', ...(/rig/.test(location.search) ? ['paint/me/tw-rig.json'] : [])].map((u) => fetch(u).then((r) => r.ok ? r.json() : {}).catch(() => ({})))).then((ws) => { const TW = Object.assign({}, ...ws); // ?rig: 3D-driven in-betweens (pilot)
+      const names = [...FACES, ...Object.values(TW).flat()];
+      Promise.all(names.map((n) => P.load(`paint/me/${FACES.includes(n) ? '' : 'tw/'}${n}.webp`))).then((ts) => { const frames = {}; ts.forEach((f, i) => { if (f) { f.wrapS = f.wrapT = THREE.ClampToEdgeWrapping; frames[names[i]] = f; } });
+        const mk = (o) => { const c = projectorCard(P, ts.find(Boolean), 4.7, { rect: R, pivot: [(px - R[0]) / R[2], (py - R[1]) / R[3]], overlay: true, order: o, segs: 24 }); c.position.set(0, 0, 0); c.quaternion.identity(); c.visible = false; breathe(c.material); meCard.add(c); return c; };
+        meOld = mk(-.75); meFace = mk(-.5); meFace.userData.frames = frames; meFace.userData.tw = TW;
+        P.load('paint/me/type-low.webp').then((lo) => { if (!lo || !frames.base) return; lo.wrapS = lo.wrapT = THREE.ClampToEdgeWrapping; meCard.material.map = lo; meCard.material.needsUpdate = true; faceShow(meFace, 'base', 1); }); }); }); });
+    cast(scene); street.scene.traverse((o) => { if (o.isMesh && o !== sheet && !far.has(o) && !street.people.some((p) => p.g === o || p.g.getObjectById(o.id)) && !street.boats.some((b) => b.g.getObjectById(o.id))) o.material = P.material(o, view, view, { depth: false }); });
+  });
+}

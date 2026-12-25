@@ -23,21 +23,16 @@ h1{font-size:clamp(2.6rem,6vw,5rem)}h2{font-size:clamp(2.1rem,4.4vw,3.6rem);max-
 p{font-size:clamp(1.06rem,1.25vw,1.22rem);line-height:1.65;color:var(--ink-2);max-width:30em;text-wrap:pretty}
 .pin.low{justify-content:flex-end;padding-bottom:9vh}.shade{text-shadow:0 1px 30px oklch(.14 .03 40/.8),0 0 4px oklch(.14 .03 40/.5)}
 #from{margin-top:1.4rem}#bio{margin-top:1.9rem}#bio p+p{margin-top:1rem}
-#s1{height:112vh}#fly{height:90vh}#s2a{height:110vh}#t2{height:70vh}#s2b{height:120vh}#s3a{height:110vh}#t3{height:60vh}#s3b{height:110vh}#t5{height:110vh}#s4a{height:110vh}#t6{height:20vh}#s4b{height:130vh}#t8{height:10vh}#t9{height:180vh}#s5a{height:110vh}#t10{height:20vh}#s5b{height:200vh}#t11{height:10vh}#s6{height:470vh}.city{transition:color .8s,text-shadow .8s;color:inherit;opacity:.62}.city.lit{opacity:1;color:#ffdcae;text-shadow:0 0 18px oklch(.82 .1 70/.45),0 1px 30px oklch(.14 .03 40/.8)}#end{height:70vh}
+#s1{height:100vh;height:100svh}#fly{height:90vh}#s2a{height:110vh}#t2{height:70vh}#s2b{height:120vh}#s3a{height:110vh}#t3{height:60vh}#s3b{height:110vh}#t5{height:110vh}#s4a{height:110vh}#t6{height:20vh}#s4b{height:130vh}#t8{height:10vh}#t9{height:180vh}#s5a{height:110vh}#t10{height:20vh}#s5b{height:200vh}#t11{height:10vh}#s6{height:470vh}.city{transition:color .8s,text-shadow .8s;color:inherit;opacity:.62}.city.lit{opacity:1;color:#ffdcae;text-shadow:0 0 18px oklch(.82 .1 70/.45),0 1px 30px oklch(.14 .03 40/.8)}#end{height:70vh}
 #s4b b{font-weight:600}.t1{color:#ffab8c}.t2{color:#ffdd98}.t3{color:#a3edc5}
 #s2b p{max-width:27em}
 #how{display:inline-flex;align-items:center;gap:.5rem;margin-top:2.4rem;color:var(--ink);font-weight:600;text-decoration:none}
 #how svg{width:1.2rem;height:1.2rem;fill:none;stroke:#f2b25c;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #t12{height:60vh}#s7a{height:160vh}#t13{height:128vh}#s7b{height:240vh}#t14{height:7vh}#s8{height:105vh}
-/* the ending plays by itself: its lines fade in and out with it, centred over the sky */
-.ending{align-items:center;text-align:center;justify-content:center;padding-top:34vh}
-.ending .beat{grid-area:1/1;opacity:0;transition:opacity 1.4s ease}.ending .beat.lit{opacity:1}
-.ending{display:grid;align-content:start;justify-items:center}
 #turn{font-family:var(--display);font-size:clamp(1.3rem,2.1vw,1.85rem);line-height:1.35;color:var(--ink);max-width:26em;text-wrap:balance}
 #bridge{font-family:var(--display);font-size:clamp(1.5rem,2.6vw,2.2rem);line-height:1.3;color:var(--ink);max-width:22em}
 #north p{font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:.85rem;color:#f2d29c;margin:0 auto .7rem}
 #north h2{max-width:12em;margin:0 auto}
-@media (prefers-reduced-motion:reduce){.ending .beat{transition:none}}
 @media (max-width:640px){#scrim{background:linear-gradient(0deg,transparent 20%,oklch(.16 .03 40/.5) 45%,oklch(.16 .03 40/.5) 85%,oklch(.16 .03 40/.2))}}
 #watch{display:inline-flex;align-items:center;gap:.7rem;margin-top:2.2rem;padding:.85rem 1.35rem .85rem 1.1rem;border:1px solid oklch(.96 .012 90/.45);border-radius:999px;background:oklch(.16 .03 40/.45);color:var(--ink);font:600 1rem var(--body);cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);text-shadow:none;align-self:flex-start;transition:background .2s,border-color .2s}
 #watch:hover,#watch:focus-visible{background:oklch(.16 .03 40/.7);border-color:#f2b25c}
@@ -59,38 +54,9 @@ p{font-size:clamp(1.06rem,1.25vw,1.22rem);line-height:1.65;color:var(--ink-2);ma
     <p id="from">Los Angeles born and raised, now based on the East Coast.</p>
     <div id="bio"><p>I've always been drawn to people who build things that last.</p>
     <p>I've spent the past few years in healthcare, software, and technology, mostly in operational and advisory roles, helping people turn big plans into working businesses.</p></div>
-    <button id="watch" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4q0-2 2-1l13 8q1.5 1 0 2L8 21q-2 1-2-1Z"/></svg>Watch “This is my story” <small>2:00</small></button>
-    <a id="how" href="#s2a">Scroll to learn how I got here<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5"/></svg></a></div></section>
-  <section id="fly"></section>
-  <section id="s2a"><div class="pin shade"><h2>I grew up in a shop that sold time.</h2></div></section>
-  <section id="t2"></section>
-  <section id="s2b"><div class="pin shade"><p>It was a mom-and-pop, one of the millions of small businesses that make up the backbone of America—built on a dream. It taught me what makes a business grow, what holds it back, and what an hour is worth. Watching the world change around it taught me to look for what's coming next.</p></div></section>
-  <section id="s3a"><div class="pin shade"><h2>We sold time.</h2></div></section>
-  <section id="t3"></section>
-  <section id="s3b"><div class="pin shade"><h2>But time moved&nbsp;on.</h2></div></section>
-  <section id="t5"></section>
-  <section id="s4a"><div class="pin shade"><h2>Then the whole world&nbsp;stopped.</h2></div></section>
-  <section id="t6"></section>
-  <section id="s4b"><div class="pin shade"><p>COVID showed me how tightly <b class="t1">health</b>, <b class="t2">business</b>, and <b class="t3">technology</b> are woven together, and how precious time is.</p></div></section>
-  <section id="t8"></section>
-  <section id="t9"></section>
-  <section id="s5a"><div class="pin shade"><h2>Then I met people who don't just go through the&nbsp;motions.</h2></div></section>
-  <section id="t10"></section>
-  <section id="s5b"><div class="pin low shade"><p>Building startups with people as passionate as I was put my accountability, speed, and quality to the test.</p></div></section>
-  <section id="t11"></section>
-  <section id="s6"><div class="pin shade"><h2>So I went east.</h2><p><span class="city" data-lit="fE1@0">Los Angeles</span>, <span class="city" data-lit="fE2@.82">San Luis Obispo</span>, <span class="city" data-lit="fE3@.86">Philadelphia</span>, <span class="city" data-lit="fE4@.84">New&nbsp;York</span>. Every stop surrounded me with ambitious people and pushed me to grow.</p></div></section>
-  <section id="t12"></section>
-  <section id="s7a"><div class="pin shade"><h2>New York was massive. It made me feel&nbsp;small.</h2></div></section>
-  <section id="t13"></section>
-  <section id="s7b"><div class="pin shade"><p>So I learned to break big things down. Today, I'm an Enterprise GTM professional working where strategy, operations, and growth meet, and building the systems that make them repeatable.</p></div></section>
-  <section id="t14"></section>
-  <section id="s8"><div class="pin shade ending">
-    <p class="beat" id="bridge" data-lit="fG2@.06-.28">Feeling that small had an upside. Nothing in that city got built by one&nbsp;person.</p>
-    <p class="beat" id="turn" data-lit="fG2@.33-.70">Now I don't start with how big something could be. I start with who it's for, and most of my decisions follow from&nbsp;that.</p>
-    <div class="beat" id="north" data-lit="fG2@.80"><p>What I work toward</p><h2>Making someone else's life&nbsp;easier</h2></div>
-  </div></section>
+    <button id="watch" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4q0-2 2-1l13 8q1.5 1 0 2L8 21q-2 1-2-1Z"/></svg>Watch “This is my story” <small>2:00</small></button></div></section>
 </main>
-<script>window.FILM = [{ clip: 'film/f1/', from: '#s1', span: 48 }, { clip: 'film/f2a/', span: 85 }, { clip: 'film/f2b/', blend: 4, to: '#s2a' }, { clip: 'film/f3/', from: '#s2a', to: '#s2b' }, { clip: 'film/f4/', from: '#s2b', to: '#t3' }, { clip: 'film/f5/', span: 100, haze: .35 }, { clip: 'film/f6/', span: 110, haze: .35 }, { clip: 'film/f7/', to: '#t8', haze: .35 }, { clip: 'film/fA/', span: 70, haze: .35 }, { clip: 'film/fB/', span: 110, haze: .35 }, { clip: 'film/fC/', span: 110, haze: .35 }, { clip: 'film/fD/', span: 130, haze: .35, focus: [[0, .5], [.12, .55], [.45, .43], [.55, .43], [.8, .65], [1, .65]] }, { clip: 'film/fE1/', span: 75, haze: .35, focus: [[0, .65], [.45, .5]] }, { clip: 'film/fE2/', span: 150, haze: .6 }, { clip: 'film/fE3/', span: 120, haze: .6 }, { clip: 'film/fE4/', span: 150, haze: .35 }, { clip: 'film/fF1/', span: 150, haze: .35 }, { clip: 'film/fF2/', span: 200, haze: .35 }, { clip: 'film/fF3/', span: 120, haze: .35 }, { clip: 'film/fG1/', blend: 80, span: 130, haze: .3 }, { clip: 'film/fG2/', span: 1, auto: 20, haze: 0 }];</script>
+<script>window.FILM = [{ clip: 'film/f1/', from: '#s1', span: 1 }];</script>
 <dialog id="movie" aria-label="This is my story, a 2-minute film">
   <button class="close" type="button" aria-label="Close film">×</button>
   <button class="unmute" type="button" hidden>Tap for sound</button>

@@ -6,7 +6,11 @@
 // so clouds and brushwork come through while the page keeps its own palette and its scroll-driven colour changes.
 import * as THREE from 'three';
 
-export const PAINT = {
+// New paintings only show with ?look=gen or ?look=paint until the user approves them (PLAN.md rule).
+const TRY = typeof location !== 'undefined' && /look=(gen|paint)/.test(location.search);
+export const PAINT = !TRY ? {} : {
+  'home:sky': { src: 'paint/test-la-sky.jpg', amt: .9 },   // TEST: the set-A LA sky, free, to judge the look before spending credits
+  'home:backdrop': { src: 'paint/test-la-backdrop.jpg' },  // TEST: the set-A LA frame, observatory painted out, as the opening view
   // Blender models (UV-mapped, 1 UV unit = 1 model unit; `repeat` sets how many model units one tile covers, inverted)
   //   'obs:wall' 'obs:trim' 'obs:copper' 'obs:dark'   observatory (Home)
   //   'orch:wood' 'orch:pale' 'orch:dark'         orchestra (Systems): 'wood' is each instrument's main colour (brass on the brass), so give it keepTint: true

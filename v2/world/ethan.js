@@ -14,15 +14,54 @@ export const REST = {
 
 /* the head: an egg and a jaw melted into one surface, so the drawn face can wrap it exactly */
 const hit = (d, c, r) => { const ox = -c[0] / r[0], oy = -c[1] / r[1], oz = -c[2] / r[2], x = d.x / r[0], y = d.y / r[1], z = d.z / r[2], A = x * x + y * y + z * z, B = ox * x + oy * y + oz * z, C = ox * ox + oy * oy + oz * oz - 1, q = B * B - A * C; return q < 0 ? 0 : (-B + Math.sqrt(q)) / A; };
-export const skull = (d) => { const a = hit(d, [0, 0, 0], [.111, .137, .12]), b = hit(d, [0, -.06, .02], [.088, .08, .089]), k = .014, h = clamp(.5 + .5 * (a - b) / k); return b + (a - b) * h + k * h * (1 - h); };
+const egg = (d) => { const a = hit(d, [0, 0, 0], [.111, .137, .12]), b = hit(d, [0, -.06, .02], [.088, .08, .089]), k = .014, h = clamp(.5 + .5 * (a - b) / k); return b + (a - b) * h + k * h * (1 - h); };
 
-const AZ = .98, TOP = .66, LOW = -.98, PX = 430, CW = Math.round(AZ * 2 * PX), CH = Math.round((TOP - LOW) * PX), INK = '#17110f';
+/* The modelled head (blender/head.py -> models/head.glb): skin, hair and ears, in this file's head space. The skin was cast
+   from the head's origin on a regular grid of directions, so its vertices are also a table of how far the surface is in each
+   direction: `skull(d)` reads it, and the drawn face and HORUS's implants sit on the new surface. Falls back to the egg. */
+const HG = { nu: 121, nv: 89 }, HEAD = await (async () => {
+  if (!/head=new/.test(location.search)) return null;   // off by default: the user preferred the original head (2026-12-14)
+  try {
+    const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js')]);
+    const draco = new DRACOLoader().setDecoderPath(new URL('./vendor/three/addons/libs/draco/gltf/', import.meta.url).href);
+    const gl = await new GLTFLoader().setDRACOLoader(draco).loadAsync(new URL('./models/head.glb', import.meta.url).href); draco.dispose();
+    const G = {}; gl.scene.traverse((o) => { if (o.isMesh) { o.updateWorldMatrix(true, false); G[o.name] = o.geometry.applyMatrix4(o.matrixWorld); } });
+    const T = new Float32Array(HG.nu * HG.nv), p = G.head_skin.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const r = v.length(), a = Math.atan2(v.x, v.z), e = Math.asin(clamp(v.y / r, -1, 1)), iu = Math.round((a + Math.PI) / (2 * Math.PI) * (HG.nu - 1)), iv = Math.round((e + Math.PI / 2) / Math.PI * (HG.nv - 1)); T[iv * HG.nu + iu] = r; if (iu === 0) T[iv * HG.nu + HG.nu - 1] = r; if (iu === HG.nu - 1) T[iv * HG.nu] = r; }
+    for (const iv of [0, HG.nv - 1]) { let m = 0; for (let iu = 0; iu < HG.nu; iu++) m = Math.max(m, T[iv * HG.nu + iu]); T.fill(m, iv * HG.nu, iv * HG.nu + HG.nu); }
+    return { G, T };
+  } catch (e) { console.warn('head.glb did not load; using the simple head', e); return null; }
+})();
+export const skull = HEAD ? (d) => {
+  const l = Math.hypot(d.x, d.y, d.z), fu = (Math.atan2(d.x, d.z) + Math.PI) / (2 * Math.PI) * (HG.nu - 1), fv = (Math.asin(clamp(d.y / l, -1, 1)) + Math.PI / 2) / Math.PI * (HG.nv - 1);
+  const u0 = Math.min(HG.nu - 2, fu | 0), v0 = Math.min(HG.nv - 2, fv | 0), a = fu - u0, b = fv - v0, T = HEAD.T, i = v0 * HG.nu + u0;
+  return (T[i] * (1 - a) + T[i + 1] * a) * (1 - b) + (T[i + HG.nu] * (1 - a) + T[i + HG.nu + 1] * a) * b;
+} : egg;
+
+// where the drawn features sit (elevation, radians), on the modelled head or the egg
+const FY = HEAD ? { eye: .058, mouth: -.66, blush: -.3 } : { eye: .035, mouth: -.475, blush: -.2 };
+const AZ = .98, TOP = .66, LOW = -1.06, PX = 430, CW = Math.round(AZ * 2 * PX), CH = Math.round((TOP - LOW) * PX), INK = '#17110f';
+// Painted face (?face=paint): a front-view painting remapped onto the head's face patch. PF.fit sets where the painting's
+// eyes sit (px, in a 900-wide copy) and how much taller than wide its face is drawn (ry).
+export const PF = { want: /face=paint/.test(location.search), base: null, fit: { cx: 460, eyeY: 285, half: 122.5, ry: 1.25, mx: 330, my: 380, rx: 335, rh: 375 } };
+function remapFace(im) {
+  const W = im.width, H = im.height, k = W / 900, F = PF.fit, sc = document.createElement('canvas'); sc.width = W; sc.height = H; const sx = sc.getContext('2d'); sx.drawImage(im, 0, 0); const sd = sx.getImageData(0, 0, W, H).data;
+  const out = document.createElement('canvas'); out.width = CW; out.height = CH; const ox = out.getContext('2d'), od = ox.createImageData(CW, CH), D = od.data, SX = F.half * k / .338, SY = SX * F.ry;
+  for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) {
+    const a = i / PX - AZ, e = TOP - j / PX, X = Math.sin(a) * Math.cos(e), Y = Math.sin(e), px = F.cx * k + X * SX, py = F.eyeY * k - (Y - Math.sin(FY.eye)) * SY;
+    if (px < 0 || py < 0 || px >= W - 1 || py >= H - 1) continue;
+    const s0 = ((py | 0) * W + (px | 0)) * 4, o = (j * CW + i) * 4, d = ((px - F.cx * k) / (F.rx * k)) ** 2 + ((py - F.my * k) / (F.rh * k)) ** 2;
+    D[o] = sd[s0]; D[o + 1] = sd[s0 + 1]; D[o + 2] = sd[s0 + 2]; D[o + 3] = 255 * (1 - ss(.72, 1, d));
+  }
+  ox.putImageData(od, 0, 0); return { canvas: out, skin: [sd, W, k] };
+}
 function drawFace(x, s, blink) {
+  if (PF.base) { x.clearRect(0, 0, CW, CH); x.drawImage(PF.base, 0, 0); return; }
   x.clearRect(0, 0, CW, CH); x.save(); x.translate(AZ * PX, TOP * PX); x.scale(PX, -PX); x.lineCap = x.lineJoin = 'round';
-  if (s.blush > .02) for (const k of [-1, 1]) { const g = x.createRadialGradient(k * .52, -.2, 0, k * .52, -.2, .24); g.addColorStop(0, `rgba(222,92,70,${.42 * s.blush})`); g.addColorStop(1, 'rgba(222,92,70,0)'); x.fillStyle = g; x.fillRect(k * .52 - .3, -.5, .6, .6); }
+  if (s.blush > .02) for (const k of [-1, 1]) { const g = x.createRadialGradient(k * .52, FY.blush, 0, k * .52, FY.blush, .24); g.addColorStop(0, `rgba(222,92,70,${.42 * s.blush})`); g.addColorStop(1, 'rgba(222,92,70,0)'); x.fillStyle = g; x.fillRect(k * .52 - .3, FY.blush - .3, .6, .6); }
   const op = s.open * (1 - blink);
   for (const k of [-1, 1]) {
-    const ex = k * .345, ey = .035;
+    const ex = k * .345, ey = FY.eye;
     if (s.happy > .5) { x.strokeStyle = INK; x.lineWidth = .036; x.beginPath(); x.moveTo(ex - .088, ey - .03); x.quadraticCurveTo(ex, ey + .12, ex + .088, ey - .03); x.stroke(); }
     else if (op < .16) { x.strokeStyle = INK; x.lineWidth = .03; x.beginPath(); x.moveTo(ex - .075, ey); x.quadraticCurveTo(ex, ey - .03, ex + .075, ey); x.stroke(); }
     else {
@@ -36,7 +75,7 @@ function drawFace(x, s, blink) {
     const y = .245 + s.by * .1, inY = y - s.ba * .105, outY = y + s.ba * .035 - .022, mid = y + .03 - Math.abs(s.ba) * .012, a = k * .205, b = k * .49; x.fillStyle = INK; x.beginPath(); x.moveTo(a, inY + .022); x.quadraticCurveTo(k * .35, mid + .03, b, outY + .006); x.quadraticCurveTo(k * .35, mid - .022, a, inY - .022); x.closePath(); x.fill();
   }
   /* mouth */
-  const my = -.475, w = s.mw, cy = my + s.mc * .062, ty = my - s.mc * .075;
+  const my = FY.mouth, w = s.mw, cy = my + s.mc * .062, ty = my - s.mc * .075;
   if (s.mo < .05 && s.grit < .3) {
     x.strokeStyle = '#8c4238'; x.lineWidth = .024; x.beginPath(); if (s.wob > .08) for (let i = 0; i <= 24; i++) { const u = i / 24 * 2 - 1; x[i ? 'lineTo' : 'moveTo'](u * w, my + s.mc * .05 * (u * u * 2 - 1) + Math.sin(u * 9) * .026 * s.wob); } else { x.moveTo(-w, cy); x.quadraticCurveTo(0, ty - s.mc * .03, w, cy); } x.stroke();
   } else {
@@ -61,9 +100,13 @@ export function makeEthan({ standing = false } = {}) {
   { const b = put(new THREE.CylinderGeometry(.062, .074, .055, 24, 1, true, PI / 2, PI), new THREE.MeshStandardMaterial({ color: '#eef0f1', roughness: .82, side: THREE.DoubleSide }), 0, .59, 0); b.scale.z = 1.08; } for (let i = 0; i < 4; i++) put(new THREE.SphereGeometry(.0068, 10, 8).scale(1, 1, .5), K.trim, 0, .41 - i * .1, [.139, .131, .121, .117][i]);
 
   /* head */
-  neck.position.set(0, .6, .006); body.add(neck); head.position.set(0, .145, 0); neck.add(head); const N = new THREE.Vector3(), sg = new THREE.SphereGeometry(1, 72, 54), sp = sg.attributes.position; for (let i = 0; i < sp.count; i++) { N.fromBufferAttribute(sp, i).normalize(); N.multiplyScalar(skull(N)); sp.setXYZ(i, N.x, N.y, N.z); } sg.computeVertexNormals(); put(sg, K.skin, 0, 0, 0, head).receiveShadow = true;
-  for (const s of [-1, 1]) { put(new THREE.SphereGeometry(.023, 16, 12).scale(.55, 1.2, .9), K.skin, s * .111, -.006, -.008, head); } put(new THREE.SphereGeometry(.0138, 18, 14).scale(.95, 1.02, 1), K.skin, 0, -.024, .1225, head).castShadow = false;
-  const hg = new THREE.SphereGeometry(1, 150, 110), hp = hg.attributes.position; for (let i = 0; i < hp.count; i++) { N.fromBufferAttribute(hp, i); const c = N.z, u = -N.x, front = .46 + .3 * u + .05 * u * u, line = c > 0 ? .02 + (front - .02) * ss(.12, .72, c) : .02 - .62 * ss(0, .75, -c), on = ss(line - .035, line + .075, N.y), top = ss(.15, .95, N.y), lift = top * (.022 + .013 * ss(-.2, .9, c) - .009 * u) + .0026 * Math.sin((u * .9 - c * .9) * 20 + N.y * 7) * ss(.45, .8, N.y), r = .098 + on * (.037 + lift); hp.setXYZ(i, N.x * r * .95, N.y * r * 1.07 + .002, N.z * r - .003); } hg.computeVertexNormals(); const hair = put(hg, K.hair, 0, 0, 0, head);
+  neck.position.set(0, .6, .006); body.add(neck); head.position.set(0, .145, 0); neck.add(head); const N = new THREE.Vector3(); let hair;
+  if (HEAD) { const G = HEAD.G; put(G.head_skin, K.skin, 0, 0, 0, head).receiveShadow = true; put(G.head_ear_l, K.skin, 0, 0, 0, head); put(G.head_ear_r, K.skin, 0, 0, 0, head); hair = put(G.head_hair, K.hair, 0, 0, 0, head); }
+  else {
+    const sg = new THREE.SphereGeometry(1, 72, 54), sp = sg.attributes.position; for (let i = 0; i < sp.count; i++) { N.fromBufferAttribute(sp, i).normalize(); N.multiplyScalar(skull(N)); sp.setXYZ(i, N.x, N.y, N.z); } sg.computeVertexNormals(); put(sg, K.skin, 0, 0, 0, head).receiveShadow = true;
+    for (const s of [-1, 1]) { put(new THREE.SphereGeometry(.023, 16, 12).scale(.55, 1.2, .9), K.skin, s * .111, -.006, -.008, head); } put(new THREE.SphereGeometry(.0138, 18, 14).scale(.95, 1.02, 1), K.skin, 0, -.024, .1225, head).castShadow = false;
+    const hg = new THREE.SphereGeometry(1, 150, 110), hp = hg.attributes.position; for (let i = 0; i < hp.count; i++) { N.fromBufferAttribute(hp, i); const c = N.z, u = -N.x, front = .46 + .3 * u + .05 * u * u, line = c > 0 ? .02 + (front - .02) * ss(.12, .72, c) : .02 - .62 * ss(0, .75, -c), on = ss(line - .035, line + .075, N.y), top = ss(.15, .95, N.y), lift = top * (.022 + .013 * ss(-.2, .9, c) - .009 * u) + .0026 * Math.sin((u * .9 - c * .9) * 20 + N.y * 7) * ss(.45, .8, N.y), r = .098 + on * (.037 + lift); hp.setXYZ(i, N.x * r * .95, N.y * r * 1.07 + .002, N.z * r - .003); } hg.computeVertexNormals(); hair = put(hg, K.hair, 0, 0, 0, head);
+  }
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const cx = cv.getContext('2d'), ft = new THREE.CanvasTexture(cv); ft.colorSpace = THREE.SRGBColorSpace; ft.anisotropy = 8;
   { const nx = 44, ny = 38, p = [], uv = [], ix = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const a = -AZ + 2 * AZ * i / nx, e = LOW + (TOP - LOW) * j / ny; N.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); N.multiplyScalar(skull(N) + .0012); p.push(N.x, N.y, N.z); uv.push(i / nx, j / ny); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); const f = put(g, new THREE.MeshStandardMaterial({ map: ft, transparent: true, roughness: .75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 0, 0, 0, head); f.castShadow = false; f.renderOrder = 2; }
 
@@ -82,7 +125,7 @@ export function makeEthan({ standing = false } = {}) {
   /* legs */
   const limb = (r0, len, m, x, y, par) => { const o = new THREE.Group(); o.position.set(x, y, 0); par.add(o); put(new THREE.CapsuleGeometry(r0, len, 6, 16), m, 0, -len / 2, 0, o); return o; }, legs = [-1, 1].map((s) => { const t = limb(.079, .42, K.jean, s * .092, -.03, root), k = limb(.06, .4, K.jean, 0, -.42, t); put(new RoundedBoxGeometry(.1, .085, .25, 3, .035), K.shoe, 0, -.435, .045, k); if (!standing) { t.rotation.x = -PI / 2 + .06; t.rotation.y = s * .06; k.rotation.x = PI / 2 - .02; } return [t, k]; });
 
-  const skin0 = new THREE.Color('#f0c09c'), skin1 = new THREE.Color('#d2452f'); let key = '', next = 2, blinkT = 9;
+  const skin0 = new THREE.Color('#f0c09c'), skin1 = new THREE.Color('#d2452f'); let key = '', next = 2, blinkT = 9; if (PF.want) { const im = new Image(); im.onload = () => { const r = remapFace(im), [sd, W, k] = r.skin, o = ((420 * k | 0) * W + (300 * k | 0)) * 4; PF.base = r.canvas; skin0.setRGB(sd[o] / 255, sd[o + 1] / 255, sd[o + 2] / 255, THREE.SRGBColorSpace); K.skin.color.copy(skin0); key = ''; }; im.src = 'ref/face/neutral.png'; };
   return {
     root, body, neck, head, hair, arms, legs, K,
     apply(s, t, dt) {

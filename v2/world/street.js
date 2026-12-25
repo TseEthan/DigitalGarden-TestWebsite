@@ -80,9 +80,11 @@ export function makeStreet() {
   const LOOKS = [['#d8563f', '#2d3850', '#d9a07a', '#2a1b15', 0], ['#3f6f8f', '#3a3633', '#8d5a3e', '#17110e', 1], ['#efe3c8', '#55708a', '#edc3a2', '#7a4a2a', 2], ['#2f4a44', '#26292d', '#c98f69', '#1d1512', 3], ['#e0a53a', '#33415c', '#f0cbae', '#b9702f', 4], ['#7d9cb8', '#4b4038', '#6f4530', '#120d0b', 5], ['#b7c7a0', '#3d4c63', '#e2b090', '#3b2519', 2], ['#8a4a5c', '#2b2d33', '#d8a37d', '#231712', 3]];
   const people = [[0, -5.5, -2.6, .62, .93], [1, 2.6, -3.3, -.7, .9], [4, -2.1, -3.9, .58, .88], [5, 6.5, -2.9, -.5, .92], [3, 9.5, -4.2, -.62, .88], [2, -9.5, -3.5, .55, .9], [6, -12, -4.4, .48, .86]].map(([i, x, z, v, k]) => walker(LOOKS[i], x, z, v, k));
 
+  // the far view (skyline, bridge, clouds) is kept out of the weld, so a painted view can hide it
+  const far = s.children.filter((o) => !near.has(o) && !people.some((p) => p.g === o) && !boats.some((b) => b.g === o) && !trees.includes(o)); for (const o of far) o.userData.moves = true;
   weld(s);
   const wrap = (o, w) => { if (o.position.x > w) o.position.x = -w; if (o.position.x < -w) o.position.x = w; };
-  return { scene: s, sun, tick(dt, t) {
+  return { scene: s, sun, people, boats, far, tick(dt, t) {
     if (odd++ % 3 === 0) sun.shadow.needsUpdate = true; // promenade shadows can lag a frame or two
     for (const p of people) { p.g.position.x += p.v * dt; wrap(p.g, 14); const f = t * Math.abs(p.v) / p.k * 4.6 + p.ph, a = Math.sin(f), c = Math.cos(f); p.b.position.y = Math.abs(c) * .03 - .02; [a, -a].forEach((q, i) => { p.legs[i][0].rotation.x = -q * .5; p.legs[i][1].rotation.x = .1 + Math.max(0, (i ? c : -c)) * .75; p.arms[i].rotation.x = p.kind === 3 && i ? -1.1 : q * .42; }); p.dog?.legs.forEach((l, i) => { l.rotation.x = Math.sin(f * 1.7 + (i % 3 ? 0 : PI)) * .5; }); }
     for (const b of boats) { b.g.position.x += b.v * dt; wrap(b.g, 26); b.g.position.y = -.5 + Math.sin(t * 1.1 + b.v * 9) * .02; }

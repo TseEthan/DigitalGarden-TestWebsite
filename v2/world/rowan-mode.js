@@ -9,7 +9,7 @@
 //   materials) carries him from one to the other; the stick becomes the branch staff in its own frame (the cane and the
 //   staff share it: grip at the origin, tip down). After the first time it plays a 0.9 s version (localStorage);
 //   prefers-reduced-motion: a 0.4 s crossfade, no rise. Not while talking, reading, seated, on the stair or at a lever.
-// - Flight (rowan-flight.js, A3): the Warden follows the flight's pos and pose; keys Space up, Q down, Shift boost, T
+// - Flight (rowan-flight.js, A3): the Warden follows the flight's pos and pose; keys O up, P down, Space/Shift boost, T
 //   land, WASD/arrows to move; the mobile 'rowan:fly' { up, down, boost, land } events; the touch stick through lib.stick.
 //   E / Enter are held back while he flies so nothing is used by accident.
 // - Landing: flight.land(); when the feet touch, the mask runs back down, the staff becomes the stick, control returns.
@@ -157,14 +157,14 @@ export function rowanMode({ people, scene, camera, renderer, snd = null, reduce 
   if (btn) btn.addEventListener('click', (e) => { e.preventDefault(); toggle(); btn.blur(); });
   addEventListener('rowan:transform', () => toggle());
   const keys = new Set(), fly = { up: false, down: false, boost: false };
-  const FLY_KEYS = new Set(['Space', 'KeyQ', 'KeyC', 'ShiftLeft', 'ShiftRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+  const FLY_KEYS = new Set(['Space', 'KeyO', 'KeyP', 'ShiftLeft', 'ShiftRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
   const airborne = () => st.mode === 'loading' || st.mode === 'transform' || st.mode === 'flying' || st.mode === 'landing' || st.mode === 'revert';
   addEventListener('keydown', (e) => {
     if (st.mode === 'off' || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = e.target && e.target.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
     if (e.code === 'KeyT' && !e.repeat) { if (lib.busy && st.mode === 'walk') return; e.preventDefault(); e.stopImmediatePropagation(); toggle(); return; }
     if (!airborne()) return;
-    if (e.code === 'KeyE') { e.preventDefault(); e.stopImmediatePropagation(); keys.add('KeyE'); return; }   // E rises in the air (never interacts there)
+    if (e.code === 'KeyE') { e.preventDefault(); e.stopImmediatePropagation(); return; }   // E does nothing in the air (never interacts there)
     if (e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (FLY_KEYS.has(e.code)) { keys.add(e.code); if (e.code === 'Space') e.preventDefault(); }
   }, true);
@@ -328,7 +328,7 @@ export function rowanMode({ people, scene, camera, renderer, snd = null, reduce 
     flyIn.x = (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0);
     flyIn.y = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0);
     if (stk && (stk[0] || stk[1])) { flyIn.x = stk[0]; flyIn.y = stk[1]; }
-    flyIn.up = k('KeyE') || fly.up; flyIn.down = k('KeyQ') || k('KeyC') || fly.down; flyIn.boost = k('Space') || k('ShiftLeft') || k('ShiftRight') || fly.boost; /* 2026-12-25: Space speeds up (walking and flying), E up, Q/C down */ flyIn.land = false;
+    flyIn.up = k('KeyO') || fly.up; flyIn.down = k('KeyP') || fly.down; flyIn.boost = k('Space') || k('ShiftLeft') || k('ShiftRight') || fly.boost; /* 2026-12-25: Space speeds up (walking and flying), E up, Q/C down */ flyIn.land = false;
     if (lib.busy && st.mode === 'flying') { flyIn.x = flyIn.y = 0; flyIn.up = flyIn.down = false; }
     flyIn.flyTo = st.flyTo; st.flyTo = null;
     F.update(dt, flyIn);

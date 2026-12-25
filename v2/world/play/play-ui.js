@@ -32,7 +32,7 @@ export function makeUI(ctx, state) {
   const help = el('dialog', 'play-help'); help.setAttribute('aria-labelledby', 'playHelpH');
   help.innerHTML = `<h2 id="playHelpH">Controls</h2>
     <dl>${touch ? '<dt>Walk</dt><dd>Left thumb, anywhere low on the left; push to the edge to run</dd><dt>Look</dt><dd>Drag the room</dd><dt>Zoom</dt><dd>Pinch</dd><dt>Use</dt><dd>Tap the thing, or the round button</dd><dt>Go somewhere</dt><dd>Tap the floor</dd><dt>Transform</dt><dd>The star button (or Rowan’s portrait)</dd><dt>View</dt><dd>The eye button: first person or Rowan</dd><dt>Flying</dt><dd>Thumb flies; round buttons rise, descend, boost and land</dd>'
-      : '<dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</dt><dd>Walk</dd><dt><kbd>Space</kbd> (hold)</dt><dd>Walk faster</dd><dt>Drag</dt><dd>Look around</dd><dt>Click the floor</dt><dd>Walk there</dd><dt><kbd>E</kbd></dt><dd>Use</dd><dt><kbd>F</kbd></dt><dd>Look closer (walking)</dd><dt><kbd>T</kbd></dt><dd>Transform / land</dd><dt><kbd>V</kbd></dt><dd>First person / Rowan</dd><dt><kbd>Esc</kbd></dt><dd>Stop, put down, step back</dd><dt>Flying</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fly, <kbd>Space</kbd> boost, <kbd>E</kbd> up, <kbd>Q</kbd> down</dd>'}</dl>
+      : '<dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</dt><dd>Walk</dd><dt><kbd>Space</kbd> (hold)</dt><dd>Walk faster</dd><dt>Drag</dt><dd>Look around</dd><dt>Click the floor</dt><dd>Walk there</dd><dt><kbd>E</kbd></dt><dd>Use</dd><dt><kbd>F</kbd></dt><dd>Look closer (walking)</dd><dt><kbd>T</kbd></dt><dd>Transform / land</dd><dt><kbd>V</kbd></dt><dd>First person / Rowan</dd><dt><kbd>Esc</kbd></dt><dd>Stop, put down, step back</dd><dt>Flying</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fly, <kbd>Space</kbd> boost, <kbd>O</kbd> up, <kbd>P</kbd> down</dd>'}</dl>
     <label>Look speed <input type="range" min=".4" max="2" step=".1" data-p="sens"></label>
     <label><input type="checkbox" data-p="sway"> A little sway while walking</label>
     ${touch ? '<label>Thumb stick dead zone <input type="range" min="0" max=".35" step=".01" data-p="dead"></label><label><input type="checkbox" data-p="pad"> Arrow buttons instead of the thumb stick</label>' : ''}
@@ -70,8 +70,8 @@ export function makeUI(ctx, state) {
     walk: [['stick', 'Move'], ['drag', 'Look'], ['tap', 'Use'], ['transform', 'Transform']],
     fly: [['stick', 'Fly'], ['up', 'Up / down'], ['boost', 'Boost'], ['land', 'Land']],
   } : { /* 2026-12-25: Space speeds up; no beam or rewind */
-    walk: [[K('W', 'A', 'S', 'D'), 'Move · ' + K('Space') + ' run'], ['Drag', 'Look'], [K('E'), 'Use'], [K('T'), 'Transform'], [K('V'), 'View']],
-    fly: [[K('W', 'A', 'S', 'D'), 'Fly · ' + K('Space') + ' boost'], [K('E') + ' ' + K('Q'), 'Up / down'], [K('T'), 'Land']],
+    walk: [[K('W', 'A', 'S', 'D'), 'Move'], [K('Space'), 'Run'], [K('E'), 'Use'], [K('T'), 'Transform'], [K('V'), 'Camera'], ['<span class="rw-m">Drag</span>', 'Look']],
+    fly: [[K('W', 'A', 'S', 'D'), 'Fly'], [K('O') + K('P'), 'Up / down'], [K('Space'), 'Boost'], [K('T'), 'Land']],
   };
   const guide = el('aside', 'rw-guide' + (touch ? ' rw-touch' : '')); guide.setAttribute('aria-label', 'Controls'); guide.setAttribute('aria-live', 'polite');
   document.body.append(guide);
@@ -81,9 +81,9 @@ export function makeUI(ctx, state) {
   function rowanMode() { const r = window.__rowan; if (!r) return null; const m = r.mode; if (document.body.classList.contains('rowan-flying') || m === 'flying' || m === 'transforming' || m === 'landing' || m === 'reversing') return 'fly'; return 'walk'; } /* public names (A2): walk | transforming | flying | landing | reversing */
   function renderGuide() {
     const m = rowanMode() || 'walk', key = m + (window.__rowan ? '+r' : '') + (document.getElementById('characterBar')?.classList.contains('fp') ? '+fp' : ''); if (key === gKey) return; gKey = key; gMode = m;
-    const rows = ROWS[m].filter(([, w]) => (window.__rowan || !/Transform|View/.test(w)));
+    const rows = ROWS[m].filter(([, w]) => (window.__rowan || !/^(Transform|Camera)$/.test(w)));
     guide.dataset.mode = m;
-    guide.innerHTML = `<div class="rw-head"><b>${m === 'fly' ? 'Flying' : document.getElementById('characterBar')?.classList.contains('fp') ? 'First person' : 'Walking'}</b><button type="button" class="rw-set">Settings</button><button type="button" class="rw-x" aria-label="Hide the controls" title="Hide (the ? button brings them back)">×</button></div>`
+    guide.innerHTML = `<div class="rw-head"><b>${m === 'fly' ? 'Flying' : document.getElementById('characterBar')?.classList.contains('fp') ? 'First person' : 'Walking'}</b><button type="button" class="rw-set" aria-label="Settings" title="Settings">⚙</button><button type="button" class="rw-x" aria-label="Hide the controls" title="Hide (the ? button brings them back)">×</button></div>`
       + `<dl>${rows.map(([k, w]) => `<div><dt>${touch ? ICON[k] : k}</dt><dd>${w}</dd></div>`).join('')}</dl>`;
   }
   guide.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('rw-x')) { setGuideMin(true); helpBtn.focus({ preventScroll: true }); } if (b.classList.contains('rw-set')) helpBtn.onclick(); });

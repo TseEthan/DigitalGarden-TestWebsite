@@ -55,6 +55,10 @@ float projI(int i, vec3 pw, vec3 n, float s2, out vec2 uv, out float q, out floa
   uv = c.xy / c.w * 0.5 + 0.5; if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) return 0.0;
   float ndl = dot(n, normalize(uPP[i] - pw)); if (ndl <= 0.0) return 0.0;
   if (abs(pw.z) > ${ROOMZ.toFixed(2)} && (uPP[i].y > ${GLY.toFixed(2)}) != (pw.y > ${(GLY - .05).toFixed(2)})) return 0.0; // the end rooms: a painting made on one floor doesn't paint the other floor through the stairwell or the balcony door (it saw those surfaces steeply, and smeared them)
+#if REALK > 0
+  if (abs(pw.z) > ${(ROOMZ + .7).toFixed(2)} && abs(uPP[i].z) < ${(ROOMZ + .3).toFixed(2)}) return 0.0;
+  if (abs(pw.z) > 20.04 && abs(pw.z) < 20.86 && abs(n.z) < 0.5) return 0.0; // the end walls' reveals and soffits, inside the wall's thickness: every photo saw them edge-on (stair-stepped smears); the photo-matched stone shows // the real look (2026-12-25): inside the reading rooms, only photos taken in them; a hall photo saw those walls through an arch or the balcony door, edge-on, and stretched a sliver across them
+#endif
   float d = dot(pw - uPP[i], uPF[i]), fi = float(i), inv = texture(uPDA, vec3(uv, fi)).r, sd = inv > 0.0 ? 1.0 / inv : 1e5;
   float vis = uLoose > 0.5 ? 1.0 - smoothstep(0.3, 0.5, d - sd) : 1.0 - smoothstep(0.02 + 0.01 * d, 0.06 + 0.02 * d, d - sd); if (vis <= 0.0) { oc = ndl / max(d, 0.5); return 0.0; } sn = 1.0; // bookcases: paint reaches into the gaps between books
   vec2 e = min(uv, 1.0 - uv); float w = vis * smoothstep(0.0, 0.1, ndl) * smoothstep(0.0, REALK > 0 ? 0.03 : 0.012, min(e.x, e.y)); q = ndl / max(d, 0.5);
@@ -78,7 +82,7 @@ vec3 fillI(int i, vec3 pw, vec3 n, vec2 uv, out float ok) { // paint for a patch
   ok = 0.0; vec3 O = uPP[i], F = uPF[i], R = normalize(cross(F, vec3(0.0, 1.0, 0.0))), Up = cross(R, F);
   float pn = dot(pw - O, n), fi = float(i); vec2 px = 1.0 / vec2(textureSize(uPDA, 0).xy); vec3 acc = vec3(0.0); float ws = 0.0;
   for (int dir = 0; dir < 4; dir++) { vec2 st = dir == 0 ? vec2(px.x, 0.0) : dir == 1 ? vec2(-px.x, 0.0) : dir == 2 ? vec2(0.0, px.y) : vec2(0.0, -px.y); float k = 2.0;
-    for (int j = 0; j < 12; j++) { if (onPl(fi, uv + st * k, F, R, Up, n, pn) && onPl(fi, uv + st * (k + 5.0), F, R, Up, n, pn)) { // two steps on the wall in a row: past the painted edge of the object, which never lines up exactly with its shape
+    for (int j = 0; j < (REALK > 0 ? 8 : 12); j++) { if (onPl(fi, uv + st * k, F, R, Up, n, pn) && onPl(fi, uv + st * (k + 5.0), F, R, Up, n, pn)) { // two steps on the wall in a row: past the painted edge of the object, which never lines up exactly with its shape
         float wt = 1.0 / k; acc += toLin(textureLod(uPTA, vec3(uv + st * (k + 5.0), fi), 1.6).rgb) * wt; ws += wt; break; }
       k *= 1.42; } }
   if (ws > 0.0) ok = 1.0; return ws > 0.0 ? acc / ws : vec3(0.0); }

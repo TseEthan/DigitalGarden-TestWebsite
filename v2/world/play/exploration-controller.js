@@ -14,7 +14,7 @@
 //    window 'rowan:fly' { up, down, boost, land } (booleans, sent on every change); Transform dispatches 'rowan:transform'.
 //    Add more with addAction({ cls, label, svg, show: () => bool, hold: (on) => {} }).
 //
-// Keys while flying (rowan-mode.js): W A S D fly, Space or Shift boost, E up, Q or C down, T land. No beam and no time
+// Keys while flying (rowan-mode.js): W A S D fly, Space or Shift boost, O up, P down, T land. No beam and no time
 // reversal (removed 2026-12-25).
 //  - C also descends (as Q does in rowan-mode.js). Ctrl is deliberately not a descend key: Ctrl+W closes the tab,
 //    Ctrl+D bookmarks, Ctrl+S saves, and browsers do not let a page stop Ctrl+W.
@@ -154,8 +154,8 @@ export function makeController(ctx, state, ui) {
   const rowanWalking = () => char() === 'rowan' && !rowanFlying() && !!window.__rowan && window.__rowan.mode === 'walk';
   addAction({ cls: 'ctl-transform', label: 'Transform', svg: SVG.transform, show: rowanWalking, hold: (v) => { if (v && rowanWalking()) window.dispatchEvent(new CustomEvent('rowan:transform', { detail: { source: 'touch' } })); } });
   addAction({ cls: 'ctl-run', label: 'Hold to run', svg: SVG.run, show: () => char() !== 'rowan' && grounded() && (joy.id !== null || !!ctx.path || !!ctx.stair), hold: (v) => { runHeld = v; runBtn = v && !ctx.FP; keysFromStick(); } });
-  addAction({ cls: 'ctl-up', label: 'Rise', svg: SVG.up, show: () => ctx.OWL || rowanFlying(), hold: (v) => { if (rowanFlying()) sendFly('up', v); else { if (v) ctx.cancel(); setKey('KeyE', v); } } });
-  addAction({ cls: 'ctl-down', label: 'Descend', svg: SVG.down, show: () => ctx.OWL || rowanFlying(), hold: (v) => { if (rowanFlying()) sendFly('down', v); else { if (v) ctx.cancel(); setKey('KeyQ', v); } } });
+  addAction({ cls: 'ctl-up', label: 'Rise', svg: SVG.up, show: () => ctx.OWL || rowanFlying(), hold: (v) => { if (rowanFlying()) sendFly('up', v); else { if (v) ctx.cancel(); setKey('KeyO', v); } } });
+  addAction({ cls: 'ctl-down', label: 'Descend', svg: SVG.down, show: () => ctx.OWL || rowanFlying(), hold: (v) => { if (rowanFlying()) sendFly('down', v); else { if (v) ctx.cancel(); setKey('KeyP', v); } } });
   addAction({ cls: 'ctl-boost', label: 'Boost', svg: SVG.boost, show: () => rowanFlying(), hold: (v) => sendFly('boost', v) });
   addAction({ cls: 'ctl-land', label: 'Land', svg: SVG.land, show: () => rowanFlying(), hold: (v) => sendFly('land', v) });
 

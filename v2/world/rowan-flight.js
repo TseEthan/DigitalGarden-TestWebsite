@@ -17,7 +17,7 @@
 // - Input (keyboard, mobile buttons, clicks) comes in through update(dt, input):
 //   { x, y: move (-1..1; y forward), up, down, boost, land (true on the frame T is pressed), flyTo: {x, y, z, land} | null,
 //     look: { dx, dy } (radians, camera orbit), yaw: camera yaw if the caller owns it }
-//   keyInput(set) turns a Set of KeyboardEvent.code values into that (E up, Q/C down, Space or Shift boost, WASD / arrows, T).
+//   keyInput(set) turns a Set of KeyboardEvent.code values into that (O up, P down, Space or Shift boost, WASD / arrows, T).
 // - Clicks (input.flyTo): a route over a coarse 40 cm grid (A*, weighted, worked in 6 ms slices while he hovers a moment,
 //   at most 400 ms of work), shortened to straight legs the capsule clears, then flown with the same physics; no route:
 //   the straight line. route / routeInfo show the plan; planRoute(from, to) plans on demand; noRoute = true forces the
@@ -124,7 +124,7 @@ export function createFlight({ scene, camera, room = {}, lib = (typeof window !=
   const S = { mode: 'off', floor: 0, speed: 0, airborne: false, t: 0, steps: 0, blocked: 0, contacts: 0 };
   const P = new THREE.Vector3(), P0 = new THREE.Vector3(), V = new THREE.Vector3(), A = new THREE.Vector3(); // feet position (sim), previous step, velocity, its rate of change
   const pos = new THREE.Vector3(), vel = V; // pos: render position (interpolated)
-  let vy = 0, ay = 0, holdY = 0, yaw = 0, yawRate = 0, acc = 0, want = 0, wantH = 0, route = null, planner = null, ri = 0, routeInfo = null, routeBest = 1e9, routeStall = 0, replanned = false, flyTo = null, landT = null, lastLandKey = false, previewAt = 0;
+  let assist = 0, vy = 0, ay = 0, holdY = 0, yaw = 0, yawRate = 0, acc = 0, want = 0, wantH = 0, route = null, planner = null, ri = 0, routeInfo = null, routeBest = 1e9, routeStall = 0, replanned = false, flyTo = null, landT = null, lastLandKey = false, previewAt = 0;
   const pose = { tilt: 0, bank: 0, yaw: 0, head: 0, shoulders: 0, hips: 0, com: new THREE.Vector3() };
   const landingTarget = { x: 0, y: 0, z: 0, valid: false, floor: 0 };
   const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), yaw: 0, pitch: -.18, dist: 4.2, jump: 0 };
@@ -277,6 +277,13 @@ export function createFlight({ scene, camera, room = {}, lib = (typeof window !=
       else { const tgt = holdY + drift(S.t, 1) * .06; vyT = clamp((tgt - P.y) * 2.6, -SPEED.descent, SPEED.ascent); }
       const fl = floorAt(P.x, P.z, P.y); if (holdY < fl + .05) holdY = fl + .05; holdY = Math.min(holdY, CEIL - TALL - .05);
     } else vyT = 0;
+    // openings (2026-12-25): flying at an arch or a door a little too high or too low, he eases to the height where he fits,
+    // instead of bumping off; only while moving under his own steam, not when rising or sinking on purpose
+    if (S.mode === 'flying' && !vyRoute && !inp.up && !inp.down && !flyTo && Math.hypot(tx, tz) > .5 && S.steps % 4 === 0) {
+      const tl = Math.hypot(tx, tz), ux = tx / tl, uz = tz / tl, far = .45 + Math.min(1.6, Math.hypot(V.x, V.z) * .4);
+      const clearAt = (y) => { for (let d = .2; d <= far + 1e-6; d += .2) if (!fits(P.x + ux * d, y, P.z + uz * d)) return false; return true; };
+      if (!clearAt(P.y)) for (let q = 1; q <= 9; q++) { let hit = null; for (const sg of [1, -1]) { const y = P.y + sg * q * .1; if (y >= floorAt(P.x, P.z, P.y) && y + TALL < CEIL && fits(P.x, y, P.z) && clearAt(y)) { hit = y; break; } } if (hit !== null) { holdY = hit; vyT = clamp((hit - P.y) * 4, -SPEED.descent, SPEED.ascent); assist++; break; } }
+    }
     if (S.mode === 'landed' || S.mode === 'off') { S.speed = 0; return; }
     // velocity follows its target through a critically damped spring (no jump in acceleration): to cruise in ~0.65 s,
     // to a stop in ~0.55 s
@@ -353,7 +360,7 @@ export function createFlight({ scene, camera, room = {}, lib = (typeof window !=
   }
 
   const api = {
-    get state() { return S.mode; }, info: S, pos, vel, pose, cam, landingTarget, grid,
+    get state() { return S.mode; }, get assist() { return assist; }, info: S, pos, vel, pose, cam, landingTarget, grid,
     get canLand() { return landingTarget.valid; },
     get route() { return route; }, get routeInfo() { return routeInfo; }, planRoute,
     get sim() { return P; }, get vy() { return vy; }, get holdY() { return holdY; }, body,
@@ -392,5 +399,5 @@ export function createFlight({ scene, camera, room = {}, lib = (typeof window !=
 export function keyInput(keys) {
   const k = (c) => keys.has(c);
   return { x: (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0), y: (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0),
-    up: k('KeyE'), down: k('KeyQ') || k('KeyC'), boost: k('Space') || k('ShiftLeft') || k('ShiftRight') || k('Shift'), land: k('KeyT') };
+    up: k('KeyO'), down: k('KeyP'), boost: k('Space') || k('ShiftLeft') || k('ShiftRight') || k('Shift'), land: k('KeyT') };
 }

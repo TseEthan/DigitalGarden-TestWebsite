@@ -46,6 +46,7 @@ p{font-size:clamp(1.06rem,1.25vw,1.22rem);line-height:1.65;color:var(--ink-2);ma
 #movie::backdrop{background:#000}
 #movie video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
 #movie .close{position:absolute;top:max(1rem,env(safe-area-inset-top));right:1rem;width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid oklch(.96 .012 90/.4);background:oklch(.16 .03 40/.6);color:var(--ink);font:400 1.5rem/1 var(--body);cursor:pointer;z-index:2}
+#movie .unmute{position:absolute;left:50%;top:max(1rem,env(safe-area-inset-top));transform:translateX(-50%);padding:.6rem 1.1rem;border-radius:999px;border:1px solid #f2b25c;background:oklch(.16 .03 40/.75);color:var(--ink);font:600 .95rem var(--body);cursor:pointer;z-index:2}
 #movie .close:hover,#movie .close:focus-visible{border-color:#f2b25c}
 </style>
 <link rel="stylesheet" href="./nav.css">
@@ -92,18 +93,25 @@ p{font-size:clamp(1.06rem,1.25vw,1.22rem);line-height:1.65;color:var(--ink-2);ma
 <script>window.FILM = [{ clip: 'film/f1/', from: '#s1', span: 48 }, { clip: 'film/f2a/', span: 85 }, { clip: 'film/f2b/', blend: 4, to: '#s2a' }, { clip: 'film/f3/', from: '#s2a', to: '#s2b' }, { clip: 'film/f4/', from: '#s2b', to: '#t3' }, { clip: 'film/f5/', span: 100, haze: .35 }, { clip: 'film/f6/', span: 110, haze: .35 }, { clip: 'film/f7/', to: '#t8', haze: .35 }, { clip: 'film/fA/', span: 70, haze: .35 }, { clip: 'film/fB/', span: 110, haze: .35 }, { clip: 'film/fC/', span: 110, haze: .35 }, { clip: 'film/fD/', span: 130, haze: .35, focus: [[0, .5], [.12, .55], [.45, .43], [.55, .43], [.8, .65], [1, .65]] }, { clip: 'film/fE1/', span: 75, haze: .35, focus: [[0, .65], [.45, .5]] }, { clip: 'film/fE2/', span: 150, haze: .6 }, { clip: 'film/fE3/', span: 120, haze: .6 }, { clip: 'film/fE4/', span: 150, haze: .35 }, { clip: 'film/fF1/', span: 150, haze: .35 }, { clip: 'film/fF2/', span: 200, haze: .35 }, { clip: 'film/fF3/', span: 120, haze: .35 }, { clip: 'film/fG1/', blend: 80, span: 130, haze: .3 }, { clip: 'film/fG2/', span: 1, auto: 20, haze: 0 }];</script>
 <dialog id="movie" aria-label="This is my story, a 2-minute film">
   <button class="close" type="button" aria-label="Close film">×</button>
+  <button class="unmute" type="button" hidden>Tap for sound</button>
   <video controls playsinline preload="none" poster="./media/about-film-poster.jpg">
     <source src="./media/about-film-720.mp4" type="video/mp4" media="(max-width: 900px)">
     <source src="./media/about-film-1080.mp4" type="video/mp4">
   </video>
 </dialog>
 <script>
-{const d=document.getElementById('movie'),v=d.querySelector('video');
- document.getElementById('watch').addEventListener('click',()=>{d.showModal();v.currentTime=0;v.play().catch(()=>{});});
+{const d=document.getElementById('movie'),v=d.querySelector('video'),u=d.querySelector('.unmute');
+ const start=(auto)=>{d.showModal();v.currentTime=0;v.muted=false;u.hidden=true;
+  v.play().catch(()=>{if(!auto)return;v.muted=true;u.hidden=false;v.play().catch(()=>{});});};
+ document.getElementById('watch').addEventListener('click',()=>start(false));
+ u.addEventListener('click',()=>{v.muted=false;u.hidden=true;v.play().catch(()=>{});});
+ v.addEventListener('volumechange',()=>{if(!v.muted)u.hidden=true;});
  const shut=()=>{v.pause();if(d.open)d.close();};
  d.querySelector('.close').addEventListener('click',shut);
  d.addEventListener('close',()=>v.pause());
- v.addEventListener('ended',shut);}
+ v.addEventListener('ended',shut);
+ // autoplay when the About page opens (skipped for reduced motion, or when arriving at a section link)
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!location.hash){v.preload='auto';start(true);}}
 </script>
 <script type="module" src="./nav.js"></script>
 <script type="module" src="./film.js"></script>

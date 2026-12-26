@@ -49,6 +49,7 @@ vec3 invAces(vec3 c, float ex) { // the value that the picture's tone curve turn
   return max(inverse(PIN) * x, 0.0) / (ex / 0.6); }
 vec3 toLin(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 // how well view i saw this surface: 0 if not at all; uv where, q how squarely and closely, s2 the score to beat
+vec3 gDX, gDY; // this pixel's world footprint (set before the views are scored): how stretched each photo would be here
 float projI(int i, vec3 pw, vec3 n, float s2, out vec2 uv, out float q, out float oc, out float sn) {
   q = 0.0; oc = 0.0; sn = 0.0; uv = vec2(0.0); if (uPOn[i] < 0.5) return 0.0;
   vec4 c = uPM[i] * vec4(pw, 1.0); if (c.w <= 0.0) return 0.0;
@@ -57,11 +58,18 @@ float projI(int i, vec3 pw, vec3 n, float s2, out vec2 uv, out float q, out floa
   if (abs(pw.z) > ${ROOMZ.toFixed(2)} && (uPP[i].y > ${GLY.toFixed(2)}) != (pw.y > ${(GLY - .05).toFixed(2)})) return 0.0; // the end rooms: a painting made on one floor doesn't paint the other floor through the stairwell or the balcony door (it saw those surfaces steeply, and smeared them)
 #if REALK > 0
   if (abs(pw.z) > ${(ROOMZ + .7).toFixed(2)} && abs(uPP[i].z) < ${(ROOMZ + .3).toFixed(2)}) return 0.0;
-  if (abs(pw.z) > 20.04 && abs(pw.z) < 20.86 && abs(n.z) < 0.5) return 0.0; // the end walls' reveals and soffits, inside the wall's thickness: every photo saw them edge-on (stair-stepped smears); the photo-matched stone shows // the real look (2026-12-25): inside the reading rooms, only photos taken in them; a hall photo saw those walls through an arch or the balcony door, edge-on, and stretched a sliver across them
+  if (abs(pw.z) > 20.04 && abs(pw.z) < 20.86 && abs(n.z) < 0.5) return 0.0;
+  if (abs(pw.x) > 8.54 && abs(pw.x) < 9.36 && abs(n.x) < 0.5 && abs(pw.z) < 20.0 && pw.y > 4.9) return 0.0; // the same for the side walls' window and arch reveals // the end walls' reveals and soffits, inside the wall's thickness: every photo saw them edge-on (stair-stepped smears); the photo-matched stone shows // the real look (2026-12-25): inside the reading rooms, only photos taken in them; a hall photo saw those walls through an arch or the balcony door, edge-on, and stretched a sliver across them
 #endif
   float d = dot(pw - uPP[i], uPF[i]), fi = float(i), inv = texture(uPDA, vec3(uv, fi)).r, sd = inv > 0.0 ? 1.0 / inv : 1e5;
   float vis = uLoose > 0.5 ? 1.0 - smoothstep(0.3, 0.5, d - sd) : 1.0 - smoothstep(0.02 + 0.01 * d, 0.06 + 0.02 * d, d - sd); if (vis <= 0.0) { oc = ndl / max(d, 0.5); return 0.0; } sn = 1.0; // bookcases: paint reaches into the gaps between books
   vec2 e = min(uv, 1.0 - uv); float w = vis * smoothstep(0.0, 0.1, ndl) * smoothstep(0.0, REALK > 0 ? 0.03 : 0.012, min(e.x, e.y)); q = ndl / max(d, 0.5);
+#if REALK > 0
+  { vec4 cx = uPM[i] * vec4(pw + gDX, 1.0), cy = uPM[i] * vec4(pw + gDY, 1.0); vec2 ts = vec2(textureSize(uPTA, 0).xy);
+    vec2 ax = (cx.xy / cx.w * 0.5 + 0.5 - uv) * ts, ay = (cy.xy / cy.w * 0.5 + 0.5 - uv) * ts; float la = length(ax), lb = length(ay), mn = min(la, lb), mx = max(la, lb);
+    w *= 1.0 - smoothstep(3.5, 7.0, mx / max(mn, 1e-4)) * (1.0 - smoothstep(0.7, 1.4, mn)); // 2026-12-25: a photo stretched across this pixel (seen from far below, now seen up close, e.g. flying): the stair-step smear; the room's own materials show
+    w *= 1.0 - smoothstep(8.0, 14.0, 1.0 / max(mx, 1e-4)); } // or blown up past ~10x every way
+#endif
 #if REALK > 0
   if (uLoose < 0.5) { float nc = max(dot(n, normalize(cameraPosition - pw)), 0.0); w *= 1.0 - smoothstep(3.0, 5.0, nc / max(ndl, 0.02)) * (1.0 - smoothstep(0.1, 0.25, ndl)); } // a surface this photo saw nearly edge-on (smeared) but you see squarely: the photo-matched fallback shows instead of the smear
 #endif
@@ -169,6 +177,7 @@ if (uShade > 0.5) {
 }`)
       .replace('#include <fog_fragment>', `#include <fog_fragment>
 if (uProj > 0.5) {
+  gDX = dFdx(vPW); gDY = dFdy(vPW);
   vec3 nN = normalize(vPN); if (uTwoSide > 0.5 && !gl_FrontFacing) nN = -nN; // glass is two-sided: face the side we are on
   float up = smoothstep(0.6, 0.85, nN.y), h1 = vPW.y - ${GLY.toFixed(2)}, floorish = up * max(1.0 - smoothstep(1.0, 1.3, vPW.y), h1 > -0.3 ? 1.0 - smoothstep(1.0, 1.3, h1) : 0.0);
   float sk = uFlat > 1.75 ? 0.0 : 1.0 - floorish * min(uFlat, 1.0); if (uFlat > 1.25 && uFlat < 1.75 && vPW.y < 0.72) sk = 0.0; /* 1.5: also the parts below a desk top (legs, aprons, stretchers), which every photo smeared */ // floors and desk tops are seen too flat from a standing eye: they keep their painted textures

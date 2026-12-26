@@ -93,7 +93,7 @@ export function initVisual({ scene, renderer, composer, camera, M, sun, bloom, p
   /* ---------- dust in the sunbeams ---------- */
   const t0 = performance.now(), U = { uT: { value: 0 }, uSh: { value: null }, uShM: { value: sun.shadow.matrix }, uPR: { value: renderer.getPixelRatio() }, uCol: { value: new THREE.Color(1, .93, .8) } };
   let dust = null;
-  if (on('dust') && !reduce) {
+  if (Q.get('dust') === '1' && !reduce) { /* 2026-12-25: off by default (read as floating white specks); &dust=1 brings it back */
     const N = PHONE ? 380 : 1100, pos = new Float32Array(N * 3), seed = new Float32Array(N); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < N; i++) { pos[i * 3] = (r() - .5) * 15.6; pos[i * 3 + 1] = .4 + r() * 12; pos[i * 3 + 2] = (r() - .5) * 39; seed[i] = r() * 100; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
@@ -113,7 +113,7 @@ export function initVisual({ scene, renderer, composer, camera, M, sun, bloom, p
 
   /* ---------- page dust: a puff where you open a book ---------- */
   let puff = null, puffAt = -99;
-  if (on('dust') && !reduce) {
+  if (Q.get('dust') === '1' && !reduce) { /* 2026-12-25: off by default (read as floating white specks); &dust=1 brings it back */
     const N = 48, pos = new Float32Array(N * 3), vel = new Float32Array(N * 3); let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < N; i++) { const a = r() * 6.283, e = r() * .9 + .1; vel[i * 3] = Math.cos(a) * .12 * e; vel[i * 3 + 1] = .05 + r() * .12; vel[i * 3 + 2] = Math.sin(a) * .12 * e; pos[i * 3] = (r() - .5) * .25; pos[i * 3 + 2] = (r() - .5) * .18; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('vel', new THREE.BufferAttribute(vel, 3));

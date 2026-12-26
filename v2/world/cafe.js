@@ -12,6 +12,8 @@ import { makeProjector, projectorCard } from './project.js';
 // ?plate=room|ethan renders the still plate a painting is made from: a fixed master camera (PROJ), nothing that moves.
 export const PROJ = { pos: [-.25, 1.32, 4.4], at: [-.25, 1.32, -1], fov: 38 }; const PLATE = new URLSearchParams(location.search).get('plate');
 // The painted room (paint/cafe-*) cast back onto the scene from PROJ: the default since 2026-12-25 (user approved). ?look=plain shows the old 3D room.
+/* 2026-12-25: the loading cover (contact.html #veil) waits for every painted piece, then fades */
+const VEIL = new Set(['room', 'walk', 'boats', 'me']), veil = (k) => { VEIL.delete(k); if (!VEIL.size && window.__veil) requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => window.__veil.done()))); };
 const PROJECT = !/look=plain/.test(location.search), ME_RECT = [1515 / 4096, 806 / 2304, 1429 / 4096, 1429 / 2304]; let walkers = null, meCard = null, meShown = true, meFace = null, meOld = null, meHead = null, blinkAt = 3, faceCur = null, faceQ = [], smear = 0; const BREATH = { value: 0 }; const FACES = 'base type2 blink glance wave1 wave2 sip laugh nervous annoyed angry eyeroll facepalm crossed loudtype stop temper burst singed singed2'.split(' '); // where the painted figure's crop sits in the room painting
 const $ = (id) => document.getElementById(id), PI = Math.PI, rnd = mixer(19), scene = new THREE.Scene(), street = makeStreet(), camera = new THREE.PerspectiveCamera(30, 1, .1, 120);
 const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .8, ...o }), box = (w, h, d, r) => r ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d), put = (geo, m, x, y, z, par = scene, cast = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; par.add(o); return o; };
@@ -48,7 +50,7 @@ weld(scene); // the walls, frame and panelling never move
   new GLTFLoader().setDRACOLoader(draco).load(new URL('./models/cafe.glb', import.meta.url).href, (gl) => {
     const parts = []; gl.scene.traverse((m) => { if (m.isMesh) parts.push(m); });
     const swap = (kind, old, par, x = 0, y = 0, z = 0) => { for (const o of old) o.removeFromParent(); for (const m of parts.filter((m) => m.name.startsWith(kind + '_'))) { m.removeFromParent(); m.material = MAT[m.material.name] || MAT.wood; m.castShadow = m.receiveShadow = true; m.position.set(x, y, z); par.add(m); } };
-    swap('table', oldTable, seat, 0, 0, .56); swap('chair', oldChair, seat); swap('plant', [...plant.children], plant); paintMats(MAT, 'cafe'); draco.dispose(); if (PROJECT) painted();
+    swap('table', oldTable, seat, 0, 0, .56); swap('chair', oldChair, seat); swap('plant', [...plant.children], plant); paintMats(MAT, 'cafe'); draco.dispose(); if (PROJECT) painted(); else ['room', 'walk', 'boats', 'me'].forEach(veil);
   });
 }
 
@@ -197,14 +199,14 @@ function painted() {
   stage.renderer.toneMapping = THREE.NoToneMapping; stage.bloom.strength = .12; sheen.visible = false;
   Promise.all([P.load('paint/cafe-room.webp'), P.load('paint/cafe-clean.webp'), P.load('paint/cafe-view.webp')]).then(([room, clean, view]) => {
     view = view || room;
-    if (!room) return;
+    if (!room) { ['room', 'walk', 'boats', 'me'].forEach(veil); return; }
     // the far view: the painting on one sheet behind everything; the near promenade, railing and river keep their shapes
     const far = new Set(street.far), cast = (s) => s.traverse((o) => { if (o.isMesh && !moving(o)) o.material = P.material(o, room, clean || room); });
     for (const o of street.far) o.visible = false; // people and boats: painted cut-outs on cards in place of the modelled ones, stepping on twelves
     const card = (t, w, h, y, flip) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .35, depthWrite: false, toneMapped: false, fog: false })); m.position.y = y; m.scale.x = flip ? -1 : 1; return m; };
     const hideKids = (g) => g.children.forEach((c) => { c.visible = false; });
-    P.load('paint/walkers.webp').then((t) => { if (!t) return; street.people.forEach((p, i) => { hideKids(p.g); const tt = t.clone(); tt.repeat.set(.1, 1); tt.userData.look = i % 5; tt.needsUpdate = true; const c = card(tt, 1.31, 1.75, .86, p.v < 0); c.rotation.y = -p.g.rotation.y; p.g.add(c); p.card = c; }); walkers = street.people; });
-    Promise.all([P.load('paint/ferry.webp'), P.load('paint/sail.webp')]).then(([f, sl]) => street.boats.forEach((b, i) => { const t = i ? sl : f; if (!t) return; hideKids(b.g); const k = i ? .5 : .48, [w, h] = (i ? [1.55, 1.56] : [3.6, 2.03]).map((v) => v * k), c = card(t, w, h, h / 2 - .06, i ? b.v > 0 : b.v < 0); c.rotation.y = -b.g.rotation.y; b.g.add(c); }));
+    P.load('paint/walkers.webp').then((t) => { if (!t) return; street.people.forEach((p, i) => { hideKids(p.g); const tt = t.clone(); tt.repeat.set(.1, 1); tt.userData.look = i % 5; tt.needsUpdate = true; const c = card(tt, 1.31, 1.75, .86, p.v < 0); c.rotation.y = -p.g.rotation.y; p.g.add(c); p.card = c; }); walkers = street.people; }).finally(() => veil('walk'));
+    Promise.all([P.load('paint/ferry.webp'), P.load('paint/sail.webp')]).then(([f, sl]) => street.boats.forEach((b, i) => { const t = i ? sl : f; if (!t) return; hideKids(b.g); const k = i ? .5 : .48, [w, h] = (i ? [1.55, 1.56] : [3.6, 2.03]).map((v) => v * k), c = card(t, w, h, h / 2 - .06, i ? b.v > 0 : b.v < 0); c.rotation.y = -b.g.rotation.y; b.g.add(c); })).finally(() => veil('boats'));
     const sheet = projectorCard(P, view, 78); sheet.material = P.material(sheet, view, view, { depth: false }); street.scene.add(sheet); street.scene.background = null;
     for (const s of [scene, street.scene]) s.updateMatrixWorld(true);
     // Phones hide the lamp, so the wall behind it must be the clean one. The painted shade and cord are fuller than the modelled
@@ -212,7 +214,7 @@ function painted() {
     const lv = lamp.visible, kept = lamp.children.map((c) => c.scale.clone()); lamp.visible = true; lamp.children.forEach((c, i) => c.scale.set(i ? 1.45 : 9, i ? 1.6 : 1, i ? 1.45 : 9)); lamp.updateMatrixWorld(true);
     P.depth(stage.renderer, [scene, street.scene], [me.root, ...loose]); lamp.visible = lv; lamp.children.forEach((c, i) => c.scale.copy(kept[i])); lamp.updateMatrixWorld(true);
     // Ethan, painted: frames cut from paintings of the table crop (tools/patch.py), on a card where he sits
-    P.load('paint/me/type.webp').then((t) => { if (!t) return; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; meCard = projectorCard(P, t, 4.7, { rect: ME_RECT, pivot: [.47, .62], overlay: true, order: -1, segs: 32 }); breathe(meCard.material); meCard.userData.frames = { type: t }; scene.add(meCard);
+    P.load('paint/me/type.webp').then((t) => { if (!t) return veil('me'); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; meCard = projectorCard(P, t, 4.7, { rect: ME_RECT, pivot: [.47, .62], overlay: true, order: -1, segs: 32 }); breathe(meCard.material); meCard.userData.frames = { type: t }; scene.add(meCard);
       const [x, y, w, h] = ME_RECT, R = [x + 380 / 2048 * w, y + 200 / 2048 * h, w / 2, h / 2], px = x + .47 * w, py = y + .62 * h; // the upper-body crop the poses were painted on
       const H = 2 * 4.7 * Math.tan(P.cam.fov * PI / 360), W = H * P.cam.aspect; meHead = new THREE.Object3D(); meHead.position.set((R[0] + .53 * R[2] - px) * W, -(R[1] + .13 * R[3] - py) * H, 0); meCard.add(meHead);
       Promise.all(['paint/me/tw.json', ...(/rig/.test(location.search) ? ['paint/me/tw-rig.json'] : [])].map((u) => fetch(u).then((r) => r.ok ? r.json() : {}).catch(() => ({})))).then((ws) => { const TW = Object.assign({}, ...ws); // ?rig: 3D-driven in-betweens (pilot)
@@ -220,7 +222,8 @@ function painted() {
       Promise.all(names.map((n) => P.load(`paint/me/${FACES.includes(n) ? '' : 'tw/'}${n}.webp`))).then((ts) => { const frames = {}; ts.forEach((f, i) => { if (f) { f.wrapS = f.wrapT = THREE.ClampToEdgeWrapping; frames[names[i]] = f; } });
         const mk = (o) => { const c = projectorCard(P, ts.find(Boolean), 4.7, { rect: R, pivot: [(px - R[0]) / R[2], (py - R[1]) / R[3]], overlay: true, order: o, segs: 24 }); c.position.set(0, 0, 0); c.quaternion.identity(); c.visible = false; breathe(c.material); meCard.add(c); return c; };
         meOld = mk(-.75); meFace = mk(-.5); meFace.userData.frames = frames; meFace.userData.tw = TW;
-        P.load('paint/me/type-low.webp').then((lo) => { if (!lo || !frames.base) return; lo.wrapS = lo.wrapT = THREE.ClampToEdgeWrapping; meCard.material.map = lo; meCard.material.needsUpdate = true; faceShow(meFace, 'base', 1); }); }); }); });
+        P.load('paint/me/type-low.webp').then((lo) => { if (!lo || !frames.base) return veil('me'); lo.wrapS = lo.wrapT = THREE.ClampToEdgeWrapping; meCard.material.map = lo; meCard.material.needsUpdate = true; faceShow(meFace, 'base', 1); veil('me'); }); }); }); });
     cast(scene); street.scene.traverse((o) => { if (o.isMesh && o !== sheet && !far.has(o) && !street.people.some((p) => p.g === o || p.g.getObjectById(o.id)) && !street.boats.some((b) => b.g.getObjectById(o.id))) o.material = P.material(o, view, view, { depth: false }); });
+    veil('room');
   });
 }

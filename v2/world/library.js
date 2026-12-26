@@ -911,13 +911,18 @@ if (FS_ON) import('./fireside.js').then(({ fireside }) => { FS = fireside({ rend
 // on a phone the visitor's own character is fetched before the projected room's images (the room is already usable)
 const peopleLoading = PEOPLE ? import('./library-people.js').then(({loadPeople}) => loadPeople({desks,reduce,blob,camera,room:{SOLID,CIRC,LOW}})) : null;
 const rowanLoading = PEOPLE && CHOICE ? import('./rowan-mode.js').then((m) => { m.preloadRowan({ snd, reduce }); return m; }) : null; /* his rig loads off-stage while the room comes in */
-const roomFirst = peopleLoading && (matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600) ? peopleLoading.catch(() => {}) : Promise.resolve();
+const roomFirst = Promise.resolve(); /* 2026-12-25: the loading cover hides the order, so phones fetch the photos and the cast in parallel too (was: photos after the cast) */
 /* the visual pass (2026-12-24), real look: the ~100 window panes were a mesh and a material each (a draw call apiece); they share a handful of
    textures and gains, so each (texture, gain) pair becomes one merged mesh. The beam's glass chips still find them (env-break looks for
    scene-level MeshBasicMaterial meshes with a map). The skylight stays its own mesh (roofGlass). ?vis=0 keeps them separate. */
 if (REAL && !/[?&]vis=0\b/.test(location.search)) { const gl = new Map(); for (const o of [...scene.children]) { const m = o.material; if (!o.isMesh || o.isInstancedMesh || o.name || !m || !m.isMeshBasicMaterial || !m.map || m.fog !== false || m.transparent) continue; const k = m.map.uuid + '|' + m.color.getHexString(); if (!gl.has(k)) gl.set(k, []); gl.get(k).push(o); }
   for (const list of gl.values()) { if (list.length < 2) continue; const geos = list.map((o) => { o.updateMatrixWorld(); const g = o.geometry.clone().applyMatrix4(o.matrixWorld); return g.index ? g.toNonIndexed() : g; }); const mg = mergeGeometries(geos); if (!mg) continue; const mesh = new THREE.Mesh(mg, list[0].material); for (const o of list) { scene.remove(o); o.geometry.dispose(); if (o.material !== list[0].material) o.material.dispose(); } for (const g of geos) g.dispose(); scene.add(mesh); } }
 const roomReady = PILOT && roomFirst.then(() => import('./paint-pilot.js')).then(({ applyPilot }) => applyPilot({ THREE, scene, renderer, composer, camera, M, mode: PILOT, skip: [...readers.map((p) => p.g), you.g, blob, ring] })).then((P) => { window.__pilot = P; if (REAL && !/[?&]vis=0\b/.test(location.search)) return import('./real-visual.js').then(({ initVisual }) => { window.__visual = initVisual({ scene, renderer, composer, camera, M, sun, bloom, pilot: P, reduce, people: window.__people }); }).catch((e) => console.warn('visual pass did not load', e)); }).catch((e) => console.warn('pilot did not load', e));
+/* 2026-12-25: the loading cover (essays.html #veil) stays up until the photo room and Rowan are both in, then fades: no plain room, no pop-in */
+{ const V = window.__veil; if (V) { THREE.DefaultLoadingManager.onProgress = (u, l, t) => V.progress(l / t * .95);
+  const rowanUp = () => new Promise((res) => { const t = () => (window.__noRowan || (window.__rowan && window.__rowan.ready)) ? res() : setTimeout(t, 80); t(); });
+  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+  Promise.all([roomReady || null, PEOPLE ? rowanUp() : null]).then(frames).then(() => V.done(), () => V.done()); } }
 if (PEOPLE) {
   window.__chars = Object.assign(window.__chars || {}, { rowan: true });
   const loading = peopleLoading;
@@ -929,8 +934,9 @@ if (PEOPLE) {
     scene.add(people.group);
     cast = window.__people = people;
     window.__me = people.player;
-    (rowanLoading || import('./rowan-mode.js')).then(({ rowanMode }) => rowanMode({ people, scene, camera, renderer, snd, reduce, room: { SOLID, CIRC, LOW }, lib: window.__lib })) /* 2026-12-25: the beam and time reversal (rowan-combat.js, env-break.js) are removed */.catch((e) => console.warn('Rowan mode unavailable', e));
+    (rowanLoading || import('./rowan-mode.js')).then(({ rowanMode }) => rowanMode({ people, scene, camera, renderer, snd, reduce, room: { SOLID, CIRC, LOW }, lib: window.__lib })) /* 2026-12-25: the beam and time reversal (rowan-combat.js, env-break.js) are removed */.catch((e) => { window.__noRowan = true; console.warn('Rowan mode unavailable', e); });
   }).catch(error => {
+    window.__noRowan = true;
     if (!FP && !OWL) me.root.visible = true;
     console.warn('Library people unavailable',error);
   });

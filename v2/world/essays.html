@@ -9,8 +9,21 @@
 <link rel="stylesheet" href="./nav.css">
 <script>(function(){var s=location.search;if(!/[?&]look=/.test(s)){var q=new URLSearchParams(s);q.set('look','real');q.set('play','1');q.set('people','1');q.set('me','rowan');history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash);}})();</script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<link rel="modulepreload" href="./library.js"><link rel="modulepreload" href="./paint-pilot.js"><link rel="modulepreload" href="./real-visual.js"><link rel="modulepreload" href="./library-people.js"><link rel="modulepreload" href="./rowan-mode.js"><link rel="modulepreload" href="./rowan.js"><link rel="modulepreload" href="./rowan-flight.js"><link rel="modulepreload" href="./play/play.js"><link rel="modulepreload" href="./vendor/three/three.module.js">
 </head>
 <body>
+<style>#veil{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:oklch(.17 .025 45);color:oklch(.94 .02 85);transition:opacity .8s ease;font-family:'Hanken Grotesk',-apple-system,sans-serif}
+#veil.off{opacity:0;pointer-events:none}#veil .v-in{display:grid;justify-items:center;gap:1.1rem;width:min(16rem,70vw)}
+#veil .v-t{margin:0;font-family:'Young Serif',Georgia,serif;font-size:clamp(1.6rem,4vw,2.2rem);font-weight:400;letter-spacing:.01em}
+#veil .v-b{width:100%;height:2px;background:oklch(.94 .02 85/.14);border-radius:2px;overflow:hidden}#veil .v-b i{display:block;height:100%;background:oklch(.82 .1 80);transform-origin:0 50%;transform:scaleX(.04);transition:transform .5s ease}
+#veil .v-s{margin:0;font-size:.85rem;opacity:.62}@media (prefers-reduced-motion:reduce){#veil,#veil .v-b i{transition:none}}</style>
+<div id="veil" role="status" aria-live="polite"><div class="v-in"><p class="v-t">Essays</p><div class="v-b"><i></i></div><p class="v-s">Opening the library</p></div></div>
+<script>(function(){var v=document.getElementById('veil'),b=v.querySelector('i'),p=0,f=0,t0=performance.now(),d=false;
+function set(){b.style.transform='scaleX('+(.04+.96*Math.max(p,f))+')';}
+var c=setInterval(function(){f=Math.min(.6,f+.02);set();},400);
+window.__veil={progress:function(x){p=Math.max(p,Math.min(.97,x));set();},done:function(){if(d)return;d=true;clearInterval(c);p=1;set();
+setTimeout(function(){v.classList.add('off');window.__veilOpen=false;setTimeout(function(){v.remove();},900);},Math.max(250,500-(performance.now()-t0)));}};
+window.__veilOpen=true;setTimeout(function(){window.__veil.done();},25000);})();</script>
 <canvas id="room" aria-hidden="true"></canvas>
 <div id="labels"></div>
 <header><h1>Essays</h1></header>

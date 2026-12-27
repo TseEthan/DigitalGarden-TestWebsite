@@ -122,9 +122,10 @@ export function rowanMode({ people, scene, camera, renderer, snd = null, reduce 
       // compile the Warden's programs now (hidden), so the transformation does not hitch on its first frame
       try { W.holder.visible = true; U.wBody.uOn.value = U.wFace.uOn.value = U.wStaff.uOn.value = 1; U.wBody.uCut.value = -99; U.wFace.uCut.value = 99; U.wStaff.uCut.value = -99;
         if (renderer.compileAsync) await renderer.compileAsync(W.holder, camera, scene); else renderer.compile(scene, camera); } catch (e) { /* not fatal */ }
-      W.holder.visible = false;
+      W.holder.visible = false; st.wReady = true;
       return W;
     });
+    st.loadingW.catch(() => { st.wFail = true; });
     return st.loadingW;
   }
 
@@ -138,7 +139,7 @@ export function rowanMode({ people, scene, camera, renderer, snd = null, reduce 
     if (!st.speedWas && lib.setSpeed) st.speedWas = lib.setSpeed(st.ROWAN.speed);
     if (lib.setAccel) lib.setAccel(st.ROWAN.accel, st.ROWAN.decel);
     st.mode = 'walk'; showButton(true); syncMode();
-    (window.requestIdleCallback || setTimeout)(() => loadWardenRig().catch((e) => { st.lastErr = e; console.warn('Lantern-Warden did not load', e); }), { timeout: 1500 });
+    loadWardenRig().catch((e) => { st.lastErr = e; console.warn('Lantern-Warden did not load', e); }); /* 2026-12-27: right away, behind the loading cover */
   }
   function becomeReader() {
     if (st.mode === 'loading' || st.mode === 'transform' || st.mode === 'flying' || st.mode === 'landing' || st.mode === 'revert') abortToWalk();
@@ -412,7 +413,7 @@ export function rowanMode({ people, scene, camera, renderer, snd = null, reduce 
   const api = {
     get mode() { return pubMode(); }, get state() { return st.mode; }, get ready() { return !!st.R && people.player === st.R; },
     onMode(fn) { if (typeof fn !== 'function') return () => {}; modeFns.add(fn); return () => modeFns.delete(fn); },
-    staffTip, aim, get rowan() { return st.R; }, get warden() { return st.W; }, get flight() { return st.flight; }, get fx() { return st.fx; },
+    staffTip, aim, get rowan() { return st.R; }, get warden() { return st.W; }, get wardenReady() { return !!st.wReady; }, get wardenFailed() { return !!st.wFail; }, get flight() { return st.flight; }, get fx() { return st.fx; },
     get info() { return { mode: st.mode, t: +st.t.toFixed(3), dur: st.dur, cycles: st.cycles, lift: st.lift, err: st.lastErr && String(st.lastErr), reader: reader.holder.visible, player: people.player === st.R ? 'rowan' : 'reader' }; },
     transform, land, toggle, loadWarden: loadWardenRig, U, camHook: null, camDbg,
     flyTo(x, y, z, landThere = false) { st.flyTo = { x, y, z, land: landThere }; },

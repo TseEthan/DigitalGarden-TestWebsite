@@ -12,8 +12,8 @@ import { makeProjector, projectorCard } from './project.js';
 // ?plate=room|ethan renders the still plate a painting is made from: a fixed master camera (PROJ), nothing that moves.
 export const PROJ = { pos: [-.25, 1.32, 4.4], at: [-.25, 1.32, -1], fov: 38 }; const PLATE = new URLSearchParams(location.search).get('plate');
 // The painted room (paint/cafe-*) cast back onto the scene from PROJ: the default since 2026-12-25 (user approved). ?look=plain shows the old 3D room.
-/* 2026-12-25: the loading cover (contact.html #veil) waits for every painted piece, then fades */
-const VEIL = new Set(['room', 'walk', 'boats', 'me']), veil = (k) => { VEIL.delete(k); if (!VEIL.size && window.__veil) requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => window.__veil.done()))); };
+/* 2026-12-25, changed 2026-12-27: the live painting (canvas) waits for every painted piece, then fades in over the blurred backdrop */
+const VEIL = new Set(['room', 'walk', 'boats', 'me']), veil = (k) => { VEIL.delete(k); if (!VEIL.size && window.__veil) requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!still) intro = 0; } catch (e) {} window.__veil.done(); }))); }; // the push-in starts as the painting appears
 const PROJECT = !/look=plain/.test(location.search), ME_RECT = [1515 / 4096, 806 / 2304, 1429 / 4096, 1429 / 2304]; let walkers = null, meCard = null, meShown = true, meFace = null, meOld = null, meHead = null, blinkAt = 3, faceCur = null, faceQ = [], smear = 0; const BREATH = { value: 0 }; const FACES = 'base type2 blink glance wave1 wave2 sip laugh nervous annoyed angry eyeroll facepalm crossed loudtype stop temper burst singed singed2'.split(' '); // where the painted figure's crop sits in the room painting
 const $ = (id) => document.getElementById(id), PI = Math.PI, rnd = mixer(19), scene = new THREE.Scene(), street = makeStreet(), camera = new THREE.PerspectiveCamera(30, 1, .1, 120);
 const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .8, ...o }), box = (w, h, d, r) => r ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d), put = (geo, m, x, y, z, par = scene, cast = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; par.add(o); return o; };
@@ -199,7 +199,7 @@ function painted() {
   stage.renderer.toneMapping = THREE.NoToneMapping; stage.bloom.strength = .12; sheen.visible = false;
   Promise.all([P.load('paint/cafe-room.webp'), P.load('paint/cafe-clean.webp'), P.load('paint/cafe-view.webp')]).then(([room, clean, view]) => {
     view = view || room;
-    if (!room) { ['room', 'walk', 'boats', 'me'].forEach(veil); return; }
+    if (!room) { window.__paintFail = true; ['room', 'walk', 'boats', 'me'].forEach(veil); return; } // never fall back to showing the plain room
     // the far view: the painting on one sheet behind everything; the near promenade, railing and river keep their shapes
     const far = new Set(street.far), cast = (s) => s.traverse((o) => { if (o.isMesh && !moving(o)) o.material = P.material(o, room, clean || room); });
     for (const o of street.far) o.visible = false; // people and boats: painted cut-outs on cards in place of the modelled ones, stepping on twelves

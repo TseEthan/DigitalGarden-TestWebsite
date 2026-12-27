@@ -10,18 +10,12 @@
 <link rel="modulepreload" href="./cafe.js"><link rel="modulepreload" href="./stage.js"><link rel="modulepreload" href="./ethan.js"><link rel="modulepreload" href="./street.js"><link rel="modulepreload" href="./paint.js"><link rel="modulepreload" href="./project.js"><link rel="modulepreload" href="./vendor/three/three.module.js">
 </head>
 <body>
-<style>#veil{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:oklch(.17 .025 45);color:oklch(.94 .02 85);transition:opacity .8s ease;font-family:'Hanken Grotesk',-apple-system,sans-serif}
-#veil.off{opacity:0;pointer-events:none}#veil .v-in{display:grid;justify-items:center;gap:1.1rem;width:min(16rem,70vw)}
-#veil .v-t{margin:0;font-family:'Young Serif',Georgia,serif;font-size:clamp(1.6rem,4vw,2.2rem);font-weight:400;letter-spacing:.01em}
-#veil .v-b{width:100%;height:2px;background:oklch(.94 .02 85/.14);border-radius:2px;overflow:hidden}#veil .v-b i{display:block;height:100%;background:oklch(.82 .1 80);transform-origin:0 50%;transform:scaleX(.04);transition:transform .5s ease}
-#veil .v-s{margin:0;font-size:.85rem;opacity:.62}@media (prefers-reduced-motion:reduce){#veil,#veil .v-b i{transition:none}}</style>
-<div id="veil" role="status" aria-live="polite"><div class="v-in"><p class="v-t">Let's talk.</p><div class="v-b"><i></i></div><p class="v-s">Setting the table</p></div></div>
-<script>(function(){var v=document.getElementById('veil'),b=v.querySelector('i'),p=0,f=0,t0=performance.now(),d=false;
-function set(){b.style.transform='scaleX('+(.04+.96*Math.max(p,f))+')';}
-var c=setInterval(function(){f=Math.min(.6,f+.02);set();},400);
-window.__veil={progress:function(x){p=Math.max(p,Math.min(.97,x));set();},done:function(){if(d)return;d=true;clearInterval(c);p=1;set();
-setTimeout(function(){v.classList.add('off');window.__veilOpen=false;setTimeout(function(){v.remove();},900);},Math.max(250,500-(performance.now()-t0)));}};
-window.__veilOpen=true;setTimeout(function(){window.__veil.done();},25000);})();</script>
+<!-- 2026-12-27: no loading cover. The words show at once over a soft blur of the finished painting; the live painting only fades in
+     once every painted piece is ready (cafe.js calls __veil.done), so the plain 3D room is never shown. -->
+<style>#back{position:fixed;inset:-48px;z-index:0;pointer-events:none;background:oklch(.3 .045 150) center/cover no-repeat;background-image:url(data:image/webp;base64,UklGRjwBAABXRUJQVlA4IDABAAAwBwCdASowAB4APq1InEmmJKKhMBqtUMAViWYAnTL7RyADvN7e4E8Imy5pLIp30/YMsaBmTrCddr8WLbvuetCsWMAA/vtrB4umxLNdYq1BLluDeBQbfuwebh6KWTsJj+KUqYY+3SNg7NG3D91hnqHnKFFleVg2y4OXE9R9rl2KEUTIL5T5TfqaaaGM1WMZ0tKPp3cf4KJ+Zzneh/0jq6wn2dLQSYCnISozmpQzOg3Umx3CKsbPb9hG6O2QY2Se4tt6GDtdsM9+fCu6jvtIYvqhPqBBxxr+mbE0EP1cBO7WID/qVUEIBYrM5hye1GdaDjJ58EUoCcUqn5VwQb+/cQ04ni3PomBLY+v+Q8So579ZQjsTuOqYVzVCeg7oLERJGV5ILLG5uw9btHCUmjn7AAAA);filter:blur(26px) saturate(1.05);transition:opacity 1.4s ease}
+@media (max-aspect-ratio:1/1),(max-width:640px){#back{background-image:url(data:image/webp;base64,UklGRlABAABXRUJQVlA4IEQBAADwBwCdASoYADQAPrVOoUynJCMiJA2w4BaJZgC1IUFT2kW9q9pYdP8OCi+soYb/s+AVM5wUy4ttxYDPO91DSLSEt/zmJ7bq4IAA/vxEfa2vxdMTYttfPApA5HjSZHkb3mCCmHWIOYbCx8ea9zKpC5EbLY+HrqZN1NqThMl7WB04HivjBBUjQKiS3a6GIsbaXKAzm+7Iir7J1/DoW6sZ40Yp10qpdnD1BSzmPgWXI1zDqGfwlr1g1vmFX7zSTIAHmhugr3QK9TIj/najaj3Ij35Tzz99ccI3WtCtqnyl+4m0WAqxHuOTQeJqD3jkIlEAnYYgJ9A36N4gaN0xzuXYgziQQDANcp4btzYlnOucpvPLU29AP3dC5bn1BPv75inOqrzC+9bsJLtzOH2C2E5bYY1XdK8FCIdhUkWsdAPAIAfBkCCzoAA=)}}.painted #back{opacity:0}@media (prefers-reduced-motion:reduce){#back{transition:none}}</style>
+<div id="back" aria-hidden="true"></div>
+<script>window.__veilOpen=true;window.__veil={progress:function(){},done:function(){if(window.__paintFail)return;document.documentElement.classList.add('painted');window.__veilOpen=false;}};</script>
 <canvas id="cafe" aria-hidden="true"></canvas>
 <main>
 <h1>Let's talk.</h1>

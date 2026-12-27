@@ -282,7 +282,8 @@ export async function loadPeople({ desks, reduce, blob, room = {}, camera = null
   // then comes in one person at a time on idle time: parse, upload the textures, compile the shaders (in parallel where
   // the GPU driver allows), then show. Nothing in play's ready path waits on any of this.
   const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
-  const idle = () => new Promise((res) => (window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: 400 }) : setTimeout(res, 50)));
+  // while the loading cover is up there is nothing on screen to keep smooth, so don't wait for idle time (2026-12-27)
+  const idle = () => new Promise((res) => (window.__veilOpen ? setTimeout(res, 0) : window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: 400 }) : setTimeout(res, 50)));
   const warm = async (holder) => {
     const R = window.__lib?.renderer, S = window.__lib?.scene, cam = window.__play?.ctx?.camera || camera; if (!R) return;
     const tex = new Set(); holder.traverse((o) => { if (!o.material) return; for (const k of ['map', 'normalMap', 'aoMap', 'roughnessMap', 'alphaMap']) if (o.material[k]) tex.add(o.material[k]); });
@@ -305,14 +306,13 @@ export async function loadPeople({ desks, reduce, blob, room = {}, camera = null
   };
   const start = (cfg) => ({ cfg, task: loadOne(cfg) });
   const ready = (async () => {
+    /* 2026-12-27: everyone's files are fetched at once while the loading cover is up (one at a time took until ~10 s, so
+       readers popped into chairs after the reveal); the cover now waits for this. Each is still uploaded and compiled in turn. */
+    const queue = []; while (left.length) queue.push(start(pick()));
     const t0 = performance.now(); while (!window.__play?.ix && performance.now() - t0 < 60000) await sleep(100);
-    const t1 = performance.now(), wait = PHONE ? 30000 : 8000; while (!window.__pilot && performance.now() - t1 < wait) await sleep(100);
-    await sleep(300);
-    let next = left.length ? start(pick()) : null;
-    while (next) {
+    for (const next of queue) {
       const { cfg, task } = next; await idle();
       let actor = null; try { actor = await task; } catch (e) { console.warn('Library cast member unavailable', e); }
-      next = left.length ? start(pick()) : null;
       if (!actor) continue;
       actor.holder.visible = false; await warm(actor.holder); actor.holder.visible = false;
       join(cfg, actor); loadLog.push([cfg.id, Math.round(performance.now())]);

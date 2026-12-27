@@ -384,7 +384,7 @@ const readers = [[1, 1, 1.1, '#8d4a3a', '#2b1b14', '#8a5a3e'], [-1, 2, -1.1, '#c
   Object.assign(p, { s, turn, look: 0, yaw: 0, pitch: -.42, nod: 9, next: 4 + rnd() * 8, flip: -1, rest: rnd() < .5 }); return p; });
 
 /* ---------- walking ---------- */
-const pos = V3(0, 0, 15.2), vel = V3(0, 0, 0); let heading = 0, yaw = 0, dYaw = 0, pitch = 0, phase = 0, gait = 0, near = null, moved = 0, openAt = null, intro = reduce ? 1 : 0;
+const pos = V3(-3.8, 0, 17.8), vel = V3(0, 0, 0); let heading = 0, yaw = 0, dYaw = 0, pitch = 0, phase = 0, gait = 0, near = null, moved = 0, openAt = null, intro = reduce ? 1 : 0;
 const keys = new Set(), ALIAS = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight' }, code = (e) => ALIAS[e.code] || e.code, padB = [...document.querySelectorAll('#pad button')], busy = () => $('reader').open || $('list').open;
 const moveKey = k => k.startsWith('Arrow') || (OWL && (k === 'KeyE' || k === 'KeyQ'));
 const press = (k, on) => { if (on && k !== 'Space') { path = null; then = null; if (stair && k.startsWith('Arrow')) { stair.auto = false; stair.then = null; } if (sit && moveKey(k)) standUp(); } on ? keys.add(k) : keys.delete(k); padB.find((b) => b.dataset.k === k)?.classList.toggle('on', on); if (on) { intro = Math.max(intro, .999); if (OWL) $('hint').classList.add('off'); } };
@@ -921,8 +921,14 @@ const roomReady = PILOT && roomFirst.then(() => import('./paint-pilot.js')).then
 /* 2026-12-25: the loading cover (essays.html #veil) stays up until the photo room and Rowan are both in, then fades: no plain room, no pop-in */
 { const V = window.__veil; if (V) { THREE.DefaultLoadingManager.onProgress = (u, l, t) => V.progress(l / t * .95);
   const rowanUp = () => new Promise((res) => { const t = () => (window.__noRowan || (window.__rowan && window.__rowan.ready)) ? res() : setTimeout(t, 80); t(); });
-  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
-  Promise.all([roomReady || null, PEOPLE ? rowanUp() : null]).then(frames).then(() => V.done(), () => V.done()); } }
+  const frames = () => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))); setTimeout(r, 1500); });
+  /* 2026-12-27: also wait for the readers (no one appearing in an empty chair after the reveal), Rowan's transformed form (its
+     set-up froze the page for about a second just after the reveal), then for the room to draw smoothly. Each wait is capped. */
+  const cap = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
+  const castUp = () => PEOPLE && peopleLoading ? peopleLoading.then((people) => people.ready) : null;
+  const wardenUp = () => new Promise((res) => { const t = () => (window.__noRowan || (window.__rowan && (window.__rowan.wardenReady || window.__rowan.wardenFailed))) ? res() : setTimeout(t, 100); t(); });
+  const smooth = () => new Promise((res) => { let last = performance.now(), ok = 0; const t0 = last; const f = (n) => { ok = n - last < 40 ? ok + 1 : 0; last = n; if (ok >= 12 || n - t0 > 3000) res(); else requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(res, 3500); });
+  Promise.all([roomReady || null, PEOPLE ? rowanUp() : null]).then(() => Promise.all([cap(castUp(), 9000), PEOPLE ? cap(wardenUp(), 9000) : null])).then(frames).then(smooth).then(() => V.done(), () => V.done()); } }
 if (PEOPLE) {
   window.__chars = Object.assign(window.__chars || {}, { rowan: true });
   const loading = peopleLoading;

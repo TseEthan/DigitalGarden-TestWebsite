@@ -39,7 +39,7 @@ export function initPlay(ctx) {
 
   // returning visitors start where they last stood (if it is still a safe place to stand)
   const loc = state.loc;
-  if (loc && state.seen('intro') && !location.hash) {
+  if (false && loc && state.seen('intro') && !location.hash) { /* 2026-12-27: every visit starts at the front desk */
     if (!loc.lvl && (ctx.lit || []).some((o) => Math.hypot(o.x + o.s * .2 - loc.x, o.z - loc.z) < 1.6)) { const bx = loc.x + Math.sin(loc.yaw) * 1.3, bz = loc.z + Math.cos(loc.yaw) * 1.3; if (ctx.free(bx, bz)) { loc.x = bx; loc.z = bz; } } /* saved right at a desk: come back a step behind it, not nose to the lampshade */
     const ok = loc.lvl ? ctx.freeU(loc.x, loc.z) : ctx.free(loc.x, loc.z);
     if (ok && window.__lib) window.__lib.set(loc.x, loc.z, loc.yaw, 0, loc.lvl || 0);

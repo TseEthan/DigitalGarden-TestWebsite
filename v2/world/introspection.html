@@ -1,18 +1,343 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="lock">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0a09">
+<link rel="icon" href="data:,">
 <title>Introspection | Ethan Tse</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./pages.css">
+<link rel="preload" as="image" href="media/introspection/title-still.webp">
 <link rel="stylesheet" href="./nav.css">
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<!-- Music: "Nascence" (Austin Wintory, Journey) is a commercial track, used without a licence at the owner's decision (2026-12-27). -->
+<style>
+:root{--ink:#f3ede2;--dim:rgba(243,237,226,.72);--faint:rgba(243,237,226,.1);--gold:#d9b27a;--bg:#0b0a09;--panel:rgba(10,9,8,.8)}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--ink);font:400 16px/1.55 "Hanken Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+html.lock{overflow:hidden}
+body{margin:0}
+button{font:inherit}
+a{color:inherit}
+.btn{font:500 12px/1 "Hanken Grotesk",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);background:rgba(10,9,8,.55);border:1px solid rgba(243,237,226,.3);padding:11px 16px;border-radius:999px;cursor:pointer;text-decoration:none;display:inline-block;transition:border-color .2s,background .2s}
+.btn:hover{border-color:var(--gold);background:rgba(10,9,8,.75)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- the film: fixed full-screen backdrop, sized to the large viewport so the URL bar never resizes it ---------- */
+#back{position:fixed;left:0;top:0;width:100%;height:100vh;z-index:0;background:#000;overflow:hidden;contain:strict}
+@supports (height:1lvh){#back{height:100lvh}}
+#back img,#back video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% 50%;display:block}
+#dip{position:absolute;inset:0;background:#050403;opacity:0;transition:opacity .5s ease;will-change:opacity}
+#dip.on{opacity:1}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 35% 50%,transparent 55%,rgba(0,0,0,.45)),linear-gradient(to bottom,rgba(0,0,0,.35),transparent 18%)}
+.topfade{position:fixed;top:0;left:0;right:0;height:84px;z-index:2;pointer-events:none;background:linear-gradient(rgba(10,9,8,.78),rgba(10,9,8,0))}
+#home{position:fixed;top:max(16px,env(safe-area-inset-top));left:16px;z-index:3}
+#sound{position:fixed;top:max(16px,env(safe-area-inset-top));right:16px;z-index:3}
+
+/* ---------- the panel: a see-through column you scroll like a normal page ---------- */
+#panel{position:relative;z-index:1;margin-left:auto;width:min(620px,46vw);min-height:100vh;background:var(--panel);padding:16vh clamp(28px,3.6vw,60px) 0}
+#panel::before{content:"";position:absolute;top:0;bottom:0;right:100%;width:160px;background:linear-gradient(to left,var(--panel),rgba(10,9,8,0));pointer-events:none}
+.ch{padding-bottom:14vh}
+.k{font:600 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin:0 0 20px;display:flex;gap:14px;align-items:center}
+.k::after{content:"";flex:1;height:1px;background:var(--faint)}
+h1{font:400 clamp(44px,5vw,72px)/1 "Young Serif",Georgia,serif;letter-spacing:.02em;margin:0 0 18px}
+h2{font:400 clamp(32px,3.4vw,48px)/1.05 "Young Serif",Georgia,serif;margin:0 0 12px}
+h3{font:600 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.26em;text-transform:uppercase;color:var(--dim);margin:40px 0 6px}
+.lede{color:var(--dim);font-size:clamp(17px,1.35vw,19px);margin:0 0 34px;max-width:46ch}
+.toc{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:2.6em 1fr;padding:17px 0;border-top:1px solid var(--faint);font-size:clamp(16.5px,1.25vw,18px);line-height:1.55}
+.list li:last-child{border-bottom:1px solid var(--faint)}
+.list li::before{counter-increment:n;content:counter(n,decimal-leading-zero);font:400 14px/1.95 "Young Serif",Georgia,serif;color:var(--gold)}
+.learn,.list.solo{counter-reset:n}
+.quotes figure{margin:0;padding:24px 0;border-top:1px solid var(--faint)}
+.quotes figure:last-child{border-bottom:1px solid var(--faint)}
+.quotes blockquote{margin:0}
+.quotes blockquote p{font:400 clamp(19px,1.7vw,23px)/1.42 "Young Serif",Georgia,serif;margin:0}
+.quotes figcaption{margin-top:12px;font-size:15px}
+.quotes figcaption span{color:var(--dim)}
+#finale{padding-bottom:16vh}
+.mark{width:42px;height:1px;background:var(--gold);margin:0 0 28px}
+.end{display:flex;gap:10px;flex-wrap:wrap}
+
+/* ---------- title screen ---------- */
+#title{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#000 url(media/introspection/title-still.webp) center/cover;transition:opacity 1s ease;cursor:pointer}
+#title.out{opacity:0;pointer-events:none}
+#title video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#title .tv{position:absolute;inset:0;background:radial-gradient(85% 70% at 50% 46%,rgba(0,0,0,.2),rgba(0,0,0,.78)),linear-gradient(to top,rgba(0,0,0,.72),transparent 46%)}
+.tbox{position:relative;text-align:center;width:min(680px,88vw)}
+.kicker{font:600 12px/1 "Hanken Grotesk",sans-serif;letter-spacing:.44em;text-transform:uppercase;color:var(--gold);margin:0 0 20px;padding-left:.44em}
+#title h1{font-size:clamp(42px,9vw,116px);letter-spacing:.07em;margin:0 0 44px;padding-left:.07em;text-shadow:0 2px 34px rgba(0,0,0,.65)}
+.bar{height:2px;background:rgba(243,237,226,.18);width:min(360px,68vw);margin:0 auto;overflow:hidden;border-radius:2px}
+.bar i{display:block;height:100%;background:var(--gold);transform-origin:left;transform:scaleX(0);transition:transform .35s linear}
+.pct{font:500 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.24em;color:var(--dim);margin:12px 0 0;font-variant-numeric:tabular-nums}
+#start{all:unset;cursor:pointer;display:inline-block;margin-top:46px;font:500 13px/1 "Hanken Grotesk",sans-serif;letter-spacing:.34em;text-transform:uppercase;color:var(--ink);opacity:0;transition:opacity .8s;padding:8px 4px 8px calc(4px + .34em)}
+#start:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+#title.ready #start{opacity:1;animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.38}}
+.tip{position:absolute;left:clamp(20px,4vw,52px);bottom:clamp(22px,5vh,48px);max-width:min(520px,62vw);text-align:left;font-size:14px;line-height:1.5;color:var(--dim);margin:0;transition:opacity .6s}
+.tip b{display:block;font-weight:600;letter-spacing:.24em;text-transform:uppercase;font-size:10.5px;color:var(--gold);margin-bottom:6px}
+.tip.fade{opacity:0}
+#tsound{position:absolute;right:clamp(20px,4vw,52px);bottom:clamp(22px,5vh,48px)}
+
+/* phones upright: the film fills the screen; the panel is a see-through sheet that scrolls up over it */
+@media (max-width:760px){
+  #back img,#back video{object-position:50% 50%}
+  #panel{width:100%;min-height:0;margin-top:calc(100vh - 236px);padding:6px 20px 0;background:rgba(10,9,8,.86)}
+  @supports (height:1svh){#panel{margin-top:calc(100svh - 236px)}}
+  h1{font-size:42px;margin-bottom:12px}
+  #open .lede{margin-bottom:20px}
+  .toc{gap:7px;flex-wrap:nowrap}
+  .toc .btn{padding:9px 11px;font-size:10.5px;letter-spacing:.12em}
+  #panel::before{top:auto;right:0;left:0;bottom:100%;width:auto;height:120px;background:linear-gradient(to top,rgba(10,9,8,.86),rgba(10,9,8,0))}
+  .ch{padding-bottom:84px}
+  #finale{padding-bottom:120px}
+  .btn{padding:10px 14px}
+  .list li{grid-template-columns:2.3em 1fr;padding:15px 0}
+  .tip{left:20px;right:20px;max-width:none;bottom:84px;text-align:center}
+  #tsound{left:50%;right:auto;transform:translateX(-50%);bottom:24px}
+}
+@media (prefers-reduced-motion:reduce){
+  #title.ready #start{animation:none}
+  #title,.tip,#dip,.bar i{transition:none}
+}
+
+/* the site menu: over the film on the left on computers; on narrower screens a dark band across the top */
+#menu{right:auto;left:clamp(1.25rem,4vw,3.4rem)}
+@media (max-width:900px){
+  #menu{left:0;right:0;background:linear-gradient(rgba(10,9,8,.92) 76%,rgba(10,9,8,0));padding-bottom:1.1rem}
+  .topfade{display:none}
+  #sound{top:calc(env(safe-area-inset-top) + 76px);padding:8px 12px;font-size:11px}
+}
+</style>
 </head>
 <body>
-<canvas id="bg" aria-hidden="true"></canvas>
-<main><h1>Introspection</h1><p class="lede">A look inward: what I've learned, what I return to, what I'm working on, and where I'm headed.</p><ul class="links"><li><a href="./learnings.html"><div><h2>30 Learnings</h2><p>On life, work, and decision-making.</p></div><span>Open</span></a></li><li><a href="./quotes.html"><div><h2>My Favorite Quotes</h2><p>Lines I keep coming back to.</p></div><span>Open</span></a></li><li><a href="./flaws.html"><div><h2>Flaws</h2><p>The edges I'm still sanding down.</p></div><span>Open</span></a></li><li><a href="./dreams.html"><div><h2>Dreams</h2><p>Where I'm pointed.</p></div><span>Open</span></a></li></ul></main>
+<div id="back" aria-hidden="true">
+  <img id="still" src="media/introspection/scene-1.webp" alt="">
+  <video id="walk" muted playsinline preload="auto" poster="media/introspection/title-still.webp" disablepictureinpicture></video>
+  <div id="dip"></div>
+  <div class="vig"></div>
+</div>
+<div class="topfade" aria-hidden="true"></div>
+<button id="sound" class="btn" type="button" aria-pressed="true" hidden>Sound on</button>
+
+<main id="panel"></main>
+
+<section id="title" aria-label="Introspection: title screen">
+  <video id="tloop" muted loop playsinline preload="auto" poster="media/introspection/title-still.webp" aria-hidden="true"></video>
+  <div class="tv"></div>
+  <div class="tbox">
+    <p class="kicker">A walk inward</p>
+    <h1>Introspection</h1>
+    <div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="barfill"></i></div>
+    <p class="pct"><span id="pct">0</span>%</p>
+    <button id="start" type="button" aria-disabled="true">Loading</button>
+  </div>
+  <p class="tip" id="tipbox" aria-live="polite"><b>Tip</b><span id="tip"></span></p>
+  <button id="tsound" class="btn" type="button" aria-pressed="true">Sound: On</button>
+</section>
+
+<audio id="music" preload="auto" loop src="media/introspection/nascence-full.m4a"></audio>
+
 <script type="module" src="./nav.js"></script>
-<script type="module" src="./slo.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const ROOT = 'media/introspection/';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch = matchMedia('(hover: none)').matches;
+const conn = navigator.connection || {};
+const lite = innerWidth < 900 || touch || conn.saveData || /(^|-)(2g|3g)$/.test(conn.effectiveType || '');
+const portraitMQ = matchMedia('(max-width: 760px) and (orientation: portrait)');
+// Desktop: 1080p. Phones upright: a portrait cut that follows the walker (full 1080p detail, no upscaling). Phones sideways: 720p.
+const pick = () => ROOT + (!lite ? 'walk-1080.mp4' : portraitMQ.matches ? 'walk-portrait.mp4' : 'walk-720.mp4');
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+const CH = [
+  {id: 'open',      title: 'Introspection',      lede: "A look inward: what I've learned, what I return to, what I'm working on, and where I'm headed."},
+  {id: 'learnings', title: '30 Learnings',       lede: 'On life, work, and decision-making.', nav: 'Learnings'},
+  {id: 'quotes',    title: 'My Favorite Quotes', lede: 'Lines I keep coming back to.', nav: 'Quotes'},
+  {id: 'flaws',     title: 'Flaws',              lede: "The edges I'm still sanding down.", nav: 'Flaws'},
+  {id: 'dreams',    title: 'Dreams',             lede: "Where I'm pointed.", nav: 'Dreams'},
+  {id: 'finale'}
+];
+const ROMAN = ['', 'I', 'II', 'III', 'IV'];
+
+const V = $('#walk'), DIP = $('#dip'), music = $('#music');
+let C = null, started = false, ready = false, soundOn = true, filmOK = !reduce, looping = false;
+if (filmOK) $('#still').hidden = true; else V.hidden = true;
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const unq = s => s.replace(/^[\s"“]+|[\s"”]+$/g, '');
+const byline = q => (q.by || '').replace(/^[—–-]\s*/, '');
+
+/* ---------- loading ---------- */
+const tasks = []; let doneN = 0, shownP = 0;
+function track(p) { tasks.push(p); p.catch(() => {}).then(() => { doneN++; progress(doneN / tasks.length); }); return p; }
+const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+const content = track(fetch(ROOT + 'content.json').then(r => r.json()));
+track(timeout(document.fonts ? document.fonts.ready : Promise.resolve(), 6000));
+if (filmOK) {
+  V.src = pick();
+  // Desktop browsers buffer the opening ahead of time; phones often won't until the tap, so they don't wait for it.
+  if (!lite) track(timeout(new Promise(r => { if (V.readyState >= 3) r(); else V.addEventListener('canplay', r, {once: true}); V.addEventListener('error', r, {once: true}); }), 8000));
+} else { const im = new Image(); im.src = $('#still').src; track(im.decode ? im.decode() : Promise.resolve()); }
+content.then(c => { C = c; build(); }).catch(() => setReady());
+titleScreen();
+
+/* ---------- panel ---------- */
+function build() {
+  const P = $('#panel');
+  CH.forEach((c, k) => {
+    const sec = el('section', 'ch'); sec.id = c.id;
+    if (c.id === 'finale') {
+      sec.appendChild(el('h2', 'sr', 'End'));
+      sec.appendChild(el('div', 'mark'));
+      const row = el('div', 'end');
+      const top = el('a', 'btn', 'Back to top'); top.href = '#open';
+      row.append(top); sec.appendChild(row); P.appendChild(sec); return;
+    }
+    if (k) sec.appendChild(el('p', 'k', 'Chapter ' + ROMAN[k]));
+    const h = el(k ? 'h2' : 'h1', null, c.title); h.id = c.id + '-h'; sec.setAttribute('aria-labelledby', h.id); sec.appendChild(h);
+    sec.appendChild(el('p', 'lede', c.lede));
+    if (c.id === 'open') {
+      const ul = el('ul', 'toc');
+      CH.slice(1, 5).forEach(x => { const li = el('li'); const a = el('a', 'btn', x.nav); a.href = '#' + x.id; li.appendChild(a); ul.appendChild(li); });
+      sec.appendChild(ul);
+    } else if (c.id === 'learnings') {
+      const wrap = el('div', 'learn'); let ol = null, g = null;
+      C.learnings.forEach(l => { if (l.group !== g) { g = l.group; wrap.appendChild(el('h3', null, g)); ol = el('ol', 'list'); wrap.appendChild(ol); } ol.appendChild(el('li', null, l.text)); });
+      sec.appendChild(wrap);
+    } else if (c.id === 'quotes') {
+      const box = el('div', 'quotes');
+      C.quotes.forEach(q => {
+        const f = el('figure'), bq = el('blockquote');
+        bq.appendChild(el('p', null, '“' + unq(q.text) + '”'));
+        const cap = el('figcaption', null, byline(q)); if (q.role) cap.appendChild(el('span', null, ', ' + q.role));
+        f.append(bq, cap); box.appendChild(f);
+      });
+      sec.appendChild(box);
+    } else {
+      const ol = el('ol', 'list solo'); C[c.id].forEach(x => ol.appendChild(el('li', null, x))); sec.appendChild(ol);
+    }
+    P.appendChild(sec);
+  });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]'); if (!a) return;
+    const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return;
+    e.preventDefault();
+    const y = t.id === 'open' ? 0 : t.getBoundingClientRect().top + scrollY - (innerWidth <= 900 ? 104 : 72);
+    scrollTo({top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth'});
+  });
+}
+
+/* ---------- the film: the whole walk, start to finish, on a loop ---------- */
+// At the end (the sea gate) it fades to dark and starts again from the old street, rather than cutting.
+function loopNow() {
+  if (looping) return; looping = true;
+  DIP.classList.add('on');
+  setTimeout(() => {
+    let done = false;
+    const reveal = () => { if (done) return; done = true; V.removeEventListener('seeked', onSeek); if (started && V.paused && !document.hidden) V.play().catch(fail); DIP.classList.remove('on'); looping = false; };
+    const onSeek = () => requestAnimationFrame(() => requestAnimationFrame(reveal));
+    V.addEventListener('seeked', onSeek); setTimeout(reveal, 1500);
+    V.currentTime = 0;
+  }, 520);
+}
+function watch() {
+  const near = t => { if (started && V.duration && t >= V.duration - .6) loopNow(); };
+  if (V.requestVideoFrameCallback) { const f = (_, m) => { near(m.mediaTime); V.requestVideoFrameCallback(f); }; V.requestVideoFrameCallback(f); }
+  else V.addEventListener('timeupdate', () => near(V.currentTime));
+  V.addEventListener('ended', loopNow);
+  V.addEventListener('error', fail);
+  // a phone turned sideways (or back) swaps to the file cut for that shape, keeping its place in the walk
+  portraitMQ.addEventListener && portraitMQ.addEventListener('change', () => {
+    if (!filmOK || !lite) return;
+    const t = V.currentTime, src = pick(); if (V.src.endsWith(src)) return;
+    V.src = src;
+    V.addEventListener('loadedmetadata', () => { V.currentTime = t; if (started && !document.hidden) V.play().catch(() => {}); }, {once: true});
+  });
+}
+function fail() {
+  if (!filmOK) return;
+  filmOK = false; V.removeAttribute('src'); V.load(); V.hidden = true; $('#still').hidden = false;
+}
+if (filmOK) watch();
+
+/* ---------- title screen ---------- */
+function progress(x) {
+  x = Math.min(1, x); if (x < shownP) return; shownP = x;
+  $('#barfill').style.transform = 'scaleX(' + x + ')';
+  $('#pct').textContent = Math.round(x * 100);
+  $('.bar').setAttribute('aria-valuenow', Math.round(x * 100));
+  if (x >= 1) setTimeout(setReady, reduce ? 0 : 350);
+}
+function setReady() {
+  if (ready) return; ready = true;
+  $('#title').classList.add('ready');
+  const b = $('#start'); b.textContent = touch ? 'Tap to begin' : 'Press any key to begin'; b.removeAttribute('aria-disabled');
+}
+function titleScreen() {
+  const v = $('#tloop');
+  if (!reduce) { v.src = ROOT + 'title-loop.mp4'; v.play().catch(() => {}); }
+  setTimeout(setReady, 12000); // never hold anyone on a stalled download
+  content.then(c => {
+    const tips = c.learnings.map(l => l.text).sort(() => Math.random() - .5);
+    let ti = 0; const tip = $('#tip'), box = $('#tipbox');
+    tip.textContent = tips[0];
+    if (!reduce) setInterval(() => { if (started) return; box.classList.add('fade'); setTimeout(() => { tip.textContent = tips[++ti % tips.length]; box.classList.remove('fade'); }, 600); }, 5200);
+  }).catch(() => {});
+  addEventListener('keydown', e => {
+    if (started || e.target.id === 'tsound') return;
+    if (['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
+    e.preventDefault(); begin();
+  });
+  $('#title').addEventListener('click', e => { if (!e.target.closest('#tsound')) begin(); });
+  $('#tsound').onclick = () => setSound(!soundOn);
+  $('#sound').onclick = () => setSound(!soundOn);
+}
+function begin() {
+  if (started || !ready) return;
+  started = true;
+  scrollTo(0, 0);
+  document.documentElement.classList.remove('lock');
+  const t = $('#title'); t.classList.add('out');
+  setTimeout(() => { t.hidden = true; $('#tloop').pause(); $('#tloop').removeAttribute('src'); $('#tloop').load(); }, 1050);
+  $('#sound').hidden = false;
+  if (filmOK) { V.currentTime = 0; V.play().catch(fail); }
+  if (soundOn) playMusic();
+}
+
+/* ---------- music ---------- */
+let fadeRaf = 0;
+function fadeTo(to, ms) {
+  cancelAnimationFrame(fadeRaf);
+  const v0 = music.volume, t0 = performance.now();
+  const step = n => { const k = Math.max(0, Math.min(1, (n - t0) / ms)); music.volume = Math.max(0, Math.min(1, v0 + (to - v0) * k)); if (k < 1) fadeRaf = requestAnimationFrame(step); };
+  fadeRaf = requestAnimationFrame(step);
+}
+function playMusic() { music.muted = false; music.volume = 0; music.play().then(() => fadeTo(.85, 1800)).catch(() => {}); }
+function setSound(on) {
+  soundOn = on;
+  for (const b of [$('#tsound'), $('#sound')]) b.setAttribute('aria-pressed', on);
+  $('#tsound').textContent = on ? 'Sound: On' : 'Sound: Off';
+  $('#sound').textContent = on ? 'Sound on' : 'Sound off';
+  if (!started) return;
+  if (on) { if (music.paused) playMusic(); else music.muted = false; } else music.muted = true; // iOS ignores volume, so mute rather than fade
+}
+document.addEventListener('visibilitychange', () => {
+  if (!started) return;
+  if (document.hidden) { V.pause(); music.pause(); }
+  else { if (filmOK) V.play().catch(() => {}); if (soundOn) music.play().catch(() => {}); }
+});
+addEventListener('pageshow', e => { if (e.persisted && started) { if (filmOK) V.play().catch(() => {}); if (soundOn) music.play().catch(() => {}); } });
+
+window.__walk = () => ({t: +V.currentTime.toFixed(2), paused: V.paused, filmOK, film: filmOK ? V.currentSrc.split('/').pop() : null, looping});
+})();
+</script>
 </body>
 </html>

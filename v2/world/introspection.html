@@ -33,12 +33,18 @@ a{color:inherit}
 #dip{position:absolute;inset:0;background:#050403;opacity:0;transition:opacity .5s ease;will-change:opacity}
 #dip.on{opacity:1}
 .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 35% 50%,transparent 55%,rgba(0,0,0,.45)),linear-gradient(to bottom,rgba(0,0,0,.35),transparent 18%)}
-.topfade{position:fixed;top:0;left:0;right:0;height:84px;z-index:2;pointer-events:none;background:linear-gradient(rgba(10,9,8,.78),rgba(10,9,8,0))}
 #home{position:fixed;top:max(16px,env(safe-area-inset-top));left:16px;z-index:3}
-#sound{position:fixed;top:max(16px,env(safe-area-inset-top));right:16px;z-index:3}
+#sound{flex:none;width:40px;height:40px;padding:0;display:grid;place-items:center;margin-left:auto}
+#sound svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sound[aria-pressed="false"] .on,#sound[aria-pressed="true"] .off{display:none}
 
 /* ---------- the panel: a see-through column you scroll like a normal page ---------- */
-#panel{position:relative;z-index:1;margin-left:auto;width:min(620px,46vw);min-height:100vh;background:var(--panel);padding:16vh clamp(28px,3.6vw,60px) 0}
+#panel{--pp:clamp(28px,3.6vw,60px);position:relative;z-index:1;margin-left:auto;width:min(620px,max(46vw,540px));min-height:100vh;background:var(--panel);padding:16vh var(--pp) 0}
+/* the chapter buttons: they sit under the opening, then stay pinned at the top of the panel while you read */
+.chapnav{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;margin:0 calc(-1 * var(--pp)) 12vh;padding:18px var(--pp) 26px;background:linear-gradient(rgba(10,9,8,.97) 76%,rgba(10,9,8,0))}
+.chapnav nav{min-width:0}
+#open{padding-bottom:0}
+.toc a[aria-current]{border-color:var(--gold)}
 #panel::before{content:"";position:absolute;top:0;bottom:0;right:100%;width:160px;background:linear-gradient(to left,var(--panel),rgba(10,9,8,0));pointer-events:none}
 .ch{padding-bottom:14vh}
 .k{font:600 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin:0 0 20px;display:flex;gap:14px;align-items:center}
@@ -83,15 +89,17 @@ h3{font:600 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.26em;text-transfo
 .tip.fade{opacity:0}
 #tsound{position:absolute;right:clamp(20px,4vw,52px);bottom:clamp(22px,5vh,48px)}
 
-/* phones upright: the film fills the screen; the panel is a see-through sheet that scrolls up over it */
-@media (max-width:760px){
+/* phones and tablets upright: the film fills the screen; the panel is a see-through sheet that scrolls up over it */
+@media (max-width:760px),(max-width:900px) and (orientation:portrait){
   #back img,#back video{object-position:50% 50%}
-  #panel{width:100%;min-height:0;margin-top:calc(100vh - 236px);padding:6px 20px 0;background:rgba(10,9,8,.86)}
+  #panel{--pp:max(20px,calc((100vw - 640px) / 2));width:100%;min-height:0;margin-top:calc(100vh - 236px);padding:6px var(--pp) 0;background:rgba(10,9,8,.86)}
   @supports (height:1svh){#panel{margin-top:calc(100svh - 236px)}}
   h1{font-size:42px;margin-bottom:12px}
   #open .lede{margin-bottom:20px}
+  .chapnav{gap:7px;margin:0 calc(-1 * var(--pp)) 64px;padding:12px var(--pp) 20px}
   .toc{gap:7px;flex-wrap:nowrap}
   .toc .btn{padding:9px 11px;font-size:10.5px;letter-spacing:.12em}
+  #sound{width:34px;height:34px}
   #panel::before{top:auto;right:0;left:0;bottom:100%;width:auto;height:120px;background:linear-gradient(to top,rgba(10,9,8,.86),rgba(10,9,8,0))}
   .ch{padding-bottom:84px}
   #finale{padding-bottom:120px}
@@ -109,8 +117,7 @@ h3{font:600 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.26em;text-transfo
 #menu{right:auto;left:clamp(1.25rem,4vw,3.4rem)}
 @media (max-width:900px){
   #menu{left:0;right:0;background:linear-gradient(rgba(10,9,8,.92) 76%,rgba(10,9,8,0));padding-bottom:1.1rem}
-  .topfade{display:none}
-  #sound{top:calc(env(safe-area-inset-top) + 76px);padding:8px 12px;font-size:11px}
+  .chapnav{top:calc(var(--menuH,76px) - 18px)}
 }
 </style>
 </head>
@@ -121,8 +128,7 @@ h3{font:600 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.26em;text-transfo
   <div id="dip"></div>
   <div class="vig"></div>
 </div>
-<div class="topfade" aria-hidden="true"></div>
-<button id="sound" class="btn" type="button" aria-pressed="true" hidden>Sound on</button>
+<button id="sound" class="btn" type="button" aria-pressed="true" aria-label="Music" title="Music on" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 
 <main id="panel"></main>
 
@@ -152,7 +158,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch = matchMedia('(hover: none)').matches;
 const conn = navigator.connection || {};
 const lite = innerWidth < 900 || touch || conn.saveData || /(^|-)(2g|3g)$/.test(conn.effectiveType || '');
-const portraitMQ = matchMedia('(max-width: 760px) and (orientation: portrait)');
+const portraitMQ = matchMedia('(max-width: 900px) and (orientation: portrait)');
 // Desktop: 1080p. Phones upright: a portrait cut that follows the walker (full 1080p detail, no upscaling). Phones sideways: 720p.
 const pick = () => ROOT + (!lite ? 'walk-1080.mp4' : portraitMQ.matches ? 'walk-portrait.mp4' : 'walk-720.mp4');
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -205,9 +211,12 @@ function build() {
     const h = el(k ? 'h2' : 'h1', null, c.title); h.id = c.id + '-h'; sec.setAttribute('aria-labelledby', h.id); sec.appendChild(h);
     sec.appendChild(el('p', 'lede', c.lede));
     if (c.id === 'open') {
-      const ul = el('ul', 'toc');
+      P.appendChild(sec);
+      const bar = el('div', 'chapnav'), nav = el('nav'), ul = el('ul', 'toc');
+      nav.setAttribute('aria-label', 'Chapters');
       CH.slice(1, 5).forEach(x => { const li = el('li'); const a = el('a', 'btn', x.nav); a.href = '#' + x.id; li.appendChild(a); ul.appendChild(li); });
-      sec.appendChild(ul);
+      nav.appendChild(ul); bar.append(nav, $('#sound')); P.appendChild(bar);
+      return;
     } else if (c.id === 'learnings') {
       const wrap = el('div', 'learn'); let ol = null, g = null;
       C.learnings.forEach(l => { if (l.group !== g) { g = l.group; wrap.appendChild(el('h3', null, g)); ol = el('ol', 'list'); wrap.appendChild(ol); } ol.appendChild(el('li', null, l.text)); });
@@ -230,9 +239,21 @@ function build() {
     const a = e.target.closest('a[href^="#"]'); if (!a) return;
     const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return;
     e.preventDefault();
-    const y = t.id === 'open' ? 0 : t.getBoundingClientRect().top + scrollY - (innerWidth <= 900 ? 104 : 72);
+    const bar = $('.chapnav'), stick = parseFloat(getComputedStyle(bar).top) || 0;
+    const y = t.id === 'open' ? 0 : t.getBoundingClientRect().top + scrollY - stick - bar.offsetHeight + 6 - 14;
     scrollTo({top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth'});
   });
+  // mark the chapter being read
+  const links = [...document.querySelectorAll('.toc a')];
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(a => { if (a.getAttribute('href') === '#' + e.target.id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  }), {rootMargin: '-40% 0px -55% 0px'});
+  document.querySelectorAll('#panel > section').forEach(s => io.observe(s));
+  // on narrow screens the bar pins just under the site menu, whatever height the menu ends up
+  let tries = 0;
+  const menuH = () => { const m = $('#menu'); if (!m) { if (tries++ < 60) requestAnimationFrame(menuH); return; } document.documentElement.style.setProperty('--menuH', m.offsetHeight + 'px'); };
+  menuH(); addEventListener('resize', menuH);
 }
 
 /* ---------- the film: the whole walk, start to finish, on a loop ---------- */
@@ -325,7 +346,7 @@ function setSound(on) {
   soundOn = on;
   for (const b of [$('#tsound'), $('#sound')]) b.setAttribute('aria-pressed', on);
   $('#tsound').textContent = on ? 'Sound: On' : 'Sound: Off';
-  $('#sound').textContent = on ? 'Sound on' : 'Sound off';
+  $('#sound').title = on ? 'Music on' : 'Music off';
   if (!started) return;
   if (on) { if (music.paused) playMusic(); else music.muted = false; } else music.muted = true; // iOS ignores volume, so mute rather than fade
 }

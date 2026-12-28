@@ -1,5 +1,5 @@
 // The site menu: always on screen, as plain words. A column at top right; one line across the top on narrow screens.
-const PAGES = [['About', './'], ['Introspection', './introspection.html'], ['Systems', './systems.html'], ['Essays', './essays.html'], ['Contact', './contact.html']];
+const PAGES = [['About', './'], ['Introspection', './introspection.html'], ['Systems', './systems.html'], ['Learning', './essays.html'], ['Contact', './contact.html']];
 const painted = document.body.classList.contains("painted");
 const here = painted ? "" : location.pathname.replace(/index\.html$/, '').split('/').pop(), home = here === '', at = document.body.dataset.in || here, nav = document.createElement('nav'), still = matchMedia('(prefers-reduced-motion: reduce)');
 nav.id = 'menu'; nav.setAttribute('aria-label', 'Site'); if (home) document.body.classList.add('story');

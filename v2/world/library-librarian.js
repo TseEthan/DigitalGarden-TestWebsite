@@ -17,7 +17,7 @@ export const STATION = { x: -5.75, z: 16.2, box: [-6.75, -5.25, 14.9, 17.5], sea
 // in `recommend`, {title}, {tag} and {time} come from the essay list (only essays with a lit desk are recommended).
 export const LINES = {
   name: 'Margaret, the librarian',
-  greeting: 'Welcome to the reading room. This is where the owner keeps his writing: essays and Substack pieces on life, business, technology and more, and the projects he’s building. He’s always adding to the shelves, so do come back.',
+  greeting: 'Welcome! This is where the owner keeps his writing and learnings: essays, Substack pieces on life, business, technology and more, and the projects he’s building. He’s always adding to the shelves, so do come back.',
   choices: [
     { id: 'recommend', label: 'What would you recommend?' },
     { id: 'here', label: 'What’s here?', say: 'Three lamps are lit on the reading desks, each over an essay: {desks}. The Essay list at the top left has all of them, and his projects are in the site menu at the top right.' },

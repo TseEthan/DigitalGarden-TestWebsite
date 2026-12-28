@@ -9,7 +9,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 body::before{content:'';position:fixed;z-index:var(--z-label);inset:0;pointer-events:none;background:radial-gradient(ellipse 48rem 26rem at 0 0,oklch(.16 .03 45/.92),oklch(.16 .03 45/.6) 38%,transparent 72%)}
 header{position:fixed;z-index:var(--z-ui);top:clamp(1.25rem,4vh,2.6rem);left:clamp(1.25rem,4vw,3.4rem);pointer-events:none}
 header h1{font-size:clamp(2.2rem,4vw,3.3rem)}
-#listBtn{position:fixed;z-index:var(--z-ui);top:calc(clamp(1.25rem,4vh,2.6rem) + 5rem);left:clamp(1.25rem,4vw,3.4rem);padding:.6rem 1.05rem;line-height:1.5;border:0;border-radius:8px;background:var(--wood);font-weight:600}
+header p{margin:.45rem 0 0;max-width:21rem;font-size:1rem;line-height:1.45;text-shadow:0 0 2px oklch(.16 .04 40/.9),0 0 6px oklch(.16 .04 40/.7),0 1px 14px oklch(.16 .04 40/.6)}
+#listBtn{position:fixed;z-index:var(--z-ui);top:calc(clamp(1.25rem,4vh,2.6rem) + 8.4rem);left:clamp(1.25rem,4vw,3.4rem);padding:.6rem 1.05rem;line-height:1.5;border:0;border-radius:8px;background:var(--wood);font-weight:600}
 #listBtn:hover,#pad button:hover{background:oklch(.29 .035 45)}
 #pad{position:fixed;z-index:var(--z-ui);right:clamp(1.25rem,4vw,3.4rem);bottom:clamp(1.25rem,4vh,2.4rem);display:grid;grid-template-columns:repeat(3,3rem);gap:.35rem;touch-action:none;user-select:none;-webkit-user-select:none}
 #pad button{height:3rem;padding:0;border:0;border-radius:8px;background:var(--wood);display:grid;place-items:center;touch-action:none}
@@ -48,6 +49,7 @@ article{margin-top:2.6rem}article h2#readH{font-size:clamp(2rem,4.4vw,2.9rem);ma
 @media (max-width:640px){#hint{bottom:auto;top:6.2rem;right:1.25rem;width:max-content;max-width:calc(100% - 2.5rem)}#pad{grid-template-columns:repeat(3,3.6rem);left:50%;right:auto;transform:translateX(-50%)}#pad button{height:3.6rem}#labels button{font-size:.95rem;max-width:11.5rem}#labels button.near{font-size:1.08rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:900px){header{top:4.6rem}#listBtn{top:4.7rem;left:auto;right:1.1rem}}
+@media (max-width:900px){header p{margin-top:.3rem;max-width:min(13.5rem,calc(100vw - 13.4rem));font-size:.86rem;line-height:1.35}}
 @media (max-width:640px){#hint{top:8.4rem}}
 
 #labels button.seat{font-family:var(--body);font-weight:600;font-size:1rem;padding:.6rem 1rem;background:var(--wood);color:var(--cream);z-index:100}
@@ -60,7 +62,7 @@ article{margin-top:2.6rem}article h2#readH{font-size:clamp(2rem,4.4vw,2.9rem);ma
 @media (max-width:380px){#pad{left:auto;right:1rem;transform:none}}
 
 /* Character selection (compact: one portrait, a small menu; character-menu.js) and owl altitude controls */
-#characterBar{position:fixed;z-index:calc(var(--z-ui) + 4);top:calc(clamp(1.25rem,4vh,2.6rem) + 5rem);left:calc(clamp(1.25rem,4vw,3.4rem) + 7.7rem);display:flex;align-items:center;gap:.4rem;--brass:oklch(.8 .09 78/.6)}
+#characterBar{position:fixed;z-index:calc(var(--z-ui) + 4);top:calc(clamp(1.25rem,4vh,2.6rem) + 8.4rem);left:calc(clamp(1.25rem,4vw,3.4rem) + 7.7rem);display:flex;align-items:center;gap:.4rem;--brass:oklch(.8 .09 78/.6)}
 #characterBar[hidden]{display:none}
 /* Rowan's portrait: the only character, and the transform toggle (rowan-mode.js drives it; character-menu.js mirrors the state) */
 #characterBar.empty{display:none}
@@ -107,7 +109,7 @@ article{margin-top:2.6rem}article h2#readH{font-size:clamp(2rem,4.4vw,2.9rem);ma
   #pad{grid-template-columns:repeat(3,2.65rem);left:auto;right:1rem;bottom:1rem;transform:none}
   #pad button{height:2.65rem}
 }
-@media(min-width:901px) and (max-height:590px){#characterBar{top:6.25rem}}
+@media(min-width:901px) and (max-height:590px){#characterBar{top:9.65rem}}
 @media(pointer:coarse){.char-transform{min-width:2.75rem;min-height:2.75rem}}
 
 #pad button[data-k=ArrowLeft],#pad button[data-k=ArrowDown],#pad button[data-k=ArrowRight]{grid-row:2}

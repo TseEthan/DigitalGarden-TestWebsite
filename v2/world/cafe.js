@@ -128,7 +128,7 @@ let mx = 0, my = 0, cx = 0, cy = 0, intro = still ? 1 : 0; addEventListener('poi
 const base = { x: 0, y: 0, z: 0 }, P = new THREE.Vector3(), LK = new THREE.Vector3(), links = document.querySelector('.links');
 // The words come first: the window is framed to fit the space the text and the menu leave free.
 function fit(w, h) {
-  const tall = w / h < 1 || w <= 640, f = h / 2 / Math.tan(camera.fov * PI / 360), r = links.getBoundingClientRect(); lamp.visible = !tall;
+  const tall = w / h < 1 || w <= 640, f = h / 2 / Math.tan((PROJECT ? 30 : camera.fov) * PI / 360) /* the painted view changes camera.fov every frame, so a second fit must not read it */, r = links.getBoundingClientRect(); lamp.visible = !tall;
   if (tall) { const A = h / 2 - (r.bottom + scrollY) - 18, B = h / 2; base.z = clamp((1.86 * f - 1.05 * A) / (A + B), 2.6, 9); base.y = .46 + B * base.z / f; base.x = -.04; }
   else { const l = r.right + 34, q = w > 900 ? w - 252 : w - 20, span = WIN.r - WIN.l + .22, ppm = Math.min((q - l) / span, f / 4.5), mid = Math.min(l + span * ppm / 2 + (q - l - span * ppm) * .5, q - span * ppm / 2); base.z = f / ppm + WIN.z; base.x = (WIN.l + WIN.r) / 2 - (mid - w / 2) / ppm; base.y = 1.3 + Math.max(0, base.z - 3.5) * .03; }
 }

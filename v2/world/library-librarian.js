@@ -20,7 +20,7 @@ export const LINES = {
   greeting: 'Welcome! This is where the owner keeps his writing and learnings: essays, Substack pieces on life, business, technology and more, and the projects he’s building. He’s always adding to the shelves, so do come back.',
   choices: [
     { id: 'recommend', label: 'What would you recommend?' },
-    { id: 'here', label: 'What’s here?', say: 'Three lamps are lit on the reading desks, each over an essay: {desks}. The Essay list at the top left has all of them, and his projects are in the site menu at the top right.' },
+    { id: 'here', label: 'What’s here?', say: 'Three lamps are lit on the reading desks, each over an essay: {desks}. The Essay list at the top left has all of them, and the Projects button under it is where his case studies and bigger projects will go. That shelf is still being filled.' },
     { id: 'start', label: 'Where should I start?', say: 'The nearest lit desk is “{nearest}”. Walk up to the lamp and pick it up.', resume: 'You were partway through “{resume}”. You can carry on where you left off.' },
     { id: 'new', label: 'Anything new?', say: 'Do come back. The owner of this library is always adding new things to the shelves.' },
     { id: 'bye', label: 'Goodbye', say: 'Do come back. The owner of this library is always adding new things to the shelves.', close: true },

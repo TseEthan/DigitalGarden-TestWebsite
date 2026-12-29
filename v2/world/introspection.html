@@ -30,6 +30,7 @@ a{color:inherit}
 #back{position:fixed;left:0;top:0;width:100%;height:100vh;z-index:0;background:#000;overflow:hidden;contain:strict}
 @supports (height:1lvh){#back{height:100lvh}}
 #back img,#back video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% 50%;display:block}
+#back [hidden]{display:none}
 #dip{position:absolute;inset:0;background:#050403;opacity:0;transition:opacity .5s ease;will-change:opacity}
 #dip.on{opacity:1}
 .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 35% 50%,transparent 55%,rgba(0,0,0,.45)),linear-gradient(to bottom,rgba(0,0,0,.35),transparent 18%)}
@@ -119,10 +120,26 @@ h3{font:600 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.26em;text-transfo
   #menu{left:0;right:0;background:linear-gradient(rgba(10,9,8,.92) 76%,rgba(10,9,8,0));padding-bottom:1.1rem}
   .chapnav{top:calc(var(--menuH,76px) - 18px)}
 }
+
+/* ---------- learnings on the left, menu on the right (wide screens only; phones keep the sheet) ----------
+   The camera slides over instead of mirroring: --w is the film's width when it covers the screen, and it is placed so the walker
+   (centred at 37% of the frame in every scene) stands in the open space beside the panel. #fill continues the picture under the panel. */
+#fill{display:none}
+@media (min-width:901px),(min-width:761px) and (orientation:landscape){
+  :root{--pw:min(620px,max(46vw,540px));--w:max(100vw,177.78vh);--x:calc((100vw + var(--pw)) / 2 - var(--w) * .355)}
+  #back img,#back video{inset:auto;left:var(--x);top:calc((100vh - var(--w) * .5625) / 2);width:var(--w);height:calc(var(--w) * .5625);object-position:50% 50%;
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 14%);mask-image:linear-gradient(to right,transparent,#000 14%)}
+  #fill{display:block;position:absolute;left:calc(var(--x) - var(--w) * .5);top:calc((100vh - var(--w) * .5625) / 2);width:var(--w);height:calc(var(--w) * .5625);filter:blur(14px)}
+  .vig{background:radial-gradient(27rem 25rem at 100% 0,rgba(10,9,8,.74),rgba(10,9,8,.56) 48%,transparent),radial-gradient(120% 90% at 68% 50%,transparent 55%,rgba(0,0,0,.45)),linear-gradient(to bottom,rgba(0,0,0,.35),transparent 18%)}
+  #panel{margin-left:0;margin-right:auto}
+  #panel::before{right:auto;left:100%;background:linear-gradient(to right,var(--panel),rgba(10,9,8,0))}
+}
+@media (min-width:901px){#menu{left:auto;right:clamp(1.25rem,4vw,3.4rem)}}
 </style>
 </head>
 <body>
 <div id="back" aria-hidden="true">
+  <canvas id="fill" width="192" height="108"></canvas>
   <img id="still" src="media/introspection/scene-1.webp" alt="">
   <video id="walk" muted playsinline preload="auto" poster="media/introspection/title-still.webp" disablepictureinpicture></video>
   <div id="dip"></div>
@@ -263,9 +280,9 @@ function loopNow() {
   DIP.classList.add('on');
   setTimeout(() => {
     let done = false;
-    const reveal = () => { if (done) return; done = true; V.removeEventListener('seeked', onSeek); if (started && V.paused && !document.hidden) V.play().catch(fail); DIP.classList.remove('on'); looping = false; };
+    const reveal = () => { if (done) return; done = true; V.removeEventListener('seeked', onSeek); play(); DIP.classList.remove('on'); looping = false; };
     const onSeek = () => requestAnimationFrame(() => requestAnimationFrame(reveal));
-    V.addEventListener('seeked', onSeek); setTimeout(reveal, 1500);
+    V.addEventListener('seeked', onSeek); setTimeout(reveal, 5000); // stay dark until the first frame is really there
     V.currentTime = 0;
   }, 520);
 }
@@ -273,15 +290,36 @@ function watch() {
   const near = t => { if (started && V.duration && t >= V.duration - .6) loopNow(); };
   if (V.requestVideoFrameCallback) { const f = (_, m) => { near(m.mediaTime); V.requestVideoFrameCallback(f); }; V.requestVideoFrameCallback(f); }
   else V.addEventListener('timeupdate', () => near(V.currentTime));
+  V.loop = true;                          // the browser's own loop, in case the fade above is ever missed
   V.addEventListener('ended', loopNow);
-  V.addEventListener('error', fail);
+  V.addEventListener('playing', () => { bad = 0; });
+  V.addEventListener('error', recover);
+  // a watchdog: whatever stopped the film (a tab switch, power saving, a dropped connection), it carries on walking
+  let lastT = -1, stuck = 0;
+  setInterval(() => {
+    if (!started || !filmOK || document.hidden || looping || V.seeking) { stuck = 0; return; }
+    if (V.paused) { play(); return; }
+    stuck = V.currentTime === lastT ? stuck + 1 : 0; lastT = V.currentTime;
+    if (stuck >= (V.networkState === 2 ? 30 : 12)) { stuck = 0; recover(); }
+  }, 1000);
   // a phone turned sideways (or back) swaps to the file cut for that shape, keeping its place in the walk
   portraitMQ.addEventListener && portraitMQ.addEventListener('change', () => {
     if (!filmOK || !lite) return;
     const t = V.currentTime, src = pick(); if (V.src.endsWith(src)) return;
     V.src = src;
-    V.addEventListener('loadedmetadata', () => { V.currentTime = t; if (started && !document.hidden) V.play().catch(() => {}); }, {once: true});
+    V.addEventListener('loadedmetadata', () => { V.currentTime = t; play(); }, {once: true});
   });
+}
+// A play() that is interrupted (AbortError) or refused for now (NotAllowedError) is not a broken film: the watchdog tries again.
+function play() { if (started && filmOK && V.paused && !document.hidden) V.play().catch(e => { if (e && e.name === 'NotSupportedError') recover(); }); }
+let bad = 0, mending = false;
+function recover() { // reload the file and pick the walk up where it stopped; after five failures in a row, settle for the still
+  if (!filmOK || mending) return; if (++bad > 5) return fail();
+  mending = true; const t = V.currentTime || 0;
+  setTimeout(() => {
+    mending = false; if (!filmOK) return; V.src = pick();
+    V.addEventListener('loadedmetadata', () => { V.currentTime = t < V.duration - 1 ? t : 0; play(); }, {once: true}); V.load();
+  }, Math.min(8000, 500 * 2 ** (bad - 1)));
 }
 function fail() {
   if (!filmOK) return;
@@ -329,7 +367,7 @@ function begin() {
   const t = $('#title'); t.classList.add('out');
   setTimeout(() => { t.hidden = true; $('#tloop').pause(); $('#tloop').removeAttribute('src'); $('#tloop').load(); }, 1050);
   $('#sound').hidden = false;
-  if (filmOK) { V.currentTime = 0; V.play().catch(fail); }
+  if (filmOK) { V.currentTime = 0; play(); }
   if (soundOn) playMusic();
 }
 
@@ -358,6 +396,20 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pageshow', e => { if (e.persisted && started) { if (filmOK) V.play().catch(() => {}); if (soundOn) music.play().catch(() => {}); } });
 
 window.__walk = () => ({t: +V.currentTime.toFixed(2), paused: V.paused, filmOK, film: filmOK ? V.currentSrc.split('/').pop() : null, looping});
+
+/* the film's own left half, mirrored and blurred, so the picture carries on softly under the panel */
+{ const F = $('#fill'), g = F.getContext('2d'); let last = 0;
+  const paint = (now = 0) => {
+    if (!document.hidden && getComputedStyle(F).display !== 'none' && now - last > 60) {
+      const m = filmOK ? V : $('#still');
+      if (filmOK ? V.readyState >= 2 : m.complete) {
+        last = now;
+        g.setTransform(-1, 0, 0, 1, 96, 0); g.drawImage(m, 0, 0, 192, 108);            // left half of the canvas: mirrored
+        g.setTransform(1, 0, 0, 1, 0, 0); g.save(); g.beginPath(); g.rect(96, 0, 96, 108); g.clip(); g.drawImage(m, 96, 0, 192, 108); g.restore();
+      }
+    }
+    requestAnimationFrame(paint);
+  }; requestAnimationFrame(paint); }
 })();
 </script>
 </body>

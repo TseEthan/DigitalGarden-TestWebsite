@@ -14,7 +14,7 @@ export const PROJ = { pos: [-.25, 1.32, 4.4], at: [-.25, 1.32, -1], fov: 38 }; c
 // The painted room (paint/cafe-*) cast back onto the scene from PROJ: the default since 2026-12-25 (user approved). ?look=plain shows the old 3D room.
 /* 2026-12-25, changed 2026-12-27: the live painting (canvas) waits for every painted piece, then fades in over the blurred backdrop */
 const VEIL = new Set(['room', 'walk', 'boats', 'me']), veil = (k) => { VEIL.delete(k); if (!VEIL.size && window.__veil) requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!still) intro = 0; } catch (e) {} window.__veil.done(); }))); }; // the push-in starts as the painting appears
-const PROJECT = !/look=plain/.test(location.search), ME_RECT = [1515 / 4096, 806 / 2304, 1429 / 4096, 1429 / 2304]; let walkers = null, meCard = null, meShown = true, meFace = null, meOld = null, meHead = null, blinkAt = 3, faceCur = null, faceQ = [], smear = 0; const BREATH = { value: 0 }; const FACES = 'base type2 blink glance wave1 wave2 sip laugh nervous annoyed angry eyeroll facepalm crossed loudtype stop temper burst singed singed2'.split(' '); // where the painted figure's crop sits in the room painting
+const PROJECT = !/look=plain/.test(location.search), ME_RECT = [1515 / 4096, 806 / 2304, 1429 / 4096, 1429 / 2304]; let walkers = null, lampCard = null, cupCard = null, meCard = null, meShown = true, meFace = null, meOld = null, meHead = null, blinkAt = 3, faceCur = null, faceQ = [], smear = 0; const BREATH = { value: 0 }; const FACES = 'base type2 blink glance wave1 wave2 sip laugh nervous annoyed angry eyeroll facepalm crossed loudtype stop temper burst singed singed2'.split(' '); // where the painted figure's crop sits in the room painting
 const $ = (id) => document.getElementById(id), PI = Math.PI, rnd = mixer(19), scene = new THREE.Scene(), street = makeStreet(), camera = new THREE.PerspectiveCamera(30, 1, .1, 120);
 const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .8, ...o }), box = (w, h, d, r) => r ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d), put = (geo, m, x, y, z, par = scene, cast = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; par.add(o); return o; };
 
@@ -149,11 +149,12 @@ function tick(dt, now) {
   if (meCard) { // the painted figure stands in for the modelled one: same squash on the way back, same jolt when poked
     me.root.visible = false; meCard.visible = meShown; const sq = me.root.scale; meCard.scale.set(sq.x, sq.y, 1);
     const step = Math.floor(now * 12), j = (k) => Math.sin(step * 12.9898 + k * 78.233) * .5; // shakes move on twelves, like drawn animation
-    if (meFace) { const want = still ? null : frameFor(act && act !== 'gone' ? act : null, fi, ft, now) || null; if (tw || still) faceStep(want); meFace.visible = meShown && meFace.visible; meOld.visible = meShown && meOld.visible; const up = faceCur === 'sip' && !faceQ.length; cup.children.forEach((c, i) => { if (i) c.visible = !up; }); }
+    if (meFace) { const want = still ? null : frameFor(act && act !== 'gone' ? act : null, fi, ft, now) || null; if (tw || still) faceStep(want); meFace.visible = meShown && meFace.visible; meOld.visible = meShown && meOld.visible; const up = faceCur === 'sip' && !faceQ.length; if (cupCard) cupCard.visible = !up; for (const p of steam) p.visible = !up; }
     BREATH.value = still ? 0 : Math.sin(now * 2 * PI / 4.2) * .004;
     meCard.position.copy(meCard.userData.home); meCard.position.x += s.shake * .005 * j(1) - (Math.round(jolt * 3) / 3) * .006; meCard.position.y += s.shake * .004 * j(2); }
   /* things on the table */
   const h = Math.abs(Math.sin(now * 17)) * hop; laptop.position.y = TOP + h * .05; laptop.rotation.z = Math.sin(now * 21) * hop * .07; laptop.lid.rotation.x = .32 + Math.sin(now * 19) * hop * .15; cup.position.y = TOP + h * .07; cup.rotation.z = Math.sin(now * 23) * hop * .14; book.position.y = TOP + h * .035; lamp.rotation.z = Math.sin(now * 1.1) * .006 + (boom ? Math.sin((now - boom) * 3) * .09 * Math.exp(-(now - boom) * .5) : 0);
+  if (lampCard) { lampCard.visible = lamp.visible; lampCard.rotation.z = lamp.rotation.z; } if (cupCard) { cupCard.position.y = cupCard.userData.home.y + h * .07; cupCard.rotation.z = cup.rotation.z; }
   if (tw) for (const p of steam) { const k = still ? p.k : (now * .26 + p.k) % 1; p.position.set(Math.sin(k * 6 + p.k * 9) * .012, .08 + k * .19, 0); p.scale.setScalar(.035 + k * .08); p.material.opacity = .28 * Math.sin(k * PI); }
   /* bits in the air */
   if (conf.visible) { let any = false; cPos.forEach((c, i) => { if (c.on) { c.v.y -= 3.4 * dt; c.v.multiplyScalar(1 - 1.5 * dt); c.p.addScaledVector(c.v, dt); c.r.x += c.w * dt; c.r.z += c.w * .6 * dt; if (c.p.y < .01) { c.on = false; c.p.y = .006; c.r.set(0, c.w, 0); } any = true; } const gone = ss(7, 9, now - boom); MM.compose(c.p, Q.setFromEuler(c.r), S3.set(c.big, 1, c.big).multiplyScalar(1 - gone)); if (tw) conf.setMatrixAt(i, MM); }); if (tw) conf.instanceMatrix.needsUpdate = true; if (now - boom > 9.2) conf.visible = false; }
@@ -197,11 +198,12 @@ function painted() {
   const wisp = tex(128, 256, (x, w, h) => { x.lineCap = 'round'; x.strokeStyle = '#f5ead8'; x.globalAlpha = .9; for (let k = 0; k < 2; k++) { x.lineWidth = 16 - k * 7; x.beginPath(); for (let j = 0; j <= 20; j++) { const t = j / 20; x[j ? 'lineTo' : 'moveTo'](w / 2 + Math.sin(t * 7 + k) * w * .22 * t, h * (.95 - t * .9)); } x.stroke(); x.strokeStyle = '#fffbf3'; } });
   for (const p of steam) { p.material.map = wisp; p.material.color.set('#ffffff'); p.material.needsUpdate = true; }
   stage.renderer.toneMapping = THREE.NoToneMapping; stage.bloom.strength = .12; sheen.visible = false;
-  Promise.all([P.load('paint/cafe-room.webp'), P.load('paint/cafe-clean.webp'), P.load('paint/cafe-view.webp')]).then(([room, clean, view]) => {
+  Promise.all([P.load('paint/cafe-room2.webp'), P.load('paint/cafe-clean.webp'), P.load('paint/cafe-view.webp'), P.load('paint/cafe-lamp.webp'), P.load('paint/cafe-cup.webp')]).then(([room, clean, view, lampT, cupT]) => {
     view = view || room;
     if (!room) { window.__paintFail = true; ['room', 'walk', 'boats', 'me'].forEach(veil); return; } // never fall back to showing the plain room
     // the far view: the painting on one sheet behind everything; the near promenade, railing and river keep their shapes
-    const far = new Set(street.far), cast = (s) => s.traverse((o) => { if (o.isMesh && !moving(o)) o.material = P.material(o, room, clean || room); });
+    const onTop = (o) => { for (let q = o; q; q = q.parent) { if (/^table_/.test(q.name) || q === laptop || q === book) return true; } return false; }; // the table and what is on it always wear the painting: a depth test there only leaves specks
+    const far = new Set(street.far), cast = (s) => s.traverse((o) => { if (o.isMesh && !moving(o)) o.material = P.material(o, room, clean || room, { depth: !onTop(o) }); });
     for (const o of street.far) o.visible = false; // people and boats: painted cut-outs on cards in place of the modelled ones, stepping on twelves
     const card = (t, w, h, y, flip) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .35, depthWrite: false, toneMapped: false, fog: false })); m.position.y = y; m.scale.x = flip ? -1 : 1; return m; };
     const hideKids = (g) => g.children.forEach((c) => { c.visible = false; });
@@ -209,10 +211,14 @@ function painted() {
     Promise.all([P.load('paint/ferry.webp'), P.load('paint/sail.webp')]).then(([f, sl]) => street.boats.forEach((b, i) => { const t = i ? sl : f; if (!t) return; hideKids(b.g); const k = i ? .5 : .48, [w, h] = (i ? [1.55, 1.56] : [3.6, 2.03]).map((v) => v * k), c = card(t, w, h, h / 2 - .06, i ? b.v > 0 : b.v < 0); c.rotation.y = -b.g.rotation.y; b.g.add(c); })).finally(() => veil('boats'));
     const sheet = projectorCard(P, view, 78); sheet.material = P.material(sheet, view, view, { depth: false }); street.scene.add(sheet); street.scene.background = null;
     for (const s of [scene, street.scene]) s.updateMatrixWorld(true);
-    // Phones hide the lamp, so the wall behind it must be the clean one. The painted shade and cord are fuller than the modelled
-    // ones: for this one look the lamp stands in a little larger, so the wall knows to drop the painted lamp all round it.
-    const lv = lamp.visible, kept = lamp.children.map((c) => c.scale.clone()); lamp.visible = true; lamp.children.forEach((c, i) => c.scale.set(i ? 1.45 : 9, i ? 1.6 : 1, i ? 1.45 : 9)); lamp.updateMatrixWorld(true);
-    P.depth(stage.renderer, [scene, street.scene], [me.root, ...loose]); lamp.visible = lv; lamp.children.forEach((c, i) => c.scale.copy(kept[i])); lamp.updateMatrixWorld(true);
+    // The lamp and the cup are painted cut-outs of their own (ref/contact-fix/cut.py): the modelled ones never matched the painted
+    // outlines, so they left ragged holes. cafe-room2 has the wall, laptop and saucer painted in behind them.
+    for (const c of [...lamp.children, ...cup.children]) if (!steam.includes(c)) { c.visible = false; loose.add(c); }
+    const cut = (t, o, rect, pivot, order) => { if (!t) return null; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; o.getWorldPosition(C); const c = projectorCard(P, t, P.cam.position.z - C.z, { rect, pivot, overlay: true, order }); scene.add(c); loose.add(c); return c; };
+    const lampRect = [1780 / 4096, -500 / 2304, 310 / 4096, 1120 / 2304], lampH = 2 * (PROJ.pos[2] - lamp.position.z) * Math.tan(PROJ.fov * PI / 360);
+    lampCard = cut(lampT, lamp, lampRect, [149 / 310, (.5 - (lamp.position.y - PROJ.pos[1]) / lampH - lampRect[1]) / lampRect[3]], -2);
+    cupCard = cut(cupT, cup, [1960 / 4096, 1540 / 2304, 140 / 4096, 100 / 2304], [.45, .77], -2);
+    P.depth(stage.renderer, [scene, street.scene], [me.root, ...loose]);
     // Ethan, painted: frames cut from paintings of the table crop (tools/patch.py), on a card where he sits
     P.load('paint/me/type.webp').then((t) => { if (!t) return veil('me'); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; meCard = projectorCard(P, t, 4.7, { rect: ME_RECT, pivot: [.47, .62], overlay: true, order: -1, segs: 32 }); breathe(meCard.material); meCard.userData.frames = { type: t }; scene.add(meCard);
       const [x, y, w, h] = ME_RECT, R = [x + 380 / 2048 * w, y + 200 / 2048 * h, w / 2, h / 2], px = x + .47 * w, py = y + .62 * h; // the upper-body crop the poses were painted on
@@ -222,7 +228,7 @@ function painted() {
       Promise.all(names.map((n) => P.load(`paint/me/${FACES.includes(n) ? '' : 'tw/'}${n}.webp`))).then((ts) => { const frames = {}; ts.forEach((f, i) => { if (f) { f.wrapS = f.wrapT = THREE.ClampToEdgeWrapping; frames[names[i]] = f; } });
         const mk = (o) => { const c = projectorCard(P, ts.find(Boolean), 4.7, { rect: R, pivot: [(px - R[0]) / R[2], (py - R[1]) / R[3]], overlay: true, order: o, segs: 24 }); c.position.set(0, 0, 0); c.quaternion.identity(); c.visible = false; breathe(c.material); meCard.add(c); return c; };
         meOld = mk(-.75); meFace = mk(-.5); meFace.userData.frames = frames; meFace.userData.tw = TW;
-        P.load('paint/me/type-low.webp').then((lo) => { if (!lo || !frames.base) return veil('me'); lo.wrapS = lo.wrapT = THREE.ClampToEdgeWrapping; meCard.material.map = lo; meCard.material.needsUpdate = true; faceShow(meFace, 'base', 1); veil('me'); }); }); }); });
+        P.load('paint/me/type-low2.webp').then((lo) => { if (!lo || !frames.base) return veil('me'); lo.wrapS = lo.wrapT = THREE.ClampToEdgeWrapping; meCard.material.map = lo; meCard.material.needsUpdate = true; faceShow(meFace, 'base', 1); veil('me'); }); }); }); });
     cast(scene); street.scene.traverse((o) => { if (o.isMesh && o !== sheet && !far.has(o) && !street.people.some((p) => p.g === o || p.g.getObjectById(o.id)) && !street.boats.some((b) => b.g.getObjectById(o.id))) o.material = P.material(o, view, view, { depth: false }); });
     veil('room');
   });

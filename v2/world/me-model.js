@@ -2,6 +2,7 @@
 // "on twos": the pose and his place in the world only change 12 times a second, while the camera stays smooth.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { calmIdle } from './calm-idle.js';
 
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const NAMES = ['idle', 'walk', 'run', 'stairs_up', 'stairs_down', 'stairs_up_s', 'stairs_down_s', 'sit_down', 'sit_read', 'stand_up'];
@@ -144,6 +145,7 @@ export async function loadMe(scene, { url = 'models/me-essays.glb', meta = 'mode
     if (!/^(idle|walk|run|sit_read)$/.test(c.name)) continue;
     for (const t of c.tracks) { if (t.name !== 'pelvis.position') continue; const v = t.values, n = v.length / 3; if (n < 2) continue;
       const d = [0, 1, 2].map((k) => v[(n - 1) * 3 + k] - v[k]); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) v[i * 3 + k] -= d[k] * i / (n - 1); } }
+  calmIdle(g.animations, M.calm_idle);
   const mixer = new THREE.AnimationMixer(body), A = {};
   for (const c of g.animations) { const a = mixer.clipAction(c); a.play(); a.paused = true; a.setEffectiveWeight(0); A[c.name] = a; }
   const missing = NAMES.filter((n) => !A[n]); if (missing.length) console.warn('me-model: missing clips', missing);

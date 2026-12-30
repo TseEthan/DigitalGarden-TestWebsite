@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { loadMe } from './me-model.js';
 
 export const ROWAN = {
-  speed: { walk: 1.8, shift: 2.56, dash: 3.1, far: 2.2, stair: 1.0 },   // m/s: walk +31%, fast +25% (jog), for the page's SPD table
+  speed: { walk: 1.45, shift: 3.0, dash: 3.6, far: 1.6, stair: 1.0 },   // m/s: walk +31%, fast +25% (jog), for the page's SPD table
   accel: .28, decel: .24,                                                  // seconds to reach / lose most of the target speed
   cane: { length: 0, side: .24, ahead: .05, palmFwd: -.25, gripOut: .07, carryBack: .55, lift: .065, carryFrom: 2.05, carryTo: 2.3 },
   spring: { hem: [38, 5.5, .055], satchel: [22, 3.2, .09], hair: [55, 7, .02] },   // stiffness, damping, gain (rad per m/s^2)
@@ -27,9 +27,9 @@ export const ROWAN = {
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export async function loadRowan(scene, { base = 'models/rowan/', snd = null, reduce = false } = {}) {
+export async function loadRowan(scene, { base = 'models/ethan/', snd = null, reduce = false } = {}) {
   const [player, table] = await Promise.all([
-    loadMe(scene, { url: base + 'rowan.meshopt.glb', meta: base + 'rowan.json', motion: 2 }),
+    loadMe(scene, { url: base + 'ethan.meshopt.glb', meta: base + 'ethan.json', motion: 2 }),
     fetch(base + 'materials.json').then((r) => r.json()),
   ]);
   const holder = player.holder; holder.name = 'rowan';
@@ -42,11 +42,12 @@ export async function loadRowan(scene, { base = 'models/rowan/', snd = null, red
     const p = { color: new THREE.Color().setRGB(...(e.map ? [1, 1, 1] : e.color), THREE.SRGBColorSpace), roughness: e.roughness, metalness: e.metalness };
     if (e.map) p.map = await tex(e.map, true, !!e.repeat);
     if (e.normalMap) { p.normalMap = await tex(e.normalMap, false, !!e.repeat); p.normalScale = new THREE.Vector2(.7, .7); }
+    if (e.ormMap) { p.roughnessMap = p.metalnessMap = await tex(e.ormMap, false, !!e.repeat); }
     if (e.alphaTest) Object.assign(p, { alphaTest: e.alphaTest, transparent: part === 'Brows' || part === 'Lashes', depthWrite: false });
     if (part === 'Body' || part === 'Eyes') p.side = THREE.FrontSide; else p.side = THREE.DoubleSide;
     mats[part] = new THREE.MeshStandardMaterial(p);
   }));
-  holder.traverse((o) => { if (o.isMesh && mats[o.name]) { o.material = mats[o.name]; o.receiveShadow = true; o.frustumCulled = false; } });
+  holder.traverse((o) => { const m = o.isMesh && (mats[o.name] || mats[o.parent && o.parent.name]); if (m) { o.material = m; o.receiveShadow = true; o.frustumCulled = false; } });
   // ---- bones
   const bone = (n) => holder.getObjectByName(n);
   const B = { head: bone('head'), neck: bone('neck_01'), ua: bone('upperarm_r'), la: bone('lowerarm_r'), hd: bone('hand_r'), fl: bone('foot_l'), fr: bone('foot_r'), pel: bone('pelvis'),
@@ -75,7 +76,7 @@ export async function loadRowan(scene, { base = 'models/rowan/', snd = null, red
   const reachMax = lenU + lenL + (ROWAN.cane.reach ?? .05);
   const caneLen = +(ROWAN.cane.length || player.meta?.cane?.length || .95);
   const cane = new THREE.Group(); cane.name = 'rowan-cane';
-  for (const n of ['Cane', 'Ferrule']) { const o = holder.getObjectByName(n); if (o) { o.removeFromParent(); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); cane.add(o); } }
+  for (const n of ['Cane', 'Ferrule']) { const o = holder.getObjectByName(n); if (o) { o.removeFromParent(); cane.add(o); /* both parts sit at the stick's own origin; a packed file keeps its size and offset on the node, so leave them */ } }
   scene.add(cane);
   // ---- state
   const S = { tip: V(), planted: false, have: false, lastL: V(), lastPel: V(), vPel: V(), aPel: V(), lFlat: false, lMin: 0, mode: 'walk', lean: V(), held: 1, k: 0,
@@ -111,7 +112,10 @@ export async function loadRowan(scene, { base = 'models/rowan/', snd = null, red
   const inner = player.update;
   player.update = (dt, st, place) => {
     if (snapped) for (let i = 0; i < touched.length; i++) touched[i].quaternion.copy(snap[i]);
-    const r = inner(dt, st, place); const d = Math.max(dt, 1e-4);
+    // On the fitted model, acquire the initial foot locks from idle instead of the A-pose crossfade.
+    const idleGrip = player.meta?.cane?.idleGrip;
+    const atRest = idleGrip && !S.have && !st.sit && !st.stair && !st.speed;
+    const r = inner(atRest ? 1 : dt, st, place); const d = Math.max(dt, 1e-4);
     for (let i = 0; i < touched.length; i++) snap[i].copy(touched[i].quaternion); snapped = true;
     holder.updateMatrixWorld(true);
     const yaw = holder.rotation.y; fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)); right.set(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -135,6 +139,12 @@ export async function loadRowan(scene, { base = 'models/rowan/', snd = null, red
     S.lMin = S.have ? Math.min(S.lMin + d * .05, lf.y - floorY) : lf.y - floorY;
     const lFlat = (lf.y - floorY) < S.lMin + .03 && lv.length() < .35;
     hNat.copy(gripLocal).applyMatrix4(B.hd.matrixWorld).addScaledVector(right, ROWAN.cane.gripOut);  /* the clip's fist, a little out from the thigh */
+    if (idleGrip && mode === 'walk' && speed < .85) {
+      // Leave room beside the longer coat. Keep the same planted tip and blend back into the arm swing.
+      const aim = u5.copy(P).addScaledVector(right, idleGrip[0]).addScaledVector(fwd, idleGrip[1]);
+      aim.y = hNat.y;
+      hNat.lerp(aim, 1 - ss(.08, .85, speed));
+    }
     const idleSpot = u4.copy(P).addScaledVector(right, ROWAN.cane.side).addScaledVector(fwd, .14); idleSpot.y = floorY;
     if (!S.have) { S.tip.copy(idleSpot); S.planted = true; S.have = true; }
     let carry = 0, sitK = 0;

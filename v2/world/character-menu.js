@@ -34,7 +34,7 @@ if (bar) {
     const want = !(window.__chars && window.__chars.rowan) || air; if (viewB.hidden !== want) viewB.hidden = want;
     bar.classList.toggle('fp', fp); bar.dataset.current = fp ? 'first' : 'rowan';
     viewB.dataset.view = fp ? 'rowan' : 'first';
-    const word = fp ? 'Rowan' : 'First person', label = fp ? 'Back to Rowan (third person)' : 'First person view';
+    const word = fp ? 'Ethan' : 'First person', label = fp ? 'Back to Ethan (third person)' : 'First person view';
     viewB.setAttribute('aria-pressed', String(fp)); viewB.title = label; viewB.setAttribute('aria-label', label);
     if (viewName && viewName.dataset.word !== word) { viewName.dataset.word = word; viewName.innerHTML = `${word} <kbd>V</kbd>`; }
   }

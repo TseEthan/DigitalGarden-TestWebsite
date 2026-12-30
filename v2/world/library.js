@@ -24,7 +24,7 @@ const PEOPLE = REAL && !PLATE && (PLAY || new URLSearchParams(location.search).g
 const PLAIN = PEOPLE; /* 2026-12-25: with Rowan, one plain chase camera everywhere: no still shots on the stairs, no balcony or door cameras, no swinging round walls */
 let cast = null;
 // Explicit previews take precedence over the saved character preference.
-const avatar = new URLSearchParams(location.search).get('me');
+const requestedAvatar = new URLSearchParams(location.search).get('me'), avatar = requestedAvatar === 'ethan' ? 'rowan' : requestedAvatar;
 const CHOICE = !PLATE && (!REAL || PLAY) && (!avatar || avatar === 'owl' || avatar === 'reader' || avatar === 'rowan' || (PLAY && avatar === 'first'));
 let savedCharacter;
 try { savedCharacter = localStorage.getItem('essays.character'); } catch {}

@@ -1,0 +1,20 @@
+// One line and three uses for each tool. Drafted by Claude for the owner to check: edit freely.
+export const USES = {
+  'Notion': ['My second brain, where notes, projects and plans live together.', 'Run each project from one page, from first idea to final draft.', 'Keep a searchable library of what I read and learn.', 'Plan my week next to the goals it’s meant to serve.'],
+  'NotebookLM': ['A study partner that only answers from the sources I give it.', 'Turn dense papers into study guides and practice questions.', 'Summarize long videos before deciding what to watch in full.', 'Listen to an audio overview of my readings on a walk.'],
+  'WisprFlow': ['Voice typing that keeps up with how fast I think.', 'Talk through a first draft before I start editing.', 'Reply to messages and emails without typing.', 'Give AI tools fuller context by speaking my prompts.'],
+  'Granola AI': ['Meeting notes that write themselves, so I can stay in the conversation.', 'Listen fully in user interviews and pull out themes afterward.', 'Turn a call into clear next steps and owners.', 'Look up what was decided weeks later.'],
+  'Focus To-Do': ['A focus timer and task list that protects my deep work.', 'Work in 25-minute sprints when a task feels too big to start.', 'See how long my work really takes.', 'Break study sessions into rounds with real breaks.'],
+  'Calendly': ['Scheduling without the back-and-forth.', 'Let people book a coffee chat in one click.', 'Schedule user interviews across time zones.', 'Protect focus hours by offering only certain times.'],
+  'Slack': ['Where team conversations stay organized and easy to find.', 'Keep each project’s decisions in one channel.', 'Share quick updates instead of calling a meeting.', 'Stay close to communities I learn from.'],
+  'Airtable': ['A spreadsheet that behaves like a database.', 'Track outreach, contacts and follow-ups in one view.', 'Organize user research by theme, quote and source.', 'Manage a content calendar from idea to published.'],
+  'Dia': ['A browser with AI built in, so I can question what I’m reading.', 'Compare several open tabs without copying and pasting.', 'Summarize a long article, then ask follow-up questions.', 'Draft a reply using the page in front of me.'],
+  'Poke': ['An AI assistant I can text like a friend.', 'Get reminders in the same place I message people.', 'Ask what needs my attention in my inbox.', 'Handle small errands by text while I’m out.'],
+  'Spotify': ['The soundtrack to how I work, rest and think.', 'Play instrumental music for deep work.', 'Learn from founder and health podcasts on the move.', 'Use one playlist to signal that the workday is over.'],
+  'LastPass': ['One secure vault, so I never reuse a password.', 'Create a strong, unique password for every account.', 'Share a login with a teammate without sending it in a message.', 'Sign in quickly on any device.'],
+  'Claude': ['My thinking and building partner for work that needs depth.', 'Build and refine this website, from code to copy.', 'Pressure-test a strategy before I share it.', 'Turn messy notes into a clear first outline.'],
+  'Gemini': ['Google’s AI, for when my work already lives in Google.', 'Find and summarize files across Drive and Gmail.', 'Ask questions about long documents and videos.', 'Get formulas and quick analysis inside Sheets.'],
+  'Perplexity': ['Fast research with sources I can check.', 'Size up a market or competitor in minutes.', 'Find the original study behind a health claim.', 'Prepare for a meeting with a company I’m new to.'],
+  'ChatGPT': ['A quick all-rounder for ideas, drafts and analysis.', 'Build and check the logic of a financial model.', 'Practice interview questions out loud.', 'Brainstorm many options before narrowing down.'],
+  'Grok': ['A live read on what people are saying right now.', 'Track reactions to a product launch as they happen.', 'Catch early trends in tech and health.', 'See the strongest arguments on both sides of a debate.'],
+};

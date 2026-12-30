@@ -8,6 +8,7 @@
 // window.__chars.warden is set once it has loaded.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { calmIdle } from './calm-idle.js';
 
 export const WARDEN = {
   scale: 1.03,                                                      // he is a little taller ascended (a uniform scale of the same skeleton)
@@ -33,7 +34,24 @@ function verdigris(m) {
   m.customProgramCacheKey = () => 'warden-verdigris';
 }
 
-export async function loadWarden(scene, { base = 'models/rowan/', reduce = false, clip = 'hover' } = {}) {
+/* round brass goggles over his own eyes (built here, in the model's rest pose, then hung from the head bone) */
+function goggles(root, byName) {
+  const rings = new THREE.Group(), lenses = new THREE.Group(); rings.name = 'LensRings'; lenses.name = 'Lenses';
+  const cx = -.006, y = 1.6945, z = .161, half = .0352, R = .0205, add = (g, geo, f) => { const m = new THREE.Mesh(geo); if (f) f(m); g.add(m); return m; };
+  const tube = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 24, r, 8);
+  for (const s of [-1, 1]) {
+    const at = (m) => { m.position.set(cx + s * half, y, z - .002); m.rotation.y = s * .2; };
+    add(rings, new THREE.TorusGeometry(R, .0032, 12, 48), at);
+    add(rings, new THREE.CylinderGeometry(R + .001, R + .0025, .014, 40, 1, true), (m) => { at(m); m.rotation.order = 'YXZ'; m.rotation.x = Math.PI / 2; m.translateY(-.007); });
+    add(lenses, new THREE.CircleGeometry(R - .001, 40), at);
+    add(rings, tube([[cx + s * (half + R), y + .002, z - .006], [cx + s * .073, y + .004, .125], [cx + s * .0825, y + .003, .085], [cx + s * .083, y, .05]], .0024));
+  }
+  add(rings, tube([[cx - half + R - .001, y + .004, z + .002], [cx, y + .009, z + .005], [cx + half - R + .001, y + .004, z + .002]], .0026));
+  root.updateMatrixWorld(true);
+  for (const g of [rings, lenses]) { root.add(g); g.updateMatrixWorld(true); byName.head.attach(g); byName[g.name] = g; }
+}
+
+export async function loadWarden(scene, { base = 'models/ethan/', reduce = false, clip = 'hover' } = {}) {
   const gl = new GLTFLoader();
   const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js'); gl.setMeshoptDecoder(MeshoptDecoder);
   const [gltf, table, meta] = await Promise.all([gl.loadAsync(base + 'warden.meshopt.glb'), fetch(base + 'warden-materials.json').then((r) => r.json()), fetch(base + 'warden.json').then((r) => r.json())]);
@@ -59,6 +77,7 @@ export async function loadWarden(scene, { base = 'models/rowan/', reduce = false
   await Promise.all(Object.entries(table).map(async ([part, e]) => { mats[part] = Array.isArray(e) ? await Promise.all(e.map((x) => make(part, x))) : await make(part, e); }));
   const byName = {};
   gltf.scene.traverse((o) => { if (o.name && !byName[o.name]) byName[o.name] = o; });
+  if (!byName.LensRings && byName.head) goggles(gltf.scene, byName);
   for (const [part, m] of Object.entries(mats)) {
     const o = byName[part]; if (!o) continue;
     const meshes = o.isMesh ? [o] : o.children.filter((c) => c.isMesh);
@@ -74,6 +93,7 @@ export async function loadWarden(scene, { base = 'models/rowan/', reduce = false
   if (staff) { staff.removeFromParent(); staff.matrixAutoUpdate = false; holder.add(staff); }
   const haloY = halo ? halo.position.y : 0;
   // ---- animation
+  calmIdle(gltf.animations, meta.calm_idle);
   const mixer = new THREE.AnimationMixer(gltf.scene), actions = {};
   for (const a of gltf.animations) actions[a.name] = mixer.clipAction(a);
   if (actions[clip]) actions[clip].play();

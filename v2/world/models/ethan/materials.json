@@ -1,0 +1,46 @@
+{
+ "Cane": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.45,
+  "metalness": 0.0,
+  "map": "../rowan/tex/rowan_walnut.webp",
+  "normalMap": "../rowan/tex/rowan_walnut_n.webp",
+  "repeat": true
+ },
+ "Ferrule": {
+  "color": [
+   0.03,
+   0.028,
+   0.025
+  ],
+  "roughness": 0.8,
+  "metalness": 0.0
+ },
+ "Book": {
+  "color": [
+   0.36,
+   0.2,
+   0.1
+  ],
+  "roughness": 0.5,
+  "metalness": 0.0
+ },
+ "EthanBody": {
+  "map": "../ethan/tex/body_col.webp",
+  "normalMap": "../ethan/tex/body_nor.webp",
+  "ormMap": "../ethan/tex/body_orm.webp",
+  "roughness": 1,
+  "metalness": 1
+ },
+ "EthanHead": {
+  "map": "../ethan/tex/head_col.webp",
+  "normalMap": "../ethan/tex/head_nor.webp",
+  "ormMap": "../ethan/tex/head_orm.webp",
+  "roughness": 1,
+  "metalness": 1
+ }
+}

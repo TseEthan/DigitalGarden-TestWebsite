@@ -72,7 +72,7 @@ article{margin-top:2.6rem}article h2#readH{font-size:clamp(2rem,4.4vw,2.9rem);ma
 .char-transform:hover{border-color:oklch(.85 .11 80/.85);background:oklch(.22 .03 45/.9)}
 .char-transform:focus-visible{outline:2px solid oklch(.88 .12 80);outline-offset:2px}
 .char-portrait{grid-area:1/1;display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;box-shadow:inset 0 0 0 1px #0003;transition:opacity .35s}
-.char-portrait svg{display:block;width:100%;height:100%}
+.char-portrait svg,.char-portrait img{display:block;width:100%;height:100%;object-fit:cover}
 .char-portrait.warden,#characterBar.warden .char-portrait.rowan{opacity:0}
 #characterBar.warden .char-portrait.warden{opacity:1}
 #characterBar.warden .char-transform{border-color:oklch(.82 .13 75/.9);box-shadow:0 0 0 2px oklch(.8 .13 70/.22),0 0 14px oklch(.78 .14 65/.35)}

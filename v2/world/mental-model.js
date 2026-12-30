@@ -5,6 +5,7 @@ const DEF = {
   strategy: '<b>Turning complexity into direction.</b> Using research, evidence, and ontologies to uncover the truth and communicate our next steps.',
   operations: '<b>Turning commitments into delivery.</b> Everything the business does, day to day, to get its product or service into customers’ hands, every time.',
   growth: '<b>Turning attention into adoption.</b> Uniting sales, business development, and marketing into a go-to-market engine.',
+  star: '<b>Giving first, and giving more.</b> Time is the one thing no one can earn back, so I try to return more of it than I use.',
 };
 const mm = document.getElementById('mm'), open = document.getElementById('mm-open'), def = mm.querySelector('.def'), parts = [...mm.querySelectorAll('[data-k]')];
 let timer = 0;

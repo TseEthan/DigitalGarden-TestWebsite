@@ -27,12 +27,12 @@ const FAMILY = { 'Ask and think': ['Claude', 'Gemini', 'Perplexity', 'ChatGPT', 
 const family = t => Object.keys(FAMILY).find(k => FAMILY[k].includes(t)) || 'Everyday', ORDER = ['Capture', 'Plan and coordinate', 'Everyday', 'Ask and think']   /* the row of five sits lowest, clear of the menu */;
 const tools = ORDER.flatMap(f => TOOLS.filter(t => family(t) === f)), rows = ORDER.map(f => tools.filter(t => family(t) === f));
 $('#toTech span').textContent = cap(techLine); $('#toHuman span').textContent = cap(humanLine);
-const hp = $$('#o4 p', src).map(p => p.innerHTML), essay = $$('#o6 p', src)[1].innerHTML;
+const hp = $$('#o4 p', src).map(p => p.innerHTML), essay = $$('#o6 p', src)[1].innerHTML, WHY = $('#o7', src);
 
 /* ---------- where you are: home, technology(/tool), human(/topic), horus. It lives in the address, so Back works ---------- */
-const panel = $('#panel'), toolBox = $('#tool'); let view = 'home', topic = -1, sel = -1, sub = '', ag = -1;   // sub: which part of HORUS (dashboard or team); ag: which agent
+const panel = $('#panel'), toolBox = $('#tool'); let view = 'home', topic = -1, sel = -1, sub = '', ag = -1;   // sub: which part of HORUS (dashboard, team or why); ag: which agent
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const read = () => { const [v, x] = location.hash.slice(1).split('/'); view = ['technology', 'human', 'horus'].includes(v) ? v : 'home'; topic = view === 'human' && x ? TOPICS.findIndex(t => slug(t.name) === x) : -1; sel = view === 'technology' && x ? tools.findIndex(t => slug(t) === x) : -1; ag = view === 'horus' && x ? AGENTS.findIndex(a => slug(a[0]) === x) : -1; const was = sub; sub = view !== 'horus' ? '' : ag >= 0 ? 'team' : x === 'dashboard' || x === 'team' ? x : ''; draw(); ask.show(view === 'horus'); if (sub === 'dashboard') { if (was !== sub) open(); } else hide(); };
+const read = () => { const [v, x] = location.hash.slice(1).split('/'); view = ['technology', 'human', 'horus'].includes(v) ? v : 'home'; topic = view === 'human' && x ? TOPICS.findIndex(t => slug(t.name) === x) : -1; sel = view === 'technology' && x ? tools.findIndex(t => slug(t) === x) : -1; ag = view === 'horus' && x ? AGENTS.findIndex(a => slug(a[0]) === x) : -1; const was = sub; sub = view !== 'horus' ? '' : ag >= 0 ? 'team' : x === 'dashboard' || x === 'team' || x === 'why' ? x : ''; draw(); ask.show(view === 'horus'); if (sub === 'dashboard') { if (was !== sub) open(); } else hide(); };
 let birdAt = null; const open = () => burst(birdAt && birdAt(), calm).then(said);
 const go = (v, x) => { const h = v === 'home' ? '' : '#' + v + (x ? '/' + slug(x) : ''); if (h === location.hash) return; history.pushState(null, '', location.pathname + location.search + h); read(); };
 addEventListener('popstate', read);
@@ -41,7 +41,8 @@ function draw() {
   panel.innerHTML = view === 'technology' ? `<h2>Technology</h2><p>${cap(techLine)}</p>`
     : sub === 'dashboard' ? ''
     : sub === 'team' ? `<div class="top"><h2>The agents</h2><p>Eight helpers, one job each. The final call stays with me.</p></div><div class="acts"><button class="alt" data-h="dashboard">Back to dashboard</button></div>`
-    : view === 'horus' ? `<h2>HORUS</h2><p class="stands">Habits, Objectives, Routines, Utilization, Synthesis</p><p class="lead">${$('#o3 blockquote', src).textContent}</p><p>${hp[0].replace(/:$/, '.')}</p><p>${hp[2]}</p><button class="go" data-h="dashboard">Open HORUS</button><p>${essay}</p>`
+    : sub === 'why' ? `<button class="alt back" data-h="">Back to HORUS</button><h2>Why I built it</h2><p class="mani">${$('blockquote', WHY).innerHTML}</p><p class="cite">${$('.cite', WHY).innerHTML}</p><div class="topics"><section>${$$('details', WHY).map(d => `<details name="q">${d.innerHTML}</details>`).join('')}</section></div>`
+    : view === 'horus' ? `<h2>HORUS</h2><p class="stands">Habits, Objectives, Routines, Utilization, Synthesis</p><p class="lead">${$('#o3 blockquote', src).textContent}</p><p>${hp[0].replace(/:$/, '.')}</p><p>${hp[2]}</p><button class="go" data-h="dashboard">Open HORUS</button><button class="alt why" data-h="why">Why I built it</button><p>${essay}</p>`
     : view !== 'human' ? '' : `<h2>Human</h2><p>${cap(humanLine)}</p><div class="topics">${TOPICS.map((t, i) => `<section data-t="${i}"><h3>${t.name}</h3>${t.q.map(q => `<details name="q">${q}</details>`).join('')}</section>`).join('')}</div>`;
   panel.scrollTop = 0;
   $$('#flock .tag').forEach((b, i) => b.setAttribute('aria-pressed', i === ag));
@@ -146,7 +147,7 @@ const comp = new EffectComposer(ren, new T.WebGLRenderTarget(1, 1, { type: T.Hal
 // one invalid pixel would be smeared into big dark blocks by the glow, so none may reach it. Checked inside the glow's own first step: a separate full-screen pass cost too much
 { const f = bloom.materialHighPassFilter, a = 'vec4 texel = texture2D( tDiffuse, vUv );'; if (f.fragmentShader.includes(a)) f.fragmentShader = f.fragmentShader.replace(a, a + ' texel = vec4(texel.r >= 0. && texel.r < 1000. ? texel.r : 0., texel.g >= 0. && texel.g < 1000. ? texel.g : 0., texel.b >= 0. && texel.b < 1000. ? texel.b : 0., 1.);'); else console.error('glow guard missing'); }
 comp.addPass(bloom); comp.addPass(new OutputPass());
-const SHOT = () => tall ? { home: [0, 1.0, 11.2, 0, .82], technology: [0, 3.0, 13.6, 0, 2.92], human: [0, 1.1, 9.4, 0, .14], horus: [.1, 1.5, 6.4, .1, .62], dashboard: [.1, 1.5, 6.4, .1, .62], team: [0, 3.0, 13.6, 0, 2.92] } : { home: [0, 1.6, 8.3, 0, 1.54], technology: [.42, 1.3, 8, .42, 1.14], human: [-.78, 1.2, 5.3, -.78, .98], horus: [-.5, 1.6, 4.2, -.5, 1.42], dashboard: innerHeight < 760 ? [-2.75, 2, 9, -2.75, 1.8] : [-2.75, 1.6, 9, -2.75, 1.34]   /* short windows: keep him below the menu */, team: [0, 1.6, 8.3, 0, 1.3] };
+const SHOT = () => tall ? { home: [0, 1.0, 11.2, 0, .82], technology: [0, 3.0, 13.6, 0, 2.92], human: [0, 1.1, 9.4, 0, .14], horus: [.1, 1.5, 6.4, .1, .62], why: [.1, 1.5, 6.4, .1, .62], dashboard: [.1, 1.5, 6.4, .1, .62], team: [0, 3.0, 13.6, 0, 2.92] } : { home: [0, 1.6, 8.3, 0, 1.54], technology: [.42, 1.3, 8, .42, 1.14], human: [-.78, 1.2, 5.3, -.78, .98], horus: [-.5, 1.6, 4.2, -.5, 1.42], why: [-.62, 1.6, 4.4, -.62, 1.42], dashboard: innerHeight < 760 ? [-2.75, 2, 9, -2.75, 1.8] : [-2.75, 1.6, 9, -2.75, 1.34]   /* short windows: keep him below the menu */, team: [0, 1.6, 8.3, 0, 1.3] };
 let shot = SHOT(); const c0 = [...shot[sub || view]], mouse = { x: 0, y: 0, on: false }, sway = { x: 0, y: 0 };
 // sharpness gives way before smoothness does: if frames run late for about a second, draw slightly fewer pixels (never fewer than one per point)
 let sharp = 1.5, late = 0, count = 0, beat = 0;

@@ -21,7 +21,7 @@ const ring = (n, t) => `<div class="num"><b>${n}%</b><span>${t}</span></div>`;
 const hero = (t, p, side = '') => `<div class="say"><p class="big">${t}</p><p>${p}</p></div>${side}`, cols = (a, on, l) => `<div class="cols">${a.map((h, i) => `<span class="${i === on ? 'on' : ''}"><i style="--h:${h}%"></i>${l[i]}</span>`).join('')}</div>`, DAYS = [...'MTWTFSS'];
 const pick = big => big ? `<div class="say"><h4>Recommended next</h4><p class="big">${RECS[rec][0]}</p><p>${RECS[rec][1]}</p><button class="chip" data-rec>Suggest another</button></div>` : `<h4>Do this first</h4><p class="mid">${RECS[rec][0]}</p><p>${RECS[rec][1]}</p>`;
 const TABS = {
-  'Today': () => [hero('Good evening, Ethan', 'Three of seven done. One thing left that matters.', ring(43, 'Today')), pick(), card('Schedule', li([['Deep work', '9:00', 1], ['Team call', '1:30', 1], ['Reading', '8:00']])), card('Habits', li([['Handwrite one idea', '', 1], ['Move for 30 minutes', ''], ['Call home', '']])), card('Reminders', li([['Send the invoice', 'Thu'], ['Renew library card', 'Sat']]))],
+  'Today': () => [hero('Good evening, Ethan', 'Three of seven done. One thing left that matters.', ring(43, 'Today')), pick(), card('Schedule', li([['Deep work', '9:00', 1], ['Team call', '1:30', 1], ['Reading', '8:00']])), card('Habits', li([['Say one idea out loud', '', 1], ['Move for 30 minutes', ''], ['Call home', '']])), card('Reminders', li([['Send the invoice', 'Thu'], ['Renew library card', 'Sat']]))],
   'Agents': () => [`<div class="crew"><header><div><p class="big">Agents at work</p><p class="count"></p></div></header><ol>${AGENTS.map((a, i) => `<li data-a="${i}">${BOT(i)}<div><b>${a[0]}</b><p></p><u></u></div></li>`).join('')}</ol><p class="pass" aria-live="off"></p></div>`, '', '', '', ''],
   'Tasks': () => facts['Tasks'](),
   'Calendar': () => facts['Calendar'](),
@@ -82,7 +82,7 @@ export const snapshot = () => ({ name_stands_for: LAYERS.map(l => l[0] + ': ' + 
 /* ---------- take it apart: the dashboard tips over and separates into the five layers its name stands for ---------- */
 const week = a => `<span class="wk">${[...a].map(x => `<i${x === '1' ? ' class="on"' : ''}></i>`).join('')}</span>`, line = (t, n) => `<p>${t}<u style="--n:${n}%"></u></p>`;
 const LAYERS = [
-  ['Habits', 'Agents remind me. I do the reps.', 'Today', `<p>Handwrite one idea${week('1101111')}</p><p>Move for 30 minutes${week('1011010')}</p><p>Call home${week('0010001')}</p>`],
+  ['Habits', 'Agents remind me. I do the reps.', 'Today', `<p>Say one idea out loud${week('1101111')}</p><p>Move for 30 minutes${week('1011010')}</p><p>Call home${week('0010001')}</p>`],
   ['Objectives', 'My second brain knows what I’m aiming for.', 'Work', line('Publish the case study', 80) + line('Run a half marathon', 45) + line('Save for a trip home', 40)],
   ['Routines', 'AI agents run my repeat work.', 'Calendar', '<div class="day"><span style="flex:3">Deep work</span><span style="flex:2">Calls</span><span style="flex:1.5">Move</span><span style="flex:2">Read</span></div><p class="hrs"><span>9:00</span><span>1:30</span><span>5:30</span><span>8:00</span></p>'],
   ['Utilization', 'Agents take the busywork. I keep the hard calls.', 'Agents', '<div class="use">' + [70, 45, 88, 30, 60, 52, 24, 38].map(h => `<i style="height:${h}%"></i>`).join('') + '</div>'],

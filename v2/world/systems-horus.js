@@ -1,3 +1,4 @@
+import { askFirst } from './horus-run.js';
 // HORUS inside the Systems draft: a dashboard that comes apart in mid-air and snaps back together, and the team of agents. All figures are samples.
 export const AGENTS = [
   ['Learning Coach', 'Turns what I read into questions I have to answer.'],
@@ -56,18 +57,21 @@ function slide(jump) {
   const m = new DOMMatrix(getComputedStyle(bead).transform), W0 = bead.offsetWidth, H0 = bead.offsetHeight, a = { x: m.e + W0 / 2, y: m.f + H0 / 2, w: W0 * m.a, h: H0 * m.d };
   bead.getAnimations({ subtree: true }).forEach(n => n.cancel()); Object.assign(bead.style, { width: to.w + 'px', height: to.h + 'px', transform: `translate(${to.x}px,${to.y}px)` });
   if (jump || still || !was || was.n === to.n) return;
-  const X = to.x + to.w / 2, Y = to.y + to.h / 2, up = Math.abs(Y - a.y) > Math.abs(X - a.x), far = up ? Math.abs(Y - a.y) / to.h : Math.abs(X - a.x) / to.w, ms = far < 1.6 ? 620 : far < 4 ? 760 : 880;
-  const F = [], ease = u => u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2;
+  const X = to.x + to.w / 2, Y = to.y + to.h / 2, up = Math.abs(Y - a.y) > Math.abs(X - a.x), far = up ? Math.abs(Y - a.y) / to.h : Math.abs(X - a.x) / to.w, ms = far < 1.6 ? 240 : far < 4 ? 280 : 320;
+  const F = [], ease = u => 1 - (1 - u) ** 3; // leaves at full speed, so it answers the click at once
   for (let i = 0; i <= 30; i++) { const t = i / 30, k = Math.min(1, t / .74), u = ease(k), dive = Math.sin(Math.PI * k), z = Math.max(0, t - .74) / .26, hop = z ? .045 * Math.exp(-3.2 * z) * Math.sin(z * 11) : 0, long = 1 + dive * Math.min(.85, .3 + far * .14), thin = 1 - dive * .3;
     const sx = (a.w + (to.w - a.w) * u) / to.w * ((up ? thin : long) + hop), sy = (a.h + (to.h - a.h) * u) / to.h * ((up ? long : thin) + hop); F.push({ transform: `translate(${a.x + (X - a.x) * u - to.w / 2}px,${a.y + (Y - a.y) * u - to.h / 2}px) scale(${sx},${sy})`, opacity: 1 - dive * .28 }); }
-  bead.animate(F, { duration: ms }); bead.firstChild.animate([{ transform: 'translateX(-130%) skewX(-18deg)', opacity: 0 }, { opacity: 1, offset: .45 }, { transform: 'translateX(330%) skewX(-18deg)', opacity: 0 }], { duration: 850, delay: ms * .7, easing: 'ease-in-out', fill: 'backwards' });
+  bead.animate(F, { duration: ms }); bead.firstChild.animate([{ transform: 'translateX(-130%) skewX(-18deg)', opacity: 0 }, { opacity: 1, offset: .45 }, { transform: 'translateX(330%) skewX(-18deg)', opacity: 0 }], { duration: 420, delay: ms * .6, easing: 'ease-in-out', fill: 'backwards' });
   const all = [...tabs.querySelectorAll('[role=tab]')], i0 = all.findIndex(n => n.dataset.tab === was.n), i1 = all.indexOf(b), dir = Math.sign(i1 - i0);
-  for (let i = i0 + dir; i !== i1; i += dir) all[i].firstElementChild.animate([{ transform: 'none' }, { transform: up ? 'translateX(4px)' : 'translateY(-3px)' }, { transform: 'none' }], { duration: 300, delay: ms * .74 * Math.abs(i - i0) / Math.abs(i1 - i0) - 110, easing: 'ease-in-out' });
-  b.firstElementChild.querySelectorAll('path,circle,rect,line,polyline').forEach(n => { n.setAttribute('pathLength', 1); n.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 560, delay: ms * .42, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); });
+  for (let i = i0 + dir; i !== i1; i += dir) all[i].firstElementChild.animate([{ transform: 'none' }, { transform: up ? 'translateX(4px)' : 'translateY(-3px)' }, { transform: 'none' }], { duration: 170, delay: ms * .4 * Math.abs(i - i0) / Math.abs(i1 - i0) - 40, easing: 'ease-in-out' });
+  b.firstElementChild.querySelectorAll('path,circle,rect,line,polyline').forEach(n => { n.setAttribute('pathLength', 1); n.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 260, delay: ms * .2, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); });
 }
 new ResizeObserver(() => slide(true)).observe(tabs);
-const fill = () => { rig.dataset.tab = tab; TABS[tab]().forEach((h, i) => { q('.p' + i).innerHTML = h; }); el.querySelectorAll('[role=tab]').forEach(b => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && innerWidth <= 900) b.parentNode.scrollTo({ left: b.offsetLeft - 60, behavior: still ? 'auto' : 'smooth' }); }); slide(); run(); }; fill();
-el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tab) { tab = b.dataset.tab; fill(); } else if ('rec' in b.dataset) { rec = (rec + 1) % RECS.length; fill(); q('[data-rec]').focus(); } else if (b.dataset.say) { Object.assign(crew[3], { wait: false, done: true, said: `Going with the ${b.dataset.say.toLowerCase()} one. Thanks.` }); crewDraw(); } });
+const today = askFirst({ el, q, BOT, still, isApart: () => isApart() });
+const fill = () => { rig.dataset.tab = tab; TABS[tab]().forEach((h, i) => { q('.p' + i).innerHTML = h; }); el.querySelectorAll('[role=tab]').forEach(b => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && innerWidth <= 900) b.parentNode.scrollTo({ left: b.offsetLeft - 60, behavior: still ? 'auto' : 'smooth' }); }); slide(); run(); today.fill(tab); }; fill();
+el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tab) { if (tab !== b.dataset.tab) { tab = b.dataset.tab; fill(); } } else if ('rec' in b.dataset) { rec = (rec + 1) % RECS.length; fill(); q('[data-rec]').focus(); } else if (b.dataset.say) { Object.assign(crew[3], { wait: false, done: true, said: `Going with the ${b.dataset.say.toLowerCase()} one. Thanks.` }); crewDraw(); } });
+// a mouse opens a tab as the button goes down; touch waits for the tap, since a finger may be scrolling the tabs
+el.addEventListener('pointerdown', e => { const b = e.target.closest('[role=tab]'); if (b && e.pointerType === 'mouse' && !e.button && tab !== b.dataset.tab) { tab = b.dataset.tab; fill(); } });
 el.addEventListener('keydown', e => { const n = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!n || e.target.getAttribute('role') !== 'tab') return; e.preventDefault(); const k = Object.keys(TABS); tab = k[(k.indexOf(tab) + n + k.length) % k.length]; fill(); q('[aria-selected=true]').focus(); });
 // what Ask HORUS is allowed to see: exactly what is on the screen, and nothing else
 export const snapshot = () => ({ name_stands_for: LAYERS.map(l => l[0] + ': ' + l[1]), note: 'All figures are sample data for a portfolio preview.', tab_open: tab, tabs: Object.fromEntries(Object.entries(TABS).filter(([k]) => k !== 'Agents').map(([k, f]) => [k, f().map(h => { const d = document.createElement('div'); d.innerHTML = h.replace(/<\/(p|li|h4|span|b|em)>/g, ' $&'); return d.textContent.replace(/\s+/g, ' ').trim(); })])), task_suggestions: RECS.map(r => r.join(': ')), agents: AGENTS.map(([name, job], i) => ({ name, job, now: crew[i].said || JOBS[i][crew[i].s], needs_owner: crew[i].wait })) });
@@ -82,7 +86,7 @@ const LAYERS = [
   ['Synthesis', 'My second brain learns from what I write.', 'Notes', '<p class="q">People don’t need another watch. They need more time.</p>'] ];
 const ap = document.createElement('div'); ap.className = 'apart';
 ap.innerHTML = `<div class="iso" aria-hidden="true">${LAYERS.map((l, i) => `<div class="sheet" data-l="${i}" style="--k:${i - 2};--i:${i}">${l[3]}</div>`).join('')}</div><ol>${LAYERS.map((l, i) => `<li style="--k:${i - 2};--i:${i}"><button data-l="${i}" aria-pressed="false"><b>${l[0]}</b><span>${l[1]}</span></button><button class="see" data-see="${l[2]}">Open ${l[2]}</button></li>`).join('')}</ol><button class="back2" data-together>Put it back together</button>`;
-el.append(ap); let turn = 0, met = false, pickd = -1; const wait = ms => new Promise(f => setTimeout(f, ms));
+el.append(ap); let turn = 0, pickd = -1; const wait = ms => new Promise(f => setTimeout(f, ms));
 const lift = i => { pickd = i; ap.toggleAttribute('data-one', i >= 0); ap.querySelectorAll('[data-l]').forEach(n => { const on = +n.dataset.l === i; n.classList.toggle('on', on); if (n.tagName === 'BUTTON') { n.setAttribute('aria-pressed', on); n.parentNode.classList.toggle('on', on); } }); };
 const set = on => { el.toggleAttribute('data-apart', on); rig.inert = on; lift(-1); };
 export const isApart = () => el.hasAttribute('data-apart') && !el.hidden, together = () => { turn++; set(false); q('[data-again]').focus({ preventScroll: true }); };
@@ -92,6 +96,5 @@ q('[data-again]').addEventListener('click', () => { turn++; set(true); ap.queryS
 export async function burst(from, calm) { const me = ++turn; live.forEach(a => a.cancel()); live = []; el.hidden = false; set(false); run(); if (calm || !rig.animate) return;
   const r = rig.getBoundingClientRect(), dx = from ? from[0] - r.left - r.width / 2 : 0, dy = from ? from[1] - r.top - r.height / 2 : 0;
   live.push(rig.animate([{ transform: `translate(${dx}px,${dy}px) scale(.03)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], { duration: 750, easing: 'cubic-bezier(.2,.8,.2,1)' }));
-  if (!met) { met = true; await wait(1050); if (me !== turn) return new Promise(() => {}); set(true); await wait(3600); if (me !== turn) return new Promise(() => {}); set(false); }
   await wait(1100); if (me !== turn) return new Promise(() => {}); }
-export const hide = () => { turn++; live.forEach(a => a.cancel()); live = []; set(false); el.hidden = true; clearInterval(clock); };
+export const hide = () => { turn++; live.forEach(a => a.cancel()); live = []; set(false); today.stop(); el.hidden = true; clearInterval(clock); };

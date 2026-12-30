@@ -25,7 +25,7 @@ export function makeFlight({pos,vel,free,freeU,GLY,GLX,STC,W,L,TX,ROWS}) {
       return az>L+1.55 && az<L+4.18 && abs(abs(x)-3.7)<2.16?1.66:0;
     }
     if(az>L-.72) return x>6.76?GLY:0;
-    if(hypot(x-STC.x,z-STC.z)<1.33)return rail+.22;
+    if(hypot(x-STC.x,z-STC.z)<1.63)return rail+.22;
     if(x>GLX-.37) return x<GLX+.38?rail:GLY;
     if(x<-6.23 && az<3.14)return Infinity;
     if(x< -4.33 && x> -5.84 && az<2.75)return 1.24;

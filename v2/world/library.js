@@ -255,16 +255,16 @@ for (const e of [-1, 1]) for (const x of [-5.6, -3.7, -1.8, 1.8, 3.7, 5.6]) { pu
 
 /* ---------- the gallery: a balcony along the sunny wall, reached by an iron spiral stair ---------- */
 const GLX = W - 2, GLZ = L - .4; // gallery floor height, its inner edge, its half length
-const STC = V3(GLX - 1.02, 0, -16.8), STR = 1, STW = .64, TURN = PI * 2.5, NT = 24; // stair centre and radius, the line you walk, how far it winds, how many treads
+const STC = V3(GLX - 1.32, 0, -16.8), STR = 1.3, STW = .82, TURN = PI * 2.5, NT = 24; // stair centre and radius, the line you walk, how far it winds, how many treads
 const helix = (u, r = STW, lift = 0) => { const a = -PI / 2 - (1 - u) * TURN; return V3(STC.x + Math.cos(a) * r, GLY * clamp((u * NT + .5) / (NT + 1)) + lift, STC.z + Math.sin(a) * r); };
-const STB0 = V3(STC.x - STW - .35, 0, STC.z + STR + 1.4), STB = V3(STC.x - STW, 0, STC.z + STR + .45), STT = V3(GLX + .45, GLY, STC.z - STW), STT2 = V3(GLX + .78, GLY, STC.z - STW + .6);
+const STB0 = V3(STC.x - STW, 0, STC.z + STR + 1.4), STB = V3(STC.x - STW, 0, STC.z + STR + .45), STT = V3(GLX + .45, GLY, STC.z - STW), STT2 = V3(GLX + .78, GLY, STC.z - STW + .6);
 const GX0 = GLX + .12 + .3, GX1 = W - .5 - .3, GZ1 = GLZ - .1 - .3;
 // where you can stand up there: the balcony, the door through each end wall, the gallery beyond; less the stairwells and the gallery tables
 const UPR = [[GX0, GX1, -GZ1, GZ1], [7.05, 7.55, -L - 1.6, L + 1.6]], UPB = [], zz = (e, a, b) => e > 0 ? [L + a, L + b] : [-L - b, -L - a];
 for (const e of [-1, 1]) { UPR.push([-W + .4, W - .4, ...zz(e, 1.2, 5.3)]); UPB.push([-6.2, -2.95, ...zz(e, 4.35, 5.7)]); for (const x of [-1.8, 3.6]) UPB.push([x - 1.35, x + 1.35, ...zz(e, 2.05, 3.6)]); }
 const freeU = (x, z) => UPR.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d) && !UPB.some(([a, b, c, d]) => x > a - .3 && x < b + .3 && z > c - .3 && z < d + .3);
 {
-  const gap = [STC.z - 1, STC.z - .2], cx = (GLX + W) / 2;
+  const gap = [STC.z - STR, STC.z - .2], cx = (GLX + W) / 2;
   box('wood', cx, GLY - .1, 0, W - GLX, .2, 2 * GLZ); box('trim', GLX + .03, GLY - .2, 0, .16, .44, 2 * GLZ); box('trim', GLX - .01, GLY - .02, 0, .24, .07, 2 * GLZ); box('trim', GLX + .02, GLY - .43, 0, .2, .06, 2 * GLZ); box('plaster', (GLX + .1 + W) / 2, GLY - .215, 0, W - GLX - .1, .03, 2 * GLZ); for (let z = -GLZ + .5; z < GLZ; z += 1.6) box('trim', (GLX + .1 + W) / 2, GLY - .26, z, W - GLX - .1, .07, .1); // a warm plaster soffit with light ribs, so the underside never reads as a black band
   // the rail, open where the stair arrives
   for (const [z0, z1] of [[-GLZ, gap[0]], [gap[1], GLZ]]) { const zc = (z0 + z1) / 2, len = z1 - z0; box('wood', GLX + .07, GLY + 1, zc, .1, .07, len); box('iron', GLX + .07, GLY + .12, zc, .05, .04, len); for (let z = z0 + .08; z < z1 - .04; z += .15) cyl('iron', GLX + .07, GLY + .56, z, .013, .013, .88, 5); }
@@ -282,7 +282,7 @@ const freeU = (x, z) => UPR.some(([a, b, c, d]) => x >= a && x <= b && z >= c &&
   const rail = []; for (let k = 0; k <= 96; k++) rail.push(helix(k / 96, STR - .05, .92)); rail.push(V3(STC.x + .4, GLY + 1, STC.z - STR + .03), V3(GLX + .07, GLY + 1, STC.z - STR + .03));
   put('brass', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail), 220, .024, 6)); cyl('brass', rail[0].x, .5, rail[0].z, .03, .035, 1.02, 10);
   // the landing, railed on both sides
-  box('wood', (STC.x + GLX) / 2 + .05, GLY - .05, STC.z - .6, GLX - STC.x + .1, .1, .8);
+  box('wood', (STC.x + GLX) / 2 + .05, GLY - .05, STC.z - (STR + .2) / 2, GLX - STC.x + .1, .1, STR - .2);
   box('wood', (STC.x + .2 + GLX) / 2, GLY + 1, STC.z - .2, GLX - STC.x - .2, .06, .06); for (let x = STC.x + .25; x < GLX; x += .15) for (const z of [STC.z - .2, STC.z - STR + .03]) cyl('iron', x, GLY + .5, z, .012, .012, 1, 5);
   CIRC.push([STC.x, STC.z, STR + .02]);
 }
@@ -595,9 +595,16 @@ for (const e of [-1, 1]) { // the straight flights in the reading rooms: up alon
       const f = camera.aspect < 1 ? .9 : .35; Lk.set(pos.x, pos.y + 1.2, pos.z); if (h) { C.copy(hiC); Lk.lerp(hiAt, 1 - f); } else { C.copy(loC); Lk.lerp(loAt, 1 - f); } } // framed as the painting was, turned a little toward him (on a phone, all the way)
       : (C, Lk) => { const up = clamp(pos.y / 2); C.set(pos.x - d.x * 2.4, pos.y + 1.5 - up, zc - e * .35); Lk.set(pos.x + d.x * 1.2, pos.y + 1.15 + d.y * 1.2, pos.z); } }); // a camera a step behind and below, kept inside the stairwell
 }
+// the way onto the spiral: a fan about 3 m wide in front of the first step, for anyone heading roughly toward it
+const atFoot = (dx, dz) => { const x = STC.x - STW - pos.x, z = STC.z - pos.z, d = Math.hypot(x, z); return pos.z > STC.z + .5 && d < 2.3 && Math.abs(x) < 1.75 && (dx * x + dz * z) / d > .72; };
 function climb(dir, auto = false, after = null, tr = null) { pre = null;
   tr = tr || TRACKS.reduce((b, t) => (hyp(pos, dir > 0 ? t.bot : t.top) < hyp(pos, dir > 0 ? b.bot : b.top) ? t : b));
-  const pts = tr.pts.map((p) => p.clone()); if (dir > 0) pts[0].set(pos.x, 0, pos.z); else pts[pts.length - 1].set(pos.x, GLY, pos.z);
+  let pts = tr.pts.map((p) => p.clone());
+  if (dir > 0 && tr === TRACKS[0]) { // onto the spiral from anywhere in front of it: one smooth curve that leaves the way he is already going and meets the first step square on (2026-12-30)
+    const e = pts[2], v = Math.hypot(vel.x, vel.z), hx = v > .2 ? vel.x / v : -Math.sin(heading), hz = v > .2 ? vel.z / v : -Math.cos(heading), d = Math.hypot(e.x - pos.x, e.z - pos.z), k = d * .42, C = [];
+    for (let i = 0; i < 24; i++) { const u = i / 24, a = (1 - u) ** 3, b = 3 * u * (1 - u) ** 2, c = 3 * u * u * (1 - u), f = u ** 3; C.push(V3(a * pos.x + b * (pos.x + hx * k) + c * e.x + f * e.x, 0, a * pos.z + b * (pos.z + hz * k) + c * (e.z + k) + f * e.z)); }
+    for (const p of C) p.y = e.y * ss(.4, 0, Math.hypot(p.x - e.x, p.z - e.z)); pts = [...C, ...pts.slice(2)]; slow = Math.max(slow, 1.6);
+  } else if (dir > 0) pts[0].set(pos.x, 0, pos.z); else pts[pts.length - 1].set(pos.x, GLY, pos.z);
   const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
   stair = { tr, pts, cum, len: cum[cum.length - 1], s: dir > 0 ? 0 : cum[cum.length - 1], dir, v: Math.hypot(vel.x, vel.z) * dir, auto, then: after, prev: 1 }; path = null; then = null; vel.set(0, 0, 0); ring.userData.on = false; $('hint').classList.add('off');
 }
@@ -712,7 +719,7 @@ function step(dt, t) {
     }
     const kk = CHOICE && !ME ? 1 - Math.exp(-dt * (on || auto ? 8.8 : 12)) : (MV >= 2 || (PEOPLE && ME)) ? 1 - Math.exp(-dt * (Math.hypot(tx, tz) > Math.hypot(vel.x, vel.z) ? ACC[0] : ACC[1])) : k; if (STYL) styVel(tx, tz, dt); else { vel.x += (tx - vel.x) * kk; vel.z += (tz - vel.z) * kk; } const ox = pos.x, oz = pos.z; pos.x += vel.x * dt; pos.z += vel.z * dt; if (lvl) { if (!freeU(pos.x, pos.z)) { if (freeU(pos.x, oz)) pos.z = oz; else if (freeU(ox, pos.z)) pos.x = ox; else { pos.x = ox; pos.z = oz; } } pushNPC(pos, 1, ox, oz); if (!freeU(pos.x, pos.z)) { pos.x = ox; pos.z = oz; } } else collide(pos, ox, oz); real = Math.hypot(pos.x - ox, pos.z - oz) / Math.max(dt, 1e-4);
     // walking onto the stair: at its foot heading in, or at the top heading out over the landing
-    const ln = Math.hypot(tx, tz); if (on && ln > .1 && !talk) for (const t of TRACKS) { if (!lvl && hyp(pos, t.bot) < .5 && t.inB(tx / ln, tz / ln)) { climb(1, false, null, t); break; } if (lvl && hyp(pos, t.top) < .5 && t.inT(tx / ln, tz / ln)) { climb(-1, false, null, t); break; } } }
+    const ln = Math.hypot(tx, tz); if (on && ln > .1 && !talk) for (const t of TRACKS) { if (!lvl && (t === TRACKS[0] ? atFoot(tx / ln, tz / ln) : hyp(pos, t.bot) < .5 && t.inB(tx / ln, tz / ln))) { climb(1, false, null, t); break; } if (lvl && hyp(pos, t.top) < .5 && t.inT(tx / ln, tz / ln)) { climb(-1, false, null, t); break; } } }
   // a tapped spot he can't quite reach (a chair or table in the way): stop trying after a second of standing still
   // off the planned line (a corner taken wide), the straight way to the next point can cross a wall or a jamb: plan again from here (2026-12-25)
   if (path && !on && !talk && !stair) { replT -= dt; const fq = lvl ? freeU : free; if (replT <= 0 && path.length && !clear(pos, path[0], fq)) { replT = .4; replan(fq); } }

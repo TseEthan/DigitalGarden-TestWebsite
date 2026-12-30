@@ -28,3 +28,5 @@ h1{font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:clamp(2.5re
 }
 @media (max-height:520px) and (min-width:641px){main{padding:4.2rem 0 1rem;width:min(38vw,24rem);justify-content:flex-start}h1{font-size:2rem}.lede{font-size:.92rem;line-height:1.4;margin-top:.5rem}.links{margin-top:.6rem}.links a{padding:.5rem 2rem .5rem 0}.links span{display:none}.note{position:static;margin-top:.8rem;font-size:.72rem}}
 @media (prefers-reduced-motion:reduce){#cafe,.links svg,.links a::after,#say{transition:none}}
+/* the pop: the explosion clip covers the whole page, menu included */
+#boom{position:fixed;inset:0;z-index:9999;width:100vw;height:100vh;height:100dvh;object-fit:cover;object-position:64% 62%;background:#2c4568;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}#boom.on{opacity:1;visibility:visible;transition:none}

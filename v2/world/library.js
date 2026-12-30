@@ -80,6 +80,8 @@ const M = {
   ceil: lam('#e6c99c', null, 4, { emissive: '#6e5232' }), // painted look only: the gallery ceilings, which no painting sees squarely
   books: lam('#ffffff', booksT, 1, { emissive: '#3a2110', emissiveMap: booksT }), leather: lam('#8e332f', null, 1), brass: lam('#c99a4c', null, 1), cream: lam('#e8dcc0', null, 1), coal: lam('#120b09', null, 1), iron: lam('#2a201b', null, 1), rod: lam('#2b231d', null, 1), // rod: painted look only, the hanging lamps' rods
 };
+for (const [k, a] of [['tableW', 'wood'], ['caseW', 'wood'], ['caseD', 'dark'], ['railI', 'iron'], ['sconceB', 'brass'], ['sconceC', 'cream']]) M[k] = M[a]; /* the same materials, collected apart: library-furnish.js swaps these pieces for real models */
+const PLACES = { chairs: [], tables: [], sconces: [], balusters: [], cases: [], rows: [] };
 const bins = new Map(); const _n = new THREE.Vector3();
 function put(mat, g, keepUV) {
   g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
@@ -92,7 +94,7 @@ const glass = (map, gain, g) => { const m = new THREE.Mesh(g, new THREE.MeshBasi
 
 /* ---------- walls ---------- */
 const SHELF = []; // runs of books: from (ax, az) to (bx, bz) at height y, spines facing (nx, nz), at most h tall
-const shelf = (ax, az, bx, bz, y, nx, nz, h, d = .2) => SHELF.push([ax, az, bx, bz, y, nx, nz, h, d]);
+const shelf = (ax, az, bx, bz, y, nx, nz, h, d = .2, real = false) => SHELF.push([ax, az, bx, bz, y, nx, nz, h, d, real]); /* real: a shelf that gets whole modelled rows (library-furnish.js) */
 const arch = (c, hw, y0, sp) => { const p = new THREE.Path(); p.moveTo(c - hw, y0); p.lineTo(c + hw, y0); p.lineTo(c + hw, sp); p.absarc(c, sp, hw, 0, PI, false); p.lineTo(c - hw, y0); return p; };
 const rect = (c, hw, y0, y1) => { const p = new THREE.Path(); p.moveTo(c - hw, y0); p.lineTo(c + hw, y0); p.lineTo(c + hw, y1); p.lineTo(c - hw, y1); p.lineTo(c - hw, y0); return p; };
 const ringG = (r0, r1, d) => { const s = new THREE.Shape(); s.absarc(0, 0, r1, 0, PI, false); s.absarc(0, 0, r0, PI, 0, true); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 18 }); };
@@ -109,9 +111,9 @@ for (const s of [1, -1]) {
       const gl = new THREE.Shape(); gl.moveTo(-2.1, -.15); gl.lineTo(2.1, -.15); gl.absarc(0, 0, 2.1, 0, PI, false); const gg = new THREE.ShapeGeometry(gl, 18), p = gg.attributes.position, uv = gg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + 2.1) / 4.2, (p.getY(i) + .15) / 2.25);
       glass(s > 0 ? dayRound : stained, s > 0 ? 1.9 : .95, gg.rotateY(-PI / 2).translate(s * (W + .5), 7.15, z));
       // a bookcase sits inside every arch
-      const bx = s * (W + .75); box('dark', s * (W + 1.0), 2.3, z, .3, 4.8, 4.6); for (let k = 0; k < 7; k++) { const y = .35 + k * .58; box('wood', bx - s * .1, y - .03, z, .45, .05, 4.2); for (const [a, b] of [[-1.97, -.05], [.05, 1.97]]) shelf(bx - s * .3, z + a, bx - s * .3, z + b, y - .005, -s, 0, .5); }
-      for (const o of [-2.02, 0, 2.02]) box('wood', bx - s * .1, 2.1, z + o, .5, 4.2, .1);
-      if (REAL) { box('wood', bx - s * .1, 4.23, z, .5, .06, 4.2); box('wood', bx - s * .36, 4.3, z, .05, .3, 4.2); } /* photo look only: a cap board on the uprights and a pelmet across the front hide the top shelf's ragged edge */
+      PLACES.cases.push([s * (W + .68), 0, z, s]); const bx = s * (W + .75); box('caseD', s * (W + 1.0), 2.3, z, .3, 4.8, 4.6); for (let k = 0; k < 7; k++) { const y = REAL ? 2.2 + 4.4 * [-.435, -.314, -.204, -.082, .042, .165, .293][k] : .35 + k * .58; box('caseW', bx - s * .1, y - .03, z, .45, .05, 4.2); for (const [a, b] of REAL ? [[-1.88, -.09], [.09, 1.88]] : [[-1.97, -.05], [.05, 1.97]]) shelf(bx - s * .3, z + a, bx - s * .3, z + b, y - .005, -s, 0, REAL ? [.49, .44, .49, .5, .49, .52, .44][k] : .5); }
+      for (const o of [-2.02, 0, 2.02]) box('caseW', bx - s * .1, 2.1, z + o, .5, 4.2, .1);
+      if (REAL) { box('caseW', bx - s * .1, 4.23, z, .5, .06, 4.2); box('caseW', bx - s * .36, 4.3, z, .05, .3, 4.2); } /* photo look only: a cap board on the uprights and a pelmet across the front hide the top shelf's ragged edge */
     }
     for (const o of [-1.45, 1.45]) { glass(dayTall, s > 0 ? 1.7 : .8, new THREE.PlaneGeometry(1.44, 2.1).rotateY(-PI / 2).translate(s * (W + .45), 12.05, z + o)); box('trim', s * (W - .04), 10.92, z + o, .3, .16, 1.8); box('trim', s * (W - .02), 13.2, z + o, .24, .2, 1.8); if (!hearth(z)) { const gr = new THREE.PlaneGeometry(1.15, .95); glass(grilleT, .8, gr.rotateY(-s * PI / 2).translate(s * (W - .03), 5.85, z + o)); } }
     box('brick', s * (W - .03), 12.05, z, .14, 2.1, 1.1);
@@ -140,7 +142,7 @@ for (const e of [-1, 1]) {
   box('wood', 0, 2.5, e * (L + 6.2), 2 * W, 5.2, .2); box('plaster', 0, GLY - .1, e * (L + 2.25), 2 * W, .2, 4.3); box('plaster', 0, GLY - .1, e * (L + 6.2), 2 * W, .2, 1); box('plaster', (W - 3) / 2, GLY - .1, e * (L + 5.05), W + 3, .2, 1.3); box('plaster', (-W - 6.2) / 2, GLY - .1, e * (L + 5.05), W - 6.2, .2, 1.3); // open over the stair, with a landing at its head for (const x of [-1, 1]) box('stone', x * (W + .1), 2.5, e * (L + 3.4), .2, 5.2, 6.4);
   for (let k = 0; k < 7; k++) { box('wood', 0, .42 + k * .6, e * (L + 6), 2 * W, .05, .3); shelf(-W + .05, e * (L + 5.86), W - .05, e * (L + 5.86), .445 + k * .6, 0, -e, .52, .22); }
   // the reading room: a long table behind each arch, lamps lit, chairs drawn up
-  for (const x of [-3.7, 3.7]) { const z = e * (L + 2.9); box('wood', x, .75, z, 3.4, .07, 1.2); box('wood', x, .64, z, 3.1, .16, 1); for (const a of [-1.5, 1.5]) for (const b of [-.48, .48]) box('wood', x + a, .33, z + b, .1, .66, .1);
+  for (const x of [-3.7, 3.7]) { const z = e * (L + 2.9); PLACES.tables.push([x, 0, z, 3.4, 1.2, 1]); box('tableW', x, .75, z, 3.4, .07, 1.2); box('tableW', x, .64, z, 3.1, .16, 1); for (const a of [-1.5, 1.5]) for (const b of [-.48, .48]) box('tableW', x + a, .33, z + b, .1, .66, .1);
     for (const a of [-1.05, 0, 1.05]) for (const sd of [-1, 1]) HALLCH.push([x + a, z + sd * .8, sd > 0 ? 0 : PI, 0]); HALLWALL.push([x - 1.7, x + 1.7, z - .6, z + .6, 0, .9]); for (const a of [-.85, .85]) HALLLAMP.push([x + a, 0, z]); }
   // a stair along the back wall, climbing to the gallery over the arches
   { const N = 18, x0 = .8, x1 = -6.2, run = (x0 - x1) / N, rise = GLY / N, zf = e * (L + 4.5), zb = e * (L + 5.6), zc = (zf + zb) / 2, ang = Math.atan2(GLY, x0 - x1), len = Math.hypot(GLY, x0 - x1);
@@ -152,8 +154,9 @@ for (const e of [-1, 1]) {
     for (let k = 0; k < 5; k++) { box('wood', 0, G0 + .42 + k * .6, e * (L + 6), 2 * W, .05, .3); shelf(-W + .05, e * (L + 5.86), W - .05, e * (L + 5.86), G0 + .445 + k * .6, 0, -e, .52, .22); } box('wood', 0, G0 + 3.4, e * (L + 6), 2 * W, .08, .34);
     // a rail round the top of the stair
     box('iron', -4.6, G0 + .95, e * (L + 4.38), 3.2, .05, .05); box('iron', -2.98, G0 + .95, e * (L + 5.05), .05, .05, 1.34); for (let x = -6.1; x < -2.9; x += .3) cyl('iron', x, G0 + .47, e * (L + 4.38), .014, .014, .94, 6); for (let k = 1; k < 5; k++) cyl('iron', -2.98, G0 + .47, e * (L + 4.38 + k * .27), .014, .014, .94, 6);
-    for (const x of [-1.8, 3.6]) { const z = e * (L + 2.6); box('wood', x, G0 + .75, z, 2.6, .06, 1); box('wood', x, G0 + .64, z, 2.3, .14, .8); for (const a of [-1.15, 1.15]) for (const b of [-.4, .4]) box('wood', x + a, G0 + .33, z + b, .08, .66, .08); for (const a of [-.7, .7]) { HALLCH.push([x + a, z + e * .7, e > 0 ? 0 : PI, G0]); HALLLAMP.push([x + a, G0, z]); } }
+    for (const x of [-1.8, 3.6]) { const z = e * (L + 2.6); PLACES.tables.push([x, G0, z, 2.6, 1, 1]); box('tableW', x, G0 + .75, z, 2.6, .06, 1); box('tableW', x, G0 + .64, z, 2.3, .14, .8); for (const a of [-1.15, 1.15]) for (const b of [-.4, .4]) box('tableW', x + a, G0 + .33, z + b, .08, .66, .08); for (const a of [-.7, .7]) { HALLCH.push([x + a, z + e * .7, e > 0 ? 0 : PI, G0]); HALLLAMP.push([x + a, G0, z]); } }
     for (const x of [-5.4, -1.8, 1.8, 5.4]) HALLPEND.push([x, 8.2, e * (L + 2.4)]); }
+  if (REAL) for (const sd of [-1, 1]) box('dark', sd * (W - .03), 1.45, e * (L + 3.35), .05, 2.95, 4.6);
   for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) { const y = .06 + k * .45; box('wood', sd * (W - .2), y - .025, e * (L + 3.35), .4, .05, 4.6); shelf(sd * (W - .4), e * (L + 1.1), sd * (W - .4), e * (L + 5.6), y, -sd, 0, .4, .2); }
   if (PAINT) { for (const sd of [-1, 1]) box('stone', sd * (W + .1), GLY / 2, e * (L + 3.35), .2, GLY, 5.8); // the room's side walls: the old look left them open to the dark
     for (const [cx, w, cz, d] of [[0, 2 * W, L + 2.25, 4.3], [0, 2 * W, L + 6.2, 1], [(W - 3) / 2, W + 3, L + 5.05, 1.3], [(-W - 6.2) / 2, W - 6.2, L + 5.05, 1.3]]) box('floor', cx, GLY + .01, e * cz, w, .02, d); } // the gallery floors upstairs match the hall's
@@ -212,7 +215,7 @@ if (PEOPLE) SOLID.push([-6.75, -5.25, 14.9, 17.5]); /* the librarian's front des
 const desks = []; /* the cast no longer sits at the lit essay tables (library-people.js CAST) */
 const chairs = [...HALLCH];
 for (const s of [1, -1]) for (const z of ROWS) {
-  const x = s * TX; box('wood', x, .75, z, 1.5, .07, 3.5); box('wood', x, .64, z, 1.25, .16, 3.2); for (const a of [-.58, .58]) for (const b of [-1.5, 1.5]) box('wood', x + a, .33, z + b, .1, .66, .1);
+  const x = s * TX; PLACES.tables.push([x, 0, z, 3.5, 1.5, 0]); box('tableW', x, .75, z, 1.5, .07, 3.5); box('tableW', x, .64, z, 1.25, .16, 3.2); for (const a of [-.58, .58]) for (const b of [-1.5, 1.5]) box('tableW', x + a, .33, z + b, .1, .66, .1);
   SOLID.push([x - .75, x + .75, z - 1.75, z + 1.75]); for (const b of [-1.1, 1.1]) { chairs.push([x - s * 1.12, z + b, s > 0 ? -PI / 2 : PI / 2]); chairs.push([x + s * 1.12, z + b, s > 0 ? PI / 2 : -PI / 2]); }
 }
 for (const d of desks) {
@@ -222,13 +225,13 @@ for (const d of desks) {
 }
 { // one chair, repeated
   const parts = [], add = (g) => parts.push(g.index ? g.toNonIndexed() : g); add(new THREE.CylinderGeometry(.23, .2, .05, 14).translate(0, .46, 0)); for (const a of [-.15, .15]) for (const b of [-.14, .14]) add(new THREE.CylinderGeometry(.018, .022, .46, 6).rotateZ(-a * .5).rotateX(b * .5).translate(a * 1.12, .22, b * 1.12)); add(new THREE.TorusGeometry(.22, .02, 6, 16, PI).scale(1, 2.1, 1).translate(0, .48, .19)); for (let i = -2; i <= 2; i++) add(new THREE.CylinderGeometry(.008, .008, .44 - Math.abs(i) * .05, 5).translate(i * .075, .69 - Math.abs(i) * .025, .19));
-  const im = new THREE.InstancedMesh(mergeGeometries(parts), lam('#5b2a1a', null, 1), chairs.length), m = new THREE.Matrix4(); chairs.forEach(([x, z, r, y = 0], i) => { im.setMatrixAt(i, m.makeRotationY(r + (rnd() - .5) * .3).setPosition(x, y, z)); if (!y) CIRC.push([x, z, .22]); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
+  const im = new THREE.InstancedMesh(mergeGeometries(parts), lam('#5b2a1a', null, 1), chairs.length), m = new THREE.Matrix4(); im.name = 'old chairs'; chairs.forEach(([x, z, r0, y = 0], i) => { const r = r0 + (rnd() - .5) * .3; PLACES.chairs.push([x, z, r, y]); im.setMatrixAt(i, m.makeRotationY(r).setPosition(x, y, z)); if (!y) CIRC.push([x, z, .22]); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
 }
 const armchair = (x, z, r) => { for (const [w, h, d, px, py, pz] of [PAINT ? [.86, .23, .8, 0, .305, 0] : [.86, .3, .8, 0, .34, 0], [.9, .66, .2, 0, .66, .36], [.2, .34, .8, -.42, .52, 0], [.2, .34, .8, .42, .52, 0], ...(PAINT ? [[.74, .47, .21, 0, .665, .155]] : [])]) put('leather', new RoundedBoxGeometry(w, h, d, 3, .08).translate(px, py, pz).rotateY(r).translate(x, 0, z)); for (const a of [-.34, .34]) for (const b of [-.3, .3]) put('wood', new THREE.CylinderGeometry(.03, .02, .2, 6).translate(a, .1, b).rotateY(r).translate(x, 0, z)); LOW.push([x, z, Math.cos(r), Math.sin(r), .52, -.4, .46]); };
 // the two in the middle face the fire, and you can sit in them
 const SEATS = [[-5.15, -.65, PI / 2 + .1, -1], [-5.15, .7, PI / 2 - .1, 1]].map(([x, z, r, side]) => ({ x, z, r, side, fx: -Math.sin(r), fz: -Math.cos(r) }));
 armchair(-5.15, -1.95, -PI / 2 - .35 + PI); armchair(-5.15, -.65, PI / 2 + .1 + PI * 0); armchair(-5.15, .7, PI / 2 - .1); armchair(-5.15, 2, PI / 2 - .4); armchair(-6.6, -5, PI * .75); armchair(-6.6, 5, PI * .3);
-for (const s of [1, -1]) for (const z of [-12, -4, 4, 12]) if (!(s < 0 && Math.abs(z) === 4)) { box('dark', s * (W - .4), .55, z, .04, 1.1, 1.9); for (const o of [-1, 1]) box('wood', s * (W - .62), .55, z + o * .925, .5, 1.1, .05); box('wood', s * (W - .62), 1.12, z, .6, .06, 2.05); for (const y of [.05, .58]) { box('wood', s * (W - .62), y - .02, z, .48, .04, 1.82); shelf(s * (W - .86), z - .88, s * (W - .86), z + .88, y, -s, 0, .44, .2); } SOLID.push(s > 0 ? [W - .92, W, z - 1.05, z + 1.05] : [-W, -W + .92, z - 1.05, z + 1.05]); }
+for (const s of [1, -1]) for (const z of [-12, -4, 4, 12]) if (!(s < 0 && Math.abs(z) === 4)) { box('dark', s * (W - .4), .55, z, .04, 1.1, 1.9); for (const o of [-1, 1]) box('wood', s * (W - .62), .55, z + o * .925, .5, 1.1, .05); box('wood', s * (W - .62), 1.12, z, .6, .06, 2.05); for (const y of [.05, .58]) { box('wood', s * (W - .62), y - .02, z, .48, .04, 1.82); if (REAL) for (const o of [-.58, 0, .58]) PLACES.rows.push([s * (W - .72), y, z + o, s, .575, y > .3 ? .37 : .4]); shelf(s * (W - .86), z - .88, s * (W - .86), z + .88, y, -s, 0, .44, .2, REAL); } SOLID.push(s > 0 ? [W - .92, W, z - 1.05, z + 1.05] : [-W, -W + .92, z - 1.05, z + 1.05]); }
 
 /* ---------- lamps: lit only where an essay is waiting ---------- */
 const add = (map, color, size, pos, op = 1) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.scale.setScalar(size); s.position.copy(pos); scene.add(s); return s; };
@@ -245,7 +248,7 @@ for (const o of SPOTS) {
   const hold = new THREE.Group(); bk.rotation.x = -PI / 2 + .62; hold.add(bk); hold.position.copy(o.book); hold.rotation.y = -o.s * PI / 2; scene.add(hold); o.mesh = cover; cover.userData.spot = o; box('wood', o.x - o.s * .38, .86, o.z, .16, .14, .34);
 }
 const pool = Array.from({ length: Math.min(4, lit.length) }, () => { const l = new THREE.PointLight('#ffbe73', 4.2, 7, 1.5); scene.add(l); return l; });
-for (const s of [1, -1]) for (const z of [-12, -4, 4, 12]) { const x = s * (W - .55); if (s < 0 && Math.abs(z) === 4) continue; box('brass', s * (W - .38), 3.55, z, .4, .05, .05); for (const o of [-.22, .22]) put('cream', new THREE.SphereGeometry(.11, 14, 10).translate(x, 3.68, z + o)); }
+for (const s of [1, -1]) for (const z of [-12, -4, 4, 12]) { const x = s * (W - .55); if (s < 0 && Math.abs(z) === 4) continue; PLACES.sconces.push([s * (W - .415), 3.6, z, s]); box('sconceB', s * (W - .38), 3.55, z, .4, .05, .05); for (const o of [-.22, .22]) put('sconceC', new THREE.SphereGeometry(.11, 14, 10).translate(x, 3.68, z + o)); }
 // every other lamp in the room stays dark: brass and a cream shade, no glow
 for (const [x, y, z] of HALLLAMP) { cyl('brass', x, y + .8, z, .09, .12, .04, 16); cyl('brass', x, y + 1.02, z, .014, .014, .44, 8); put('cream', new THREE.CylinderGeometry(.09, .2, .17, 20, 1, true).translate(x, y + 1.28, z)); put('cream', new THREE.CircleGeometry(.09, 20).rotateX(-PI / 2).translate(x, y + 1.365, z)); }
 for (const [x, y, z] of HALLPEND) { put('cream', new THREE.SphereGeometry(.14, 14, 10).translate(x, y, z)); if (PAINT) { cyl('rod', x, (y + 9.2) / 2, z, .02, .02, 9.2 - y, 8); cyl('brass', x, 9.16, z, .06, .08, .08, 12); cyl('brass', x, y + .15, z, .025, .055, .06, 12); } else cyl('iron', x, (y + 9.2) / 2, z, .012, .012, 9.2 - y, 5); } // painted look: a rod thick enough to read on a phone, so the globes hang instead of float
@@ -267,7 +270,7 @@ const freeU = (x, z) => UPR.some(([a, b, c, d]) => x >= a && x <= b && z >= c &&
   const gap = [STC.z - STR, STC.z - .2], cx = (GLX + W) / 2;
   box('wood', cx, GLY - .1, 0, W - GLX, .2, 2 * GLZ); box('trim', GLX + .03, GLY - .2, 0, .16, .44, 2 * GLZ); box('trim', GLX - .01, GLY - .02, 0, .24, .07, 2 * GLZ); box('trim', GLX + .02, GLY - .43, 0, .2, .06, 2 * GLZ); box('plaster', (GLX + .1 + W) / 2, GLY - .215, 0, W - GLX - .1, .03, 2 * GLZ); for (let z = -GLZ + .5; z < GLZ; z += 1.6) box('trim', (GLX + .1 + W) / 2, GLY - .26, z, W - GLX - .1, .07, .1); // a warm plaster soffit with light ribs, so the underside never reads as a black band
   // the rail, open where the stair arrives
-  for (const [z0, z1] of [[-GLZ, gap[0]], [gap[1], GLZ]]) { const zc = (z0 + z1) / 2, len = z1 - z0; box('wood', GLX + .07, GLY + 1, zc, .1, .07, len); box('iron', GLX + .07, GLY + .12, zc, .05, .04, len); for (let z = z0 + .08; z < z1 - .04; z += .15) cyl('iron', GLX + .07, GLY + .56, z, .013, .013, .88, 5); }
+  for (const [z0, z1] of [[-GLZ, gap[0]], [gap[1], GLZ]]) { const zc = (z0 + z1) / 2, len = z1 - z0; box('wood', GLX + .07, GLY + 1, zc, .1, .07, len); box('iron', GLX + .07, GLY + .12, zc, .05, .04, len); for (let z = z0 + .1; z < z1 - .04; z += .19) PLACES.balusters.push([GLX + .07, GLY + .13, z, .86]); for (let z = z0 + .08; z < z1 - .04; z += .15) cyl('railI', GLX + .07, GLY + .56, z, .013, .013, .88, 5); }
   for (const z of [-GLZ + .05, gap[0], gap[1], -12, -4, 4, 12, GLZ - .05]) box('wood', GLX + .07, GLY + .53, z, .11, 1.06, .11);
   // iron brackets carry it, a pair either side of each pier
   for (const z of [-19.35, -12.5, -11.5, -4.5, -3.5, 3.5, 4.5, 11.5, 12.5, 19.35]) { put('iron', new THREE.TorusGeometry(1, .03, 6, 22, PI / 2).scale(1.2, 1.5, 1).translate(W - 1.48, GLY - 1.75, z)); box('iron', W - .3, GLY - 1.2, z, .05, 1.5, .07); box('iron', W - .88, GLY - .23, z, 1.2, .05, .07); }
@@ -277,16 +280,17 @@ const freeU = (x, z) => UPR.some(([a, b, c, d]) => x >= a && x <= b && z >= c &&
   // the stair: wooden treads winding round an iron column, a brass rail on the outside
   const da = TURN / NT, w = da / 2 + .03;
   for (let i = 0; i < NT; i++) { const a = -PI / 2 - TURN + (i + .5) * da, top = GLY * (i + 1) / (NT + 1), sh = new THREE.Shape(); sh.moveTo(Math.cos(-w) * .06, Math.sin(-w) * .06); sh.absarc(0, 0, STR, -w, w, false); sh.lineTo(Math.cos(w) * .06, Math.sin(w) * .06);
-    put('wood', new THREE.ExtrudeGeometry(sh, { depth: .06, bevelEnabled: false, curveSegments: 6 }).rotateX(PI / 2).rotateY(-a).translate(STC.x, top, STC.z)); const bx = STC.x + Math.cos(a) * (STR - .05), bz = STC.z + Math.sin(a) * (STR - .05); cyl('iron', bx, top + .46, bz, .012, .012, .92, 5); }
+    put('wood', new THREE.ExtrudeGeometry(sh, { depth: .06, bevelEnabled: false, curveSegments: 6 }).rotateX(PI / 2).rotateY(-a).translate(STC.x, top, STC.z)); const bx = STC.x + Math.cos(a) * (STR - .05), bz = STC.z + Math.sin(a) * (STR - .05); PLACES.balusters.push([bx, top, bz, .92, -a]); cyl('railI', bx, top + .46, bz, .012, .012, .92, 5); }
   cyl('iron', STC.x, (GLY + 1.1) / 2, STC.z, .065, .065, GLY + 1.1, 12); cyl('iron', STC.x, .03, STC.z, .22, .24, .06, 18); finial = new THREE.Mesh(new THREE.SphereGeometry(.09, 14, 10), M.brass); finial.position.set(STC.x, GLY + 1.18, STC.z); scene.add(finial);
   const rail = []; for (let k = 0; k <= 96; k++) rail.push(helix(k / 96, STR - .05, .92)); rail.push(V3(STC.x + .4, GLY + 1, STC.z - STR + .03), V3(GLX + .07, GLY + 1, STC.z - STR + .03));
   put('brass', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail), 220, .024, 6)); cyl('brass', rail[0].x, .5, rail[0].z, .03, .035, 1.02, 10);
   // the landing, railed on both sides
   box('wood', (STC.x + GLX) / 2 + .05, GLY - .05, STC.z - (STR + .2) / 2, GLX - STC.x + .1, .1, STR - .2);
-  box('wood', (STC.x + .2 + GLX) / 2, GLY + 1, STC.z - .2, GLX - STC.x - .2, .06, .06); for (let x = STC.x + .25; x < GLX; x += .15) for (const z of [STC.z - .2, STC.z - STR + .03]) cyl('iron', x, GLY + .5, z, .012, .012, 1, 5);
+  box('wood', (STC.x + .2 + GLX) / 2, GLY + 1, STC.z - .2, GLX - STC.x - .2, .06, .06); for (let x = STC.x + .25; x < GLX; x += .15) for (const z of [STC.z - .2, STC.z - STR + .03]) PLACES.balusters.push([x, GLY, z, .98]), cyl('railI', x, GLY + .5, z, .012, .012, 1, 5);
   CIRC.push([STC.x, STC.z, STR + .02]);
 }
 
+let BOOKS = [];
 /* ---------- real books: every shelf run filled one book at a time ---------- */
 {
   // three spine designs; each book is tinted by its own color, so no two shelves repeat
@@ -294,8 +298,8 @@ const freeU = (x, z) => UPR.some(([a, b, c, d]) => x >= a && x <= b && z >= c &&
   const geo = () => { const g = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), uv = g.attributes.uv; for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const k = f * 4 + i; if (f === 4) uv.setXY(k, uv.getX(k) * .84 + .08, uv.getY(k) * .98); else uv.setXY(k, .5, .993); } return g; }; // spine on +z, the rest reads as page edges
   const PAL = ['#7d2f26', '#38513f', '#2c4658', '#8a5a24', '#513045', '#6b3a2a', '#24403d', '#9a7440', '#3a3a52', '#5b2324', '#7a6a4a', '#2f2a26'].map((c) => new THREE.Color(c));
   const list = [[], [], []], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YZX'), v = V3(0, 0, 0), sc = V3(0, 0, 0);
-  const add = (x, y, z, ry, lean, w, h, d) => { e.set(0, ry, lean); q.setFromEuler(e); sc.set(w, h, d); v.set(x, y, z); list[rnd() * 3 | 0].push([m4.compose(v, q, sc).clone(), PAL[rnd() * PAL.length | 0].clone().multiplyScalar(.75 + rnd() * .5)]); };
-  for (const [ax, az, bx, bz, y, nx, nz, H, D] of SHELF) {
+  let realRow = false; const add = (x, y, z, ry, lean, w, h, d) => { e.set(0, ry, lean); q.setFromEuler(e); sc.set(w, h, d); v.set(x, y, z); list[rnd() * 3 | 0].push([m4.compose(v, q, sc).clone(), PAL[rnd() * PAL.length | 0].clone().multiplyScalar(.75 + rnd() * .5), realRow]); };
+  for (const [ax, az, bx, bz, y, nx, nz, H, D, real] of SHELF) { realRow = real;
     const len = Math.hypot(bx - ax, bz - az), rx = (bx - ax) / len, rz = (bz - az) / len, ry = Math.atan2(nx, nz), sgn = Math.sign(Math.cos(ry) * rx - Math.sin(ry) * rz) || 1; let u = 0;
     const at = (t, back) => [ax + rx * t - nx * back, az + rz * t - nz * back];
     while (u < len - .03) {
@@ -308,7 +312,7 @@ const freeU = (x, z) => UPR.some(([a, b, c, d]) => x >= a && x <= b && z >= c &&
       const [px, pz] = at(u + w / 2, d / 2 + (rnd() < .2 ? rnd() * .03 : 0)); add(px, y, pz, ry, 0, w, h, d); u += w + .001;
     }
   }
-  list.forEach((L, k) => { const mat = new THREE.MeshLambertMaterial({ map: spine(k), emissive: '#2a170b' }), im = new THREE.InstancedMesh(geo(), mat, L.length); L.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, c); }); im.receiveShadow = true; scene.add(im); });
+  list.forEach((L, k) => { const mat = new THREE.MeshLambertMaterial({ map: spine(k), emissive: '#2a170b' }), im = new THREE.InstancedMesh(geo(), mat, L.length); L.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, c); }); im.name = 'old books'; im.receiveShadow = true; scene.add(im); }); BOOKS = list.flat().filter((b) => !b[2]);
 }
 // a rolling ladder against one of the tall bookcases
 { const x0 = W - .55, x1 = W + .3, y1 = 3.95, z = 8.9, n = 13; for (const o of [-.24, .24]) put('wood', new THREE.CylinderGeometry(.03, .03, Math.hypot(x1 - x0, y1), 8).rotateZ(-Math.atan2(x1 - x0, y1)).translate((x0 + x1) / 2, y1 / 2, z + o)); for (let i = 1; i < n; i++) { const t = i / n; put('brass', new THREE.CylinderGeometry(.015, .015, .48, 6).rotateX(PI / 2).translate(x0 + (x1 - x0) * t, y1 * t, z)); } put('brass', new THREE.CylinderGeometry(.018, .018, 4.4, 8).rotateX(PI / 2).translate(W + .32, 4.05, 8)); SOLID.push([x0 - .06, x0 + .3, z - .3, z + .3]); }
@@ -339,7 +343,7 @@ for (const o of lit) {
 function stepLevers(dt) { for (const L of LEVERS) { if (L.own) { L.beam.rotation.z = L.a; continue; } const want = near === L.o || openAt === L.o ? L.lo : L.rest; L.v += ((want - L.a) * 38 - L.v * 6.5) * dt; L.a += L.v * dt; if (L.a > L.rest) { L.a = L.rest; L.v *= -.25; } if (L.a < L.lo) { L.a = L.lo; L.v *= -.3; } L.beam.rotation.z = L.a; } }
 
 /* ---------- merge everything static ---------- */
-for (const [k, list] of bins) { const m = new THREE.Mesh(mergeGeometries(list), M[k]); m.castShadow = k !== 'floor'; m.receiveShadow = true; scene.add(m); }
+for (const [k, list] of bins) { const m = new THREE.Mesh(mergeGeometries(list), M[k]); if (/^(tableW|case.|railI|sconce.)$/.test(k)) m.name = 'old ' + k; m.castShadow = k !== 'floor'; m.receiveShadow = true; scene.add(m); }
 
 /* ---------- light: late sun from the right, soft fill from the skylight ---------- */
 scene.add(new THREE.HemisphereLight('#ffe7c2', '#8a5738', 1.45));
@@ -523,9 +527,13 @@ for (const e of ESSAYS) { const li = document.createElement('li'), b = document.
 for (const o of lit) { const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.textContent = o.essay.title; s.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap to read' : 'Click or press Enter to read'; b.append(s); b.onclick = () => goRead(o); $('labels').append(b); o.label = b; }
 
 /* ---------- picture ---------- */
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .32, .6, .95); composer.addPass(bloom); composer.addPass(new OutputPass()); const ink = addInk(composer, camera, { fade: [40, 110] }); if (ink && (PLATE || PILOT)) ink.enabled = false;
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: REAL ? 2 : 4 })); composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .32, .6, .95); composer.addPass(bloom); composer.addPass(new OutputPass()); const ink = addInk(composer, camera, { fade: [40, 110] }); if (ink && (PLATE || PILOT)) ink.enabled = false;
 bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('texture2D( tDiffuse, vUv );', 'texture2D( tDiffuse, vUv );if(!(dot(texel.xyz,vec3(1.))<9999.))texel=vec4(0.,0.,0.,1.);'); // one invalid pixel must never spread through the glow
-const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, w < 700 ? 1.5 : 1.75); renderer.setPixelRatio(d); renderer.setSize(w, h, false); composer.setPixelRatio(d); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 70 : 58; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+let SHARP = 1; /* 1, .85 or .7: how much of the full sharpness this computer can keep smooth (tuneSharp) */
+const size = () => { const w = innerWidth, h = innerHeight, d = Math.max(Math.min(1, devicePixelRatio), Math.min(devicePixelRatio, w < 700 ? 1.5 : 1.75) * SHARP); renderer.setPixelRatio(d); renderer.setSize(w, h, false); composer.setPixelRatio(d); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 70 : 58; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+/* if the picture keeps falling behind (a typical frame over 1/42 s for about a second and a half), draw it slightly softer; one step at a time, and try the sharper step again once after 20 smooth seconds */
+const TS = { a: [], cool: 0, tried: false }; const tuneSharp = (ms, now) => { if (!REAL || window.__snap || document.hidden || now < 9000 || ms > 250) { TS.a.length = 0; return; } if (now < TS.cool) return; TS.a.push(ms); if (TS.a.length < 60) return; const m = TS.a.sort((x, y) => x - y)[30]; TS.a = [];
+  if (m > 24 && SHARP > .7) { SHARP = SHARP > .9 ? .85 : .7; TS.cool = now + 1500; TS.good = now; size(); } else if (m > 18) TS.good = now; else if (SHARP < 1 && !TS.tried && now - TS.good > 20000) { TS.tried = true; SHARP = SHARP < .8 ? .85 : 1; TS.cool = now + 1500; size(); } };
 const cam = V3(0, 2, 19), look = V3(0, 3, 0), wantC = V3(0, 0, 0), wantL = V3(0, 0, 0), tmp = V3(0, 0, 0); let first = true, idle = 0, cut = false; // cut: jump straight to the new shot this frame addEventListener('resize', () => { idle = 0; });
 // the camera never ends up inside a wall: it slides in along the line toward you until the view is clear
 const camBlocked = (x, y, z) => Math.abs(x) > W - .45 || (x > GLX - .15 && Math.abs(y - GLY + .05) < .42 && Math.abs(z) < GLZ) || (Math.hypot(x - STC.x, z - STC.z) < STR + .2 && y < GLY + 1.3) || Math.abs(z) > L + 5.8 || WALLS.some(([a, b, c, d, y0, y1]) => x > a - .22 && x < b + .22 && z > c - .22 && z < d + .22 && y > y0 - .1 && y < y1);
@@ -758,7 +766,7 @@ const _ga = V3(0, 0, 0); function glanceAt() { // cp15 me=stylized: the nearest 
   for (const o of lit) { const dx = o.x - pos.x, dz = o.z - .95 - pos.z, d = Math.hypot(dx, dz); if (d < bd && (dx * fx + dz * fz) / Math.max(d, 1e-3) > -.35) { bd = d; best = o; } }
   return best ? _ga.set(best.x + best.s * .02, 1, best.z - .95) : null; }
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.05, (now - (frame.t || now)) / 1000), t = now / 1000; frame.t = now; idle = reader.open ? idle + dt : 0; if (idle > 3.5 && !window.__snap) return; step(dt, t);
+  requestAnimationFrame(frame); tuneSharp(now - (frame.t || now), now); const dt = Math.min(.05, (now - (frame.t || now)) / 1000), t = now / 1000; frame.t = now; idle = reader.open ? idle + dt : 0; if (idle > 3.5 && !window.__snap) return; step(dt, t);
   if (CHOICE) {
     you.g.position.copy(pos);
     const seatHeight = PAINT ? .42 : .49;
@@ -924,7 +932,9 @@ const roomFirst = Promise.resolve(); /* 2026-12-25: the loading cover hides the 
    scene-level MeshBasicMaterial meshes with a map). The skylight stays its own mesh (roofGlass). ?vis=0 keeps them separate. */
 if (REAL && !/[?&]vis=0\b/.test(location.search)) { const gl = new Map(); for (const o of [...scene.children]) { const m = o.material; if (!o.isMesh || o.isInstancedMesh || o.name || !m || !m.isMeshBasicMaterial || !m.map || m.fog !== false || m.transparent) continue; const k = m.map.uuid + '|' + m.color.getHexString(); if (!gl.has(k)) gl.set(k, []); gl.get(k).push(o); }
   for (const list of gl.values()) { if (list.length < 2) continue; const geos = list.map((o) => { o.updateMatrixWorld(); const g = o.geometry.clone().applyMatrix4(o.matrixWorld); return g.index ? g.toNonIndexed() : g; }); const mg = mergeGeometries(geos); if (!mg) continue; const mesh = new THREE.Mesh(mg, list[0].material); for (const o of list) { scene.remove(o); o.geometry.dispose(); if (o.material !== list[0].material) o.material.dispose(); } for (const g of geos) g.dispose(); scene.add(mesh); } }
-const roomReady = PILOT && roomFirst.then(() => import('./paint-pilot.js')).then(({ applyPilot }) => applyPilot({ THREE, scene, renderer, composer, camera, M, mode: PILOT, skip: [...readers.map((p) => p.g), you.g, blob, ring] })).then((P) => { window.__pilot = P; if (REAL && !/[?&]vis=0\b/.test(location.search)) return import('./real-visual.js').then(({ initVisual }) => { window.__visual = initVisual({ scene, renderer, composer, camera, M, sun, bloom, pilot: P, reduce, people: window.__people }); }).catch((e) => console.warn('visual pass did not load', e)); }).catch((e) => console.warn('pilot did not load', e));
+const furnitureLoading = REAL && !/[?&]bake=0\b/.test(location.search) ? import('./library-furnish.js').then((m) => m.loadFurniture().then((F) => [m, F])).catch((e) => { console.warn('new furniture unavailable', e); return [null, null]; }) : Promise.resolve([null, null]);
+const PHONEISH = matchMedia('(max-width: 820px), (pointer: coarse)').matches; /* the room is painted once into textures, then the photos are let go (library-bake.js; &bake=0 keeps the old way) */
+const roomReady = PILOT && roomFirst.then(() => import('./paint-pilot.js')).then(({ applyPilot }) => applyPilot({ THREE, scene, renderer, composer, camera, M, mode: PILOT, skip: [...readers.map((p) => p.g), you.g, blob, ring] })).then((P) => { window.__pilot = P; if (REAL && !/[?&]vis=0\b/.test(location.search)) return import('./real-visual.js').then(({ initVisual }) => { window.__visual = initVisual({ scene, renderer, composer, camera, M, sun, bloom, pilot: P, reduce, people: window.__people }); }).then(() => { if (/[?&]bake=0\b/.test(location.search)) return; return Promise.all([import('./library-bake.js'), furnitureLoading]).then(([{ bakeRoom, dropPhotos }, [mod, F]]) => { const r = bakeRoom({ scene, renderer, M, pilot: P, W, L, small: PHONEISH }); dropPhotos({ scene, pilot: P, keep: ['roofGlass'] }); if (mod) r.stats.placed = mod.furnish({ scene, F, places: PLACES, books: BOOKS, env: window.__visual?.env, W, L, small: PHONEISH }); r.sunOnce(); window.__bake = r.stats; }); }).catch((e) => console.warn('visual pass did not load', e)); }).catch((e) => console.warn('pilot did not load', e));
 /* 2026-12-25: the loading cover (essays.html #veil) stays up until the photo room and Rowan are both in, then fades: no plain room, no pop-in */
 { const V = window.__veil; if (V) { THREE.DefaultLoadingManager.onProgress = (u, l, t) => V.progress(l / t * .95);
   const rowanUp = () => new Promise((res) => { const t = () => (window.__noRowan || (window.__rowan && window.__rowan.ready)) ? res() : setTimeout(t, 80); t(); });

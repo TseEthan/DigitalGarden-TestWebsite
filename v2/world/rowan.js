@@ -19,6 +19,7 @@ import { loadMe } from './me-model.js';
 
 export const ROWAN = {
   speed: { walk: 1.35, shift: 2.85, dash: 3.3, far: 1.5, stair: .95 },   // m/s, close to the pace his clips were made for, for the page's SPD table
+  hand: .8,                                                                // size of both hands against the model
   accel: .28, decel: .24,                                                  // seconds to reach / lose most of the target speed
   cane: { length: 0, side: .24, ahead: .05, palmFwd: -.25, gripOut: .07, carryBack: .55, lift: .065, carryFrom: 2.05, carryTo: 2.3 },
   spring: { hem: [38, 5.5, .055], satchel: [22, 3.2, .09], hair: [55, 7, .02] },   // stiffness, damping, gain (rad per m/s^2)
@@ -58,6 +59,7 @@ export async function loadRowan(scene, { base = 'models/ethan/', snd = null, red
   // rest-pose measurements (the skeleton's bind pose): the fist centre and the cane's axis in the hand's frame, finger curl axes
   const skinned = []; holder.traverse((o) => { if (o.isSkinnedMesh) skinned.push(o); });
   const sk = skinned[0].skeleton; const saved = sk.bones.map((b) => [b.position.clone(), b.quaternion.clone()]); sk.pose(); for (const b of sk.bones) b.scale.set(1, 1, 1); holder.updateMatrixWorld(true);   /* pose() also writes the packed file's size factor into the root bone (it made him 17% too big): undo it */
+  for (const n of ['hand_l', 'hand_r']) bone(n)?.scale.setScalar(ROWAN.hand); holder.updateMatrixWorld(true);   /* the modelled hands are too big for his body */
   const wp = (o) => o.getWorldPosition(V()), wpInto = (o, v) => o.getWorldPosition(v), hInv = new THREE.Matrix4().copy(B.hd.matrixWorld).invert();
   const iK = wp(bone('index_01_r')), pK = wp(bone('pinky_01_r')), mT = wp(bone('middle_02_r')), hP = wp(B.hd);
   const palm = V().subVectors(pK, iK).cross(V().subVectors(mT, hP)).normalize();     // toward the palm side (sign fixed below)
@@ -71,6 +73,14 @@ export async function loadRowan(scene, { base = 'models/ethan/', snd = null, red
   const qLocInv = new THREE.Quaternion().setFromRotationMatrix(basis(axisLocal, palmLocal, new THREE.Matrix4())).invert();   /* hand-local grip frame */   // the cane runs from the index side out past the little finger
   const curl = fingers.concat(thumb).map((b) => { const d = V().subVectors(wp(b.children[0] || b), wp(b)); if (d.lengthSq() < 1e-8) d.copy(V().subVectors(wp(b), wp(b.parent))); d.normalize();
     const axW = d.clone().cross(palm).normalize(); const inv = Q().copy(b.getWorldQuaternion(Q())).invert(); return { b, ax: axW.applyQuaternion(inv).normalize() }; });
+  // the free (left) hand: which way its palm faces and how each finger bends, so it can hang relaxed instead of clawed
+  const HL = bone('hand_l'), LL = bone('lowerarm_l'), lF = ['index', 'middle', 'ring', 'pinky', 'thumb'].flatMap((f) => [1, 2, 3].map((k) => [bone(`${f}_0${k}_l`), f, k])).filter((x) => x[0]);
+  const free = (() => { const iL = wp(bone('index_01_l')), pL = wp(bone('pinky_01_l')), pm = V().subVectors(pL, iL).cross(V().subVectors(wp(bone('middle_02_l')), wp(HL))).normalize();
+    if (pm.dot(V().subVectors(wp(bone('thumb_02_l')), wp(HL))) < 0) pm.negate();
+    const bend = { index: .13, middle: .18, ring: .22, pinky: .25, thumb: .04 }, dirOf = (b) => V().subVectors(wp(b.children[0]), wp(b)).normalize(), mid = dirOf(bone('middle_01_l'));
+    return { palm: pm.clone().transformDirection(new THREE.Matrix4().copy(HL.matrixWorld).invert()), f: lF.map(([b, f, k]) => { const d = V().subVectors(wp(b.children[0] || b), wp(b)); if (d.lengthSq() < 1e-8) d.subVectors(wp(b), wp(b.parent)); d.normalize();
+      const ax = d.cross(pm).normalize().applyQuaternion(Q().copy(b.getWorldQuaternion(Q())).invert()).normalize(); const q = b.quaternion.clone(); if (k === 1 && f !== 'middle') { /* close the gaps: each finger most of the way to the middle finger's line */ const to = dirOf(b).lerp(mid, f === 'thumb' ? .4 : .8).normalize(), W0 = b.getWorldQuaternion(Q()), PW = b.parent.getWorldQuaternion(Q()).invert(); q.copy(PW.multiply(Q().setFromUnitVectors(dirOf(b), to).multiply(W0))); }
+      return { b, q: q.multiply(Q().setFromAxisAngle(ax, bend[f])) }; }), along: mid.clone().transformDirection(new THREE.Matrix4().copy(HL.matrixWorld).invert()) }; })();
   const lenU = wp(B.ua).distanceTo(wp(B.la)), lenL = wp(B.la).distanceTo(wp(B.hd));
   sk.bones.forEach((b, i) => { b.position.copy(saved[i][0]); b.quaternion.copy(saved[i][1]); }); holder.updateMatrixWorld(true);
   // ---- the cane: its own node (grip at the origin, tip at -Y * length), placed in world space every frame
@@ -109,7 +119,7 @@ export async function loadRowan(scene, { base = 'models/ethan/', snd = null, red
 
   // three's PropertyMixer writes a bone only when its clip value changes, so every bone adjusted here is put back to its clip
   // value before the next mixer update (otherwise the adjustments would pile up frame on frame on held stretches of a clip)
-  const touched = [B.head, B.neck, B.ua, B.la, B.hd, B.clr, ...B.sp, ...B.hem, B.sat, B.hair, ...fingers, ...thumb].filter(Boolean), snap = touched.map(() => Q());
+  const touched = [B.head, B.neck, B.ua, B.la, B.hd, B.clr, ...B.sp, ...B.hem, B.sat, B.hair, ...fingers, ...thumb, LL, HL, ...free.f.map((x) => x.b)].filter(Boolean), snap = touched.map(() => Q());
   let snapped = false;
   const inner = player.update;
   player.update = (dt, st, place) => {
@@ -135,6 +145,18 @@ export async function loadRowan(scene, { base = 'models/ethan/', snd = null, red
     const bendK = st.sit ? 0 : 1 - S.k; rotateWorld(B.sp[1], fwd, S.bend * .5 * bendK); rotateWorld(B.sp[2], fwd, S.bend * .5 * bendK);
     if (B.clr) rotateWorld(B.clr, fwd, .05 * bendK);
     if (st.headDown) { rotateWorld(B.neck, right, -.22 * st.headDown); rotateWorld(B.head, right, -.2 * st.headDown); }   /* the transformation: he lowers his head */
+    // ---- the free hand hangs easy: soft fingers, palm toward the thigh (not while he sits: those clips place it)
+    S.free = (S.free ?? (st.sit ? 0 : 1)) + ((st.sit ? 0 : 1) - (S.free ?? 1)) * (1 - Math.exp(-d * 6));
+    if (S.free > .01) {
+      for (const { b, q } of free.f) b.quaternion.slerp(q, S.free);
+      const ax = u9.subVectors(wpInto(HL, u10), wpInto(LL, u11)).normalize();
+      if (S.free * (1 - walkK) > .01) { u12.copy(ax).lerp(u10.set(0, -1, 0).addScaledVector(right, -.1).addScaledVector(fwd, .12).normalize(), .6 * S.free * (1 - walkK)).normalize(); qb.setFromUnitVectors(ax, u12); LL.getWorldQuaternion(qa); setWorldQuat(LL, qb.multiply(qa)); ax.copy(u12); }   /* standing: the forearm hangs */
+      u10.copy(free.along).transformDirection(HL.matrixWorld); u12.copy(u10).lerp(ax, .8 * S.free).normalize(); qb.setFromUnitVectors(u10, u12); HL.getWorldQuaternion(qa); setWorldQuat(HL, qb.multiply(qa));   /* no kink at the wrist */
+      const pn = u12.copy(free.palm).transformDirection(HL.matrixWorld), to = u10.copy(right).addScaledVector(fwd, -.3);   /* his left side: the thigh is to its right */
+      pn.addScaledVector(ax, -pn.dot(ax)).normalize(); to.addScaledVector(ax, -to.dot(ax)).normalize();
+      const a = Math.atan2(u11.crossVectors(pn, to).dot(ax), pn.dot(to)) * S.free; S.twist = a;
+      rotateWorld(LL, ax, a * .5); rotateWorld(HL, ax, a * .5);
+    }
     // ---- the cane
     const mode = st.sit ? 'sit' : st.stair ? 'carry' : ss(ROWAN.cane.carryFrom, ROWAN.cane.carryTo, speed) > .5 ? 'carry' : 'walk';
     const lf = wpInto(B.fl, u2); const lv = u3.subVectors(lf, S.lastL).divideScalar(d); lv.y = 0; S.lastL.copy(lf);
@@ -188,7 +210,7 @@ export async function loadRowan(scene, { base = 'models/ethan/', snd = null, red
       const pole = wpInto(B.la, u12).addScaledVector(fwd, -.3).addScaledVector(right, .25);
       armIK(tgt, pole);
       setWorldQuat(B.hd, B.hd.getWorldQuaternion(qd).slerp(qh, w));
-      for (let ci = 0; ci < curl.length; ci++) { const { b, ax } = curl[ci]; qa.setFromAxisAngle(ax, (thumb.includes(b) ? .5 : 1.25) * w); b.quaternion.multiply(qa); }
+      for (let ci = 0; ci < curl.length; ci++) { const { b, ax } = curl[ci]; qa.setFromAxisAngle(ax, (thumb.includes(b) ? .95 : 1.25) * w); b.quaternion.multiply(qa); }
       holder.updateMatrixWorld(true);
       // place the cane from the actual fist (any IK shortfall shows as a tilt, never as a gap)
       const fistNow = u10.copy(gripLocal).applyMatrix4(B.hd.matrixWorld);

@@ -52,3 +52,5 @@ if (how) how.onclick = (e) => {
     else cancel();
   });
 };
+
+import('./warm.js').catch(() => {}); // quietly loads the Contact page's files for later

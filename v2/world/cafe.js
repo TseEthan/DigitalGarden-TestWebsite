@@ -13,7 +13,7 @@ import { makeProjector, projectorCard } from './project.js';
 export const PROJ = { pos: [-.25, 1.32, 4.4], at: [-.25, 1.32, -1], fov: 38 }; const PLATE = new URLSearchParams(location.search).get('plate');
 // The painted room (paint/cafe-*) cast back onto the scene from PROJ: the default since 2026-12-25 (user approved). ?look=plain shows the old 3D room.
 /* 2026-12-25, changed 2026-12-27: the live painting (canvas) waits for every painted piece, then fades in over the blurred backdrop */
-const VEIL = new Set(['room', 'walk', 'boats', 'me']), veil = (k) => { VEIL.delete(k); if (!VEIL.size && window.__veil) requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!still) intro = 0; } catch (e) {} window.__veil.done(); }))); }; // the push-in starts as the painting appears
+const VEIL = new Set(['room', 'walk', 'boats', 'me']), veil = (k) => { VEIL.delete(k); if (!VEIL.size && window.__veil) requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { shownAt = clock; cx = cy = 0; window.__veil.done(); }))); }; // a sharp still (contact.html) already stands in the same place, so the live painting fades in over it without moving
 const PROJECT = !/look=plain/.test(location.search), ME_RECT = [1515 / 4096, 806 / 2304, 1429 / 4096, 1429 / 2304]; let walkers = null, lampCard = null, cupCard = null, meCard = null, meShown = true, meFace = null, meOld = null, meHead = null, blinkAt = 3, faceCur = null, faceQ = [], smear = 0; const BREATH = { value: 0 }; const FACES = 'base type2 blink glance wave1 wave2 sip laugh nervous annoyed angry eyeroll facepalm crossed loudtype stop temper burst singed singed2'.split(' '); // where the painted figure's crop sits in the room painting
 const $ = (id) => document.getElementById(id), PI = Math.PI, rnd = mixer(19), scene = new THREE.Scene(), street = makeStreet(), camera = new THREE.PerspectiveCamera(30, 1, .1, 120);
 const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .8, ...o }), box = (w, h, d, r) => r ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d), put = (geo, m, x, y, z, par = scene, cast = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; par.add(o); return o; };
@@ -118,7 +118,7 @@ const play = (a) => { act = a; at = 0; step = -1; speak(''); if (a?.note) news.t
 const FX = { thump() { hop = .35; }, clatter() { hop = .22; }, rattle() { hop = 1.1; }, slam() { hop = .8; }, email() { mail.classList.add('please'); setTimeout(() => mail.classList.remove('please'), 5200); } };
 btn.onclick = () => { if (act === 'gone' || act === BACK && at < 1) return; lastPoke = clock; count++; jolt = .55 + count * .13; if (count > POKES.length) { count = 0; s.hs = 1.5; play('gone'); news.textContent = 'Ethan explodes.'; pop(); } else { if (count === 1 && !still) { boomV.preload = 'auto'; boomV.load(); } play(POKES[count - 1]); } };
 const hello = () => { over = true; if (act !== 'gone' && clock - lastPoke > 4 && act !== HELLO) play(HELLO); }; btn.onpointerenter = (e) => e.pointerType !== 'touch' && hello(); btn.onpointerleave = btn.onblur = () => { over = false; }; btn.onfocus = () => btn.matches(':focus-visible') && hello();
-let mx = 0, my = 0, cx = 0, cy = 0, intro = still ? 1 : 0; addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; });
+let mx = 0, my = 0, cx = 0, cy = 0, intro = 1, shownAt = -1; addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; });
 
 const base = { x: 0, y: 0, z: 0 }, P = new THREE.Vector3(), LK = new THREE.Vector3(), links = document.querySelector('.links');
 // The words come first: the window is framed to fit the space the text and the menu leave free.
@@ -157,7 +157,7 @@ function tick(dt, now) {
   if (PROJECT && !PLATE) {
     // Painted: the camera stays where the painting was made from (plus a few centimetres of lean), and the shot is framed with the
     // lens instead: the same window size and place as the unpainted page, so the projection never shows what the painter could not see.
-    const X = PROJ.pos[0] + cx * .06 + sway * .6, Y = PROJ.pos[1] - cy * .025, Z = PROJ.pos[2], hh = (base.z + (1 - e) * 1.2 - WIN.z) * Math.tan(PI / 12), D = Z - WIN.z, W = innerWidth, H = innerHeight;
+    const ease = shownAt < 0 ? 0 : ss(.6, 3, now - shownAt), X = PROJ.pos[0] + (cx * .06 + sway * .6) * ease, Y = PROJ.pos[1] - cy * .025 * ease, Z = PROJ.pos[2], hh = (base.z + (1 - e) * 1.2 - WIN.z) * Math.tan(PI / 12), D = Z - WIN.z, W = innerWidth, H = innerHeight;
     camera.position.set(X, Y, Z); camera.lookAt(X, Y, -1); camera.fov = 2 * Math.atan(hh / D) * 180 / PI;
     camera.setViewOffset(W, H, (base.x - X) / (hh * W / H) * W / 2, -(base.y - .03 - Y) / hh * H / 2, W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   } else { camera.position.set(base.x + (1 - e) * -1.1 + cx * .1 + sway, base.y + (1 - e) * .22 - cy * .035, base.z + (1 - e) * 1.5); camera.lookAt(LK.set(base.x + cx * .03, base.y - .02, -1)); camera.updateMatrixWorld(); }

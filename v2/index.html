@@ -283,7 +283,12 @@ p{margin:0 0 var(--s3); color:var(--ink-2); text-wrap:pretty}
 .editable-note{margin-top:var(--s6); padding:var(--s4); border:1px dashed var(--line-2); border-radius:4px; font-size:.82rem; letter-spacing:.01em; color:var(--ink-3); line-height:1.7; background:oklch(0.52 0.072 150 / .03)}
 .editable-note b{color:var(--moss-deep); font-weight:600}
 .horus-map{margin:var(--s6) 0 0; padding:0}
-.horus-map iframe{display:block; width:100%; height:1500px; border:0; background:transparent; color-scheme:normal}
+/* the new dashboard, live (world/horus-embed.html). It is laid out 1000px wide and scaled to the column; phones get its own phone layout */
+.horus-app{position:relative; container-type:inline-size; aspect-ratio:1000/690; border-radius:16px; overflow:hidden; background:#0b0d12; box-shadow:0 0 0 1px oklch(0.25 0.014 150 / .5), 0 26px 60px -22px oklch(0.25 0.014 150 / .55)}
+.horus-app iframe{position:absolute; left:0; top:0; display:block; width:1000px; height:690px; border:0; transform-origin:0 0; transform:scale(calc(100cqw / 1000px))}
+.horus-map figcaption{margin-top:.9rem; font-size:.95rem; color:var(--ink-2)}
+.horus-map figcaption a{white-space:nowrap}
+@media (max-width:700px){.horus-app{aspect-ratio:auto; height:40rem} .horus-app iframe{width:100%; height:100%; transform:none}}
 
 /* mobile */
 .toc-toggle{display:none; position:fixed; top:var(--s3); right:var(--s3); z-index:var(--z-toggle); font-size:.78rem; letter-spacing:.1em; text-transform:uppercase; font-weight:600; color:var(--ground); background:var(--ink); border:0; cursor:pointer; padding:.8rem 1.1rem; min-height:44px; border-radius:4px; align-items:center; gap:.6rem}
@@ -877,7 +882,8 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
           <div class="reader-body anim d2">
             <p>A personalized AI operating system built around my goals, workflow, and decision-making. HORUS is my primary interface across a stack centered on Claude and Notion.</p>
             <figure class="horus-map">
-              <iframe id="horusMap" src="/assets/horus/system-map.html" title="HORUS system map: noise in, proof out. An interactive diagram of Capture, Organize, Distill, Express and Review." loading="eager"></iframe>
+              <div class="horus-app"><iframe src="/world/horus-embed.html" title="The HORUS dashboard, with sample data. Click through Today, Agents, Tasks, Calendar, Health, Work, Home and Money, and Notes." loading="lazy" allow="microphone"></iframe></div>
+              <figcaption>Click around: it’s the real dashboard with sample data. <a href="/world/systems.html#horus/dashboard">Open it full size <span aria-hidden="true">→</span></a></figcaption>
             </figure>
           </div>
           <blockquote class="horus-manifesto anim d3" id="horusManifesto">
@@ -1851,11 +1857,11 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
   else { (document.readyState==='loading') ? document.addEventListener('DOMContentLoaded', runIntro) : runIntro(); }
 })();
 
-/* HORUS system map iframe: size to its content */
-window.addEventListener('message', function (e) {
-  if (e.origin !== location.origin || !e.data || e.data.type !== 'horus-map-height') return;
-  var f = document.getElementById('horusMap'); if (f) f.style.height = e.data.height + 'px';
-});
+/* HORUS dashboard: scaled to the column by script where CSS can't divide lengths yet */
+(function () {
+  var box = document.querySelector('.horus-app'), f = box && box.firstElementChild; if (!f || !window.ResizeObserver) return;
+  new ResizeObserver(function () { f.style.transform = matchMedia('(max-width:700px)').matches ? '' : 'scale(' + box.clientWidth / 1000 + ')'; }).observe(box);
+})();
 </script>
 <script>
 /* PORTAL: the dial opens to fill the screen, then the film takes over on the same view (city-view.jpg = its first full-brightness frame). ?film tells that page to play it */

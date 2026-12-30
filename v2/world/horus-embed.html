@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>HORUS dashboard</title>
+<!-- The HORUS dashboard on its own, for the original site's HORUS page (v2/index.html). Same files as the Systems page, so the two always match. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./systems.css">
+<style>
+html,body{background:#0b0d12}body{background:radial-gradient(70% 55% at 78% 4%,rgba(243,191,114,.13),transparent 70%),#0b0d12}
+#dash,#dash[data-wide]{left:0;right:0;top:0;bottom:0;width:auto}
+#dash .slab{border-radius:0;box-shadow:none;background:var(--glass),rgba(12,14,20,.35);backdrop-filter:none;-webkit-backdrop-filter:none}#dash .slab::before{display:none}
+#dash .back2{left:1rem;bottom:1rem}
+@media (min-width:901px){#dash .apart{top:.6rem;bottom:4.4rem}#dash .back2{bottom:-3.4rem}}
+</style>
+</head>
+<body data-view="horus" data-sub="dashboard">
+<main></main>
+<script type="module">
+import { burst, together, isApart } from './systems-horus.js';
+burst(null, true);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && isApart()) together(); });
+</script>
+</body>
+</html>

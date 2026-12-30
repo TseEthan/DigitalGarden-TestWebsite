@@ -8,14 +8,16 @@
 <link rel="stylesheet" href="./cafe.css"><link rel="stylesheet" href="./nav.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 <link rel="modulepreload" href="./cafe.js"><link rel="modulepreload" href="./stage.js"><link rel="modulepreload" href="./ethan.js"><link rel="modulepreload" href="./street.js"><link rel="modulepreload" href="./paint.js"><link rel="modulepreload" href="./project.js"><link rel="modulepreload" href="./vendor/three/three.module.js">
+<link rel="preload" as="fetch" crossorigin href="./models/cafe.glb"><link rel="modulepreload" href="./nav.js"><link rel="preload" as="image" crossorigin fetchpriority="low" href="./paint/cafe-room2.webp"><link rel="preload" as="image" crossorigin fetchpriority="low" href="./paint/cafe-clean.webp"><link rel="preload" as="image" crossorigin fetchpriority="low" href="./paint/cafe-view.webp">
 </head>
 <body>
 <!-- 2026-12-27: no loading cover. The words show at once over a soft blur of the finished painting; the live painting only fades in
      once every painted piece is ready (cafe.js calls __veil.done), so the plain 3D room is never shown. -->
 <style>#back{position:fixed;inset:-48px;z-index:0;pointer-events:none;background:oklch(.3 .045 150) center/cover no-repeat;background-image:url(data:image/webp;base64,UklGRjwBAABXRUJQVlA4IDABAAAwBwCdASowAB4APq1InEmmJKKhMBqtUMAViWYAnTL7RyADvN7e4E8Imy5pLIp30/YMsaBmTrCddr8WLbvuetCsWMAA/vtrB4umxLNdYq1BLluDeBQbfuwebh6KWTsJj+KUqYY+3SNg7NG3D91hnqHnKFFleVg2y4OXE9R9rl2KEUTIL5T5TfqaaaGM1WMZ0tKPp3cf4KJ+Zzneh/0jq6wn2dLQSYCnISozmpQzOg3Umx3CKsbPb9hG6O2QY2Se4tt6GDtdsM9+fCu6jvtIYvqhPqBBxxr+mbE0EP1cBO7WID/qVUEIBYrM5hye1GdaDjJ58EUoCcUqn5VwQb+/cQ04ni3PomBLY+v+Q8So579ZQjsTuOqYVzVCeg7oLERJGV5ILLG5uw9btHCUmjn7AAAA);filter:blur(26px) saturate(1.05);transition:opacity 1.4s ease}
-@media (max-aspect-ratio:1/1),(max-width:640px){#back{background-image:url(data:image/webp;base64,UklGRlABAABXRUJQVlA4IEQBAADwBwCdASoYADQAPrVOoUynJCMiJA2w4BaJZgC1IUFT2kW9q9pYdP8OCi+soYb/s+AVM5wUy4ttxYDPO91DSLSEt/zmJ7bq4IAA/vxEfa2vxdMTYttfPApA5HjSZHkb3mCCmHWIOYbCx8ea9zKpC5EbLY+HrqZN1NqThMl7WB04HivjBBUjQKiS3a6GIsbaXKAzm+7Iir7J1/DoW6sZ40Yp10qpdnD1BSzmPgWXI1zDqGfwlr1g1vmFX7zSTIAHmhugr3QK9TIj/najaj3Ij35Tzz99ccI3WtCtqnyl+4m0WAqxHuOTQeJqD3jkIlEAnYYgJ9A36N4gaN0xzuXYgziQQDANcp4btzYlnOucpvPLU29AP3dC5bn1BPv75inOqrzC+9bsJLtzOH2C2E5bYY1XdK8FCIdhUkWsdAPAIAfBkCCzoAA=)}}.painted #back{opacity:0}@media (prefers-reduced-motion:reduce){#back{transition:none}}</style>
+@media (max-aspect-ratio:1/1),(max-width:640px){#back{background-image:url(data:image/webp;base64,UklGRlABAABXRUJQVlA4IEQBAADwBwCdASoYADQAPrVOoUynJCMiJA2w4BaJZgC1IUFT2kW9q9pYdP8OCi+soYb/s+AVM5wUy4ttxYDPO91DSLSEt/zmJ7bq4IAA/vxEfa2vxdMTYttfPApA5HjSZHkb3mCCmHWIOYbCx8ea9zKpC5EbLY+HrqZN1NqThMl7WB04HivjBBUjQKiS3a6GIsbaXKAzm+7Iir7J1/DoW6sZ40Yp10qpdnD1BSzmPgWXI1zDqGfwlr1g1vmFX7zSTIAHmhugr3QK9TIj/najaj3Ij35Tzz99ccI3WtCtqnyl+4m0WAqxHuOTQeJqD3jkIlEAnYYgJ9A36N4gaN0xzuXYgziQQDANcp4btzYlnOucpvPLU29AP3dC5bn1BPv75inOqrzC+9bsJLtzOH2C2E5bYY1XdK8FCIdhUkWsdAPAIAfBkCCzoAA=)}}.painted #back{opacity:0}@media (prefers-reduced-motion:reduce){#back,#still{transition:none}}#still{position:fixed;z-index:0;pointer-events:none;opacity:0;transition:opacity .35s}#still.on{opacity:1}#still img{display:block;width:100%;height:100%}</style>
 <div id="back" aria-hidden="true"></div>
 <script>window.__veilOpen=true;window.__veil={progress:function(){},done:function(){if(window.__paintFail)return;document.documentElement.classList.add('painted');window.__veilOpen=false;}};</script>
+<div id="still" aria-hidden="true"><picture><source media="(max-aspect-ratio:1/1),(max-width:640px)" srcset="./paint/cafe-still-tall.webp"><img src="./paint/cafe-still.webp" alt="" fetchpriority="high" onload="this.closest('#still').classList.add('on')"></picture></div>
 <canvas id="cafe" aria-hidden="true"></canvas>
 <main>
 <h1>Let's talk.</h1>
@@ -23,6 +25,16 @@
 <ul class="links"><li><a href="mailto:contact.ethantse@gmail.com"><b>contact.ethantse@gmail.com</b><span>Email</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5.500 19.500 12 13 18.500"/></svg></a></li><li><a href="https://www.linkedin.com/in/tse-ethan/" target="_blank" rel="noopener"><b>linkedin.com/in/tse-ethan</b><span>LinkedIn</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5.500 19.500 12 13 18.500"/></svg></a></li></ul>
 <p class="note">This is a personal website, produced in my own time and solely reflecting my personal opinions. Statements on this site do not represent the views or policies of my employer.</p>
 </main>
+<script>
+// The finished painting as one sharp picture, laid exactly where the live scene (cafe.js: fit and tick) will draw it. The live one fades in on top.
+{const s=document.getElementById('still'),links=document.querySelector('.links'),T=Math.tan(Math.PI/12),D=5.45,box=()=>{
+ const w=innerWidth,h=innerHeight,tall=w/h<1||w<=640,f=h/2/T,r=links.getBoundingClientRect();let x,y,z;
+ if(tall){const A=h/2-(r.bottom+scrollY)-18,B=h/2;z=Math.min(9,Math.max(2.6,(1.86*f-1.05*A)/(A+B)));y=.46+B*z/f;x=-.04;}
+ else{const l=r.right+34,q=w>900?w-252:w-20,n=1.86,m=Math.min((q-l)/n,f/4.5),mid=Math.min(l+n*m/2+(q-l-n*m)*.5,q-n*m/2);z=f/m-1.05;x=.02-(mid-w/2)/m;y=1.3+Math.max(0,z-3.5)*.03;}
+ const hh=(z+1.05)*T,ph=h*Math.tan(19*Math.PI/180)*D/hh,pw=ph*16/9,cx=w/2-(x+.25)*h/hh/2,cy=h/2+(y-1.35)*h/hh/2,[l,t,W,H]=tall?[.33,-.25,.4,1.08]:[-.05,-.05,1,1.08];
+ s.style.cssText=`left:${cx+(l-.5)*pw}px;top:${cy+(t-.5)*ph}px;width:${W*pw}px;height:${H*ph}px`;};
+ box();addEventListener('resize',box);document.fonts?.ready.then(box);}
+</script>
 <button id="me" type="button" aria-label="Say hi to Ethan"></button>
 <div id="say" aria-hidden="true"></div><p id="news" class="sr" role="status"></p>
 <script type="module" src="./nav.js"></script>

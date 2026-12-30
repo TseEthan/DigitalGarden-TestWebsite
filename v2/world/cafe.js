@@ -70,13 +70,10 @@ const mad = (o) => eye({ ba: 1, by: -.45, mc: -.7, mw: .15, red: .35, vein: 1, b
 
 /* each poke plays one of these: [seconds, pose or pose(t), how quickly he gets there, what he says] */
 const jig = (t, f, a) => still ? 0 : Math.sin(t * f) * a;
-// nine reactions, each a step up from the last; the tenth poke is the pop
+// six reactions, each a step up from the last; the seventh poke is the pop
 const POKES = [
   { note: 'Ethan laughs.', go: [[1.9, (t) => eye({ happy: 1, mo: .75, mc: 1, mw: .24, hx: -.16 + jig(t, 19, .05), hz: .1, rise: Math.abs(jig(t, 13, .022)), lean: -.04, blush: 1, Rx: -.02, Ry: .3, Rz: .19, RNz: -1, RNy: 0, Rc: .5 }), 12, 'Ha! Okay, that tickles.'], [1.1, smile(), 6]] },
-  { note: 'Ethan looks nervous.', go: [[2.4, (t) => eye({ wob: 1, sweat: ss(0, 1, t), mc: .3, mw: .16, ba: -.9, by: .55, lx: t % 1.5 < .8 ? -.9 : .5, Rx: -.17, Ry: .67, Rz: -.1, RNz: 1, RNy: 0, Rc: .7 + jig(t, 12, .35), hx: .08, hz: -.1, lean: -.06 }), 10, 'Heh. Hi again.'], [1, eye({ sweat: .7, mc: .4, ba: -.6, by: .3, wob: .4 }), 5]] },
   { note: 'Ethan is annoyed.', go: [[.9, eye({ lid: .5, mc: -.1, mw: .12, by: -.25 }), 9], [1.9, (t) => eye({ lid: .56, mc: -.4, mw: .13, by: -.3, ba: .3, Ly: T + .045 + Math.max(0, jig(t, 15, .022)), Lc: .25, hz: -.06 }), 8, 'Can I help you?']] },
-  { note: 'Ethan rolls his eyes.', go: [[1.5, (t) => eye({ lid: .22, ly: .95, lx: -.9 + 1.8 * ss(.1, 1.2, t), hx: -.2, hz: .16 - .3 * ss(.1, 1.2, t), mc: -.3, mw: .14, mo: .16, teeth: 0, by: .2 }), 9, 'Oh, come on.'], [1.5, eye({ lid: .6, mc: -.45, mw: .13, hx: .12, lean: .14 }), 4]] },
-  { note: 'Ethan types very loudly.', go: [[2.6, (t) => ({ ...work(t), hx: .24, ba: 1, by: -.5, ly: -.4, mc: -.5, grit: .5, mw: .17, red: .22, Ry: T + .045 + Math.max(0, jig(t, 31, .07)), Ly: T + .045 + Math.max(0, jig(t + .1, 31, .07)), lean: .17, shake: .12 }), 12, 'I’m working here!', 'clatter'], [1, eye({ ba: .8, by: -.4, lid: .3, mc: -.5, mw: .13 }), 9]] },
   { note: 'Ethan holds up a hand to stop you.', go: [[2.5, (t) => { const a = you.a; return eye({ Rx: .02 + jig(t, 9, .02), Ry: .5, Rz: .42, RNx: Math.sin(a), RNy: .1, RNz: Math.cos(a), Rc: 0, open: 0, hx: -.06, hy: a * .5, hz: -.08, mc: -.5, mw: .13, by: .25, ba: .3, lean: -.08 }); }, 11, 'Nope. No. Stop.'], [.9, eye({ lid: .55, mc: -.5, mw: .13, ba: .5 }), 5]] },
   { note: 'Ethan is angry.', go: [[.3, mad({ Ry: .5, Ly: .5, rise: .03, ba: 1.2 }), 18], [2.1, (t) => mad({ lean: .16, mo: t < .9 ? .6 : 0, shake: .35, teeth: 1 }), 24, 'Hey! Cut it out.', 'thump'], [.9, mad({ red: .2 }), 5]] },
   { note: 'Ethan loses his temper.', go: [[.35, mad({ Rx: -.28, Lx: .28, Ry: .72, Ly: .72, rise: .09, hx: -.2, wide: .5 }), 16], [3.9, (t) => mad({ rise: .12, lean: .3, hx: -.12, ba: 1.3, mo: .45 + Math.abs(jig(t, 10, .5)), mw: .2, teeth: 1, red: .75, shake: .75, wide: .35, hairUp: .3 }), 22, 'Are you going to contact me, or just keep poking me?!', 'slam'], [1.4, mad({ red: .5, lid: .25 }), 4]] },
@@ -87,7 +84,7 @@ const frameFor = (a, i, t, now) => { // the painted frame for what he is doing: 
   if (a === HELLO || a === HI) return i === 0 ? (Math.floor(t * 4) % 2 ? 'wave2' : 'wave1') : 'glance';
   if (a === GLANCE) return 'glance'; if (a === SIP) return 'sip';
   if (a === BACK) return i === 0 ? 'singed' : 'singed2';
-  const k = POKES.indexOf(a); if (k >= 0) return k === 0 && i > 0 ? 'glance' : ['laugh', 'nervous', 'annoyed', 'eyeroll', 'loudtype', 'stop', 'angry', 'temper'][k] || 'burst';
+  const k = POKES.indexOf(a); if (k >= 0) return k === 0 && i > 0 ? 'glance' : ['laugh', 'annoyed', 'stop', 'angry', 'temper'][k] || 'burst';
   if (now > blinkAt && now < blinkAt + .13) return 'blink'; if (now > blinkAt + .13) blinkAt = now + 2.5 + rnd() * 3.5;
   return Math.floor(now * 3) % 2 ? 'type2' : null; };
 // Between two painted poses: in-betweens from the flow where it is reliable (paint/me/tw.json), else a one-step drawn dissolve.
@@ -119,7 +116,7 @@ let act = null, at = 0, step = -1, count = 0, lastPoke = -99, nextLook = 2.2, lo
 const speak = (text) => { say.classList.toggle('on', !!text); if (text) { say.textContent = text; say.classList.toggle('loud', /[?!]{2}/.test(text)); } };
 const play = (a) => { act = a; at = 0; step = -1; speak(''); if (a?.note) news.textContent = a.note; };
 const FX = { thump() { hop = .35; }, clatter() { hop = .22; }, rattle() { hop = 1.1; }, slam() { hop = .8; }, email() { mail.classList.add('please'); setTimeout(() => mail.classList.remove('please'), 5200); } };
-btn.onclick = () => { if (act === 'gone' || act === BACK && at < 1) return; lastPoke = clock; count++; jolt = .55 + count * .09; if (count > POKES.length) { count = 0; s.hs = 1.5; play('gone'); news.textContent = 'Ethan explodes.'; pop(); } else { if (count === 3 && !still) { boomV.preload = 'auto'; boomV.load(); } play(POKES[count - 1]); } };
+btn.onclick = () => { if (act === 'gone' || act === BACK && at < 1) return; lastPoke = clock; count++; jolt = .55 + count * .13; if (count > POKES.length) { count = 0; s.hs = 1.5; play('gone'); news.textContent = 'Ethan explodes.'; pop(); } else { if (count === 1 && !still) { boomV.preload = 'auto'; boomV.load(); } play(POKES[count - 1]); } };
 const hello = () => { over = true; if (act !== 'gone' && clock - lastPoke > 4 && act !== HELLO) play(HELLO); }; btn.onpointerenter = (e) => e.pointerType !== 'touch' && hello(); btn.onpointerleave = btn.onblur = () => { over = false; }; btn.onfocus = () => btn.matches(':focus-visible') && hello();
 let mx = 0, my = 0, cx = 0, cy = 0, intro = still ? 1 : 0; addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; });
 

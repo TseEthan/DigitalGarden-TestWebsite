@@ -77,7 +77,7 @@ const GU = { uFrost: { value: null }, uSky: { value: new T.Vector3(0, 0, 1) }, u
 
 const room = new RoomEnvironment(), pm = new T.PMREMGenerator(ren); scene.environment = pm.fromScene(room, .04).texture; scene.environmentIntensity = .3; pm.dispose();
 const key = new T.DirectionalLight('#ffe3c2', 2.6), rimW = new T.DirectionalLight('#ffa65c', 4.2), rimC = new T.DirectionalLight('#7fb2ff', 3.2); key.position.set(-2, 3.4, 4.2); rimW.position.set(2.2, 2.6, -3.4); rimC.position.set(-3, 2, -2.6); const amb = new T.HemisphereLight('#dfe8ff', '#6a5a40', .5);
-key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.normalBias = .004; key.shadow.bias = -.0002; Object.assign(key.shadow.camera, { left: -3.4, right: 3.4, top: 2.6, bottom: -1.6, near: 1, far: 11 }); scene.add(key, rimW, rimC, amb);
+key.castShadow = true; key.shadow.mapSize.set(1024, 1024); ren.shadowMap.autoUpdate = false; key.shadow.radius = 5; key.shadow.normalBias = .004; key.shadow.bias = -.0002; Object.assign(key.shadow.camera, { left: -3.4, right: 3.4, top: 2.6, bottom: -1.6, near: 1, far: 11 }); scene.add(key, rimW, rimC, amb);
 
 /* ---------- the ground: a small stage, and a sheen that mirrors him and the glass ---------- */
 const stone = new T.MeshStandardMaterial({ color: '#0c101c', roughness: .6, metalness: .1 }), brass = new T.MeshStandardMaterial({ color: '#c8964e', roughness: .3, metalness: 1, emissive: '#5a3410', emissiveIntensity: .7 });
@@ -121,7 +121,13 @@ function wall(i) { let r = 0, k = i; while (k >= rows[r].length) k -= rows[r++].
 /* ---------- layer 3, the centre: him, and five warm points ---------- */
 const human = new T.Group(); scene.add(human); let R = null; const place = new T.Object3D(); place.rotation.y = Math.PI; const bones = {};
 const hitMe = new T.Mesh(new T.CylinderGeometry(.34, .34, 1.9, 8), new T.MeshBasicMaterial()); hitMe.position.y = .95; hitMe.visible = false; scene.add(hitMe);
-import('./rowan.js').then(async m => { R = await m.loadRowan(scene); scene.traverse(o => { if (o.isSkinnedMesh) { o.castShadow = o.name !== 'TripoHair'; o.receiveShadow = true; for (const m of [].concat(o.material)) if (m.emissiveMap) { m.emissiveIntensity = 0; m.color.setRGB(.93, .86, .82); } } }); for (const n of ['head', 'hand_l', 'hand_r', 'calf_l', 'spine_03']) bones[n] = R.holder.getObjectByName(n); for (let i = 0; i < 30; i++) R.update(1 / 60, { speed: 0, stair: null, sit: null, look: 0 }, place); body.dataset.me = 'ready'; }).catch(e => { console.error('character did not load', e); body.dataset.me = 'missing'; });
+// he is shown only once he is fully painted, then fades in over .7 s. Both versions of each material (see-through for the fade, solid after it) are prepared first, so neither moment stutters
+async function arrive(h) { const ms = new Set(); h.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) ms.add(m); }); const own = [...ms].map(m => [m, m.transparent, m.opacity]), warm = () => ren.compileAsync(h, cam, scene).catch(() => {}); await warm();
+  if (calm) { h.visible = true; return; }
+  for (const [m] of own) { m.transparent = true; m.opacity = 0; m.needsUpdate = true; } await warm(); h.visible = true; const t0 = performance.now();
+  await new Promise(done => { const step = n => { const u = Math.min(1, Math.max(0, (n - t0) / 700)), e = u * u * (3 - 2 * u); for (const [m, , o] of own) m.opacity = o * e; if (u < 1) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); });
+  for (const [m, tr, o] of own) { m.transparent = tr; m.opacity = o; m.needsUpdate = true; } }
+import('./rowan.js').then(async m => { const him = await m.loadRowan(scene, { ready: ren }); R = him; scene.traverse(o => { if (o.isSkinnedMesh) { o.castShadow = o.name !== 'TripoHair'; o.receiveShadow = true; for (const m of [].concat(o.material)) if (m.emissiveMap) { m.emissiveIntensity = 0; m.color.setRGB(.93, .86, .82); } } }); for (const n of ['head', 'hand_l', 'hand_r', 'calf_l', 'spine_03']) bones[n] = R.holder.getObjectByName(n); for (let i = 0; i < 30; i++) R.update(1 / 60, { speed: 0, stair: null, sit: null, look: 0 }, place); await arrive(him.holder); body.dataset.me = 'ready'; }).catch(e => { console.error('character did not load', e); body.dataset.me = 'missing'; });
 
 /* ---------- the companion: HORUS, small ---------- */
 const gold = new T.MeshStandardMaterial({ color: '#b9812f', metalness: 0, roughness: .95, flatShading: true, side: T.DoubleSide, emissive: '#6a3d0c', emissiveIntensity: .3 }), bird = new T.Group();
@@ -136,13 +142,16 @@ const flock = AGENTS.map((a, i) => { const g = bird.clone(), hit = g.children[g.
 const perch = (i, v) => { const j = i % 4, d = i < 4 ? -1 : 1; return tall ? v.set(d * .84, 4.75 - j * .66, .2) : v.set(d * (1.2 + (j % 2) * .98), 2.2 - j * .5, .2 - (j % 2) * .4); };
 
 /* ---------- camera and finish ---------- */
-const comp = new EffectComposer(ren, new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: 4 })), bloom = new UnrealBloomPass(new T.Vector2(1, 1), .22, .6, 1.15); comp.addPass(new RenderPass(scene, cam));
-// one invalid pixel would be smeared into big dark blocks by the glow, so none may reach it
-comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 v; float ok(float x){ return x >= 0. && x < 1000. ? x : 0.; } void main(){ vec4 c = texture2D(tDiffuse, v); gl_FragColor = vec4(ok(c.r), ok(c.g), ok(c.b), 1.); }' }));
+const comp = new EffectComposer(ren, new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: 2 })), bloom = new UnrealBloomPass(new T.Vector2(1, 1), .22, .6, 1.15); comp.addPass(new RenderPass(scene, cam));
+// one invalid pixel would be smeared into big dark blocks by the glow, so none may reach it. Checked inside the glow's own first step: a separate full-screen pass cost too much
+{ const f = bloom.materialHighPassFilter, a = 'vec4 texel = texture2D( tDiffuse, vUv );'; if (f.fragmentShader.includes(a)) f.fragmentShader = f.fragmentShader.replace(a, a + ' texel = vec4(texel.r >= 0. && texel.r < 1000. ? texel.r : 0., texel.g >= 0. && texel.g < 1000. ? texel.g : 0., texel.b >= 0. && texel.b < 1000. ? texel.b : 0., 1.);'); else console.error('glow guard missing'); }
 comp.addPass(bloom); comp.addPass(new OutputPass());
 const SHOT = () => tall ? { home: [0, 1.0, 11.2, 0, .82], technology: [0, 3.0, 13.6, 0, 2.92], human: [0, 1.1, 9.4, 0, .14], horus: [.1, 1.5, 6.4, .1, .62], dashboard: [.1, 1.5, 6.4, .1, .62], team: [0, 3.0, 13.6, 0, 2.92] } : { home: [0, 1.6, 8.3, 0, 1.54], technology: [.42, 1.3, 8, .42, 1.14], human: [-.78, 1.2, 5.3, -.78, .98], horus: [-.5, 1.6, 4.2, -.5, 1.42], dashboard: innerHeight < 760 ? [-2.75, 2, 9, -2.75, 1.8] : [-2.75, 1.6, 9, -2.75, 1.34]   /* short windows: keep him below the menu */, team: [0, 1.6, 8.3, 0, 1.3] };
 let shot = SHOT(); const c0 = [...shot[sub || view]], mouse = { x: 0, y: 0, on: false }, sway = { x: 0, y: 0 };
-function size() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio, 1.75); tall = w / h < .85; shot = SHOT(); ren.setPixelRatio(p); ren.setSize(w, h, false); comp.setPixelRatio(p); comp.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
+// sharpness gives way before smoothness does: if frames run late for about a second, draw slightly fewer pixels (never fewer than one per point)
+let sharp = 1.5, late = 0, count = 0, beat = 0;
+function pace(ms) { if (document.hidden || ms > 250) { late = count = 0; return; } count++; if (ms > 19) late++; if (count < 60) return; if (late > 24 && Math.min(devicePixelRatio, sharp) > 1) { sharp = Math.max(1, Math.min(devicePixelRatio, sharp) - .25); size(); } late = count = 0; }
+function size() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio, sharp); tall = w / h < .85; shot = SHOT(); ren.setPixelRatio(p); ren.setSize(w, h, false); comp.setPixelRatio(p); comp.setSize(w, h); bloom.setSize(w * p / 2, h * p / 2); cam.aspect = w / h; cam.updateProjectionMatrix();
   const narrow = tall ? 1 : Math.max(1, 1.5 / cam.aspect); for (const k in shot) shot[k][2] *= narrow; }
 addEventListener('resize', size); size(); shot[sub || view].forEach((v, i) => c0[i] = v);
 
@@ -163,7 +172,7 @@ const GP = new T.Plane(new T.Vector3(0, 1, 0), .06), TQ = new T.Quaternion(), UP
 const put = (el, v, side = 0) => { A.copy(v).project(cam); const x = (A.x + 1) / 2 * innerWidth, y = (1 - A.y) / 2 * innerHeight; el.style.transform = `translate(${x}px,${y}px) translate(${side < 0 ? 'calc(-100% + 1.1rem)' : side > 0 ? '-1.1rem' : '-50%'},-50%)`; };
 const inTech = () => view === 'technology';
 let dim = 1; const hand = { x: 0, y: 0, on: false }; addEventListener('pointermove', e => { hand.x = e.clientX / innerWidth * 2 - 1; hand.y = 1 - e.clientY / innerHeight * 2; hand.on = true; }, { passive: true }); document.documentElement.addEventListener('pointerleave', () => { hand.on = false; }); addEventListener('pointerup', e => { if (e.pointerType === 'touch') hand.on = false; });
-function frame(now) { const dt = Math.min(.05, (now - last) / 1000), k = calm ? 1 : 1 - Math.exp(-dt * 3.6); last = now; if (!calm) t += dt;
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000), k = calm ? 1 : 1 - Math.exp(-dt * 3.6); pace(now - last); last = now; if (!(beat++ % 4)) ren.shadowMap.needsUpdate = true; if (!calm) t += dt;
   hot = mouse.on ? pick(mouse.px, mouse.py) : null; ren.domElement.style.cursor = drag && moved > 7 ? 'grabbing' : hot ? 'pointer' : view === 'home' ? 'grab' : '';
   const aim = view === 'home' ? (want || (hot === hitMe ? 'human' : hot && hot !== hitBird ? 'technology' : null)) : null; $('#toTech').classList.toggle('on', aim === 'technology'); $('#toHuman').classList.toggle('on', aim === 'human');
   const S = shot[sub || view]; if (calm) { camP.set(S[0], S[1], S[2]); camL.set(S[3], S[4], 0); } else { const ct = inTech() ? .4 : .55; glide(camP, camV, W.set(S[0], S[1], S[2]), ct, dt); glide(camL, camLV, W.set(S[3], S[4], 0), ct * .9, dt); } c0[0] = camP.x; c0[1] = camP.y; c0[2] = camP.z; c0[3] = camL.x; c0[4] = camL.y; const ks = 1 - Math.exp(-dt * 2.4), kh = 1 - Math.exp(-dt * 9); sway.x = mix(sway.x, calm || tall ? 0 : mouse.x, ks); sway.y = mix(sway.y, calm || tall ? 0 : mouse.y, ks);
@@ -200,7 +209,9 @@ function frame(now) { const dt = Math.min(.05, (now - last) / 1000), k = calm ? 
   flock.forEach((g, i) => { const on = team, home = bird.position; if (on) perch(i, B); else B.copy(home); if (!g.visible && on) g.position.copy(home); B.y += on ? Math.sin(t * .9 + i) * .03 : 0; g.position.lerp(B, calm ? 1 : 1 - Math.exp(-dt * (2 + (i % 4) * .35))); const big = ag === i || hot === hits[i]; g.scale.setScalar(mix(g.scale.x, on ? (big ? .0165 : .0118) : .0001, k)); g.visible = g.scale.x > .0006;
     if (g.visible) { const w = calm ? .15 : Math.sin(t * 5 + i * 1.3) * .34 + .16; g.children[1].rotation.z = -w; g.children[2].rotation.z = w; g.rotation.set(.25, i < 4 ? .6 : -.6, Math.sin(t * .7 + i) * .08); } if (on) { B.copy(g.position); B.y -= tall ? .22 : .19; put($$('#flock .tag')[i], B); } });
   if (view === 'home') { B.copy(bird.position); B.y -= .2; put($('#bird'), B); }
-  comp.render(); }
+  // behind the open dashboard the scene is only a blurred backdrop: once the camera has settled, redraw it every second frame, so the frosted glass re-blurs half as often
+  if (sub !== 'dashboard') deskAt = now; if (now - deskAt < 1800 || beat % 2) comp.render(); }
+let deskAt = 0;
 birdAt = () => { A.copy(bird.position).project(cam); return [(A.x + 1) / 2 * innerWidth, (1 - A.y) / 2 * innerHeight]; };
 ren.setAnimationLoop(frame);
-window.__sys = { sea, go, tools, screens, cam, get view() { return view + (topic >= 0 ? '/' + topic : '') + (sel >= 0 ? '/' + sel : '') + (sub ? '/' + sub : '') + (ag >= 0 ? '/' + ag : ''); }, flock, bird, T, spin };
+window.__sys = { scene, ren, sea, go, tools, screens, cam, get view() { return view + (topic >= 0 ? '/' + topic : '') + (sel >= 0 ? '/' + sel : '') + (sub ? '/' + sub : '') + (ag >= 0 ? '/' + ag : ''); }, flock, bird, T, spin };

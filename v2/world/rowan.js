@@ -28,12 +28,14 @@ export const ROWAN = {
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export async function loadRowan(scene, { base = 'models/ethan/', snd = null, reduce = false } = {}) {
-  const [player, table] = await Promise.all([
-    loadMe(scene, { url: base + 'ethan.meshopt.glb', meta: base + 'ethan.json', motion: 2 }),
-    fetch(base + 'materials.json').then((r) => r.json()),
+export async function loadRowan(scene, { base = 'models/ethan/', snd = null, reduce = false, ready = null } = {}) {
+  // `ready` (a renderer): keep him off stage until his colours are on the graphics card; the page then shows him itself
+  const colours = fetch(base + 'materials.json').then((r) => r.json()).then(paints); colours.catch(() => {}); // his colours download alongside his body, not after it
+  const [player, mats] = await Promise.all([
+    loadMe(scene, { url: base + 'ethan.meshopt.glb', meta: base + 'ethan.json', motion: 2, hidden: !!ready }),
+    colours,
   ]);
-  const holder = player.holder; holder.name = 'rowan';
+  async function paints(table) {
   // ---- materials (me-model.js gave every part a plain material; Rowan's own maps and colours replace them by part name)
   const loader = new THREE.TextureLoader(), cache = new Map();
   const tex = (file, srgb, repeat) => { const k = file + srgb + repeat; if (!cache.has(k)) cache.set(k, loader.loadAsync(base + file).then((t) => {
@@ -49,6 +51,10 @@ export async function loadRowan(scene, { base = 'models/ethan/', snd = null, red
     if (part === 'Body' || part === 'Eyes') p.side = THREE.FrontSide; else p.side = THREE.DoubleSide;
     mats[part] = new THREE.MeshStandardMaterial(p);
   }));
+  if (ready) for (const m of Object.values(mats)) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (m[k]) ready.initTexture(m[k]);
+  return mats;
+  }
+  const holder = player.holder; holder.name = 'rowan';
   holder.traverse((o) => { const m = o.isMesh && (mats[o.name] || mats[o.parent && o.parent.name]); if (m) { o.material = m; o.receiveShadow = true; o.frustumCulled = false; } });
   // ---- bones
   const bone = (n) => holder.getObjectByName(n);

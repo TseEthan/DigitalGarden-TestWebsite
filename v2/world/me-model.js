@@ -70,11 +70,11 @@ function paintedMat(name, map, exp, side, tone) {
   return m;
 }
 
-export async function loadMe(scene, { url = 'models/me-essays.glb', meta = 'models/me-essays.json', fps = 12, paint = '', exposure = 1, own = false, tone = null, motion = 1, lp = '', paintOnly = null } = {}) {
+export async function loadMe(scene, { url = 'models/me-essays.glb', meta = 'models/me-essays.json', fps = 12, paint = '', exposure = 1, own = false, tone = null, motion = 1, lp = '', paintOnly = null, hidden = false } = {}) {
   const gl = new GLTFLoader();   // cp13 mo=1: meshopt-compressed files need the decoder (loaded only for them)
   if (/\.meshopt\.glb$/.test(url) || /\.meshopt\.glb$/.test(lp)) { const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js'); gl.setMeshoptDecoder(MeshoptDecoder); }
   const [g, M, P, LPG] = await Promise.all([gl.loadAsync(url), fetch(meta).then((r) => (r.ok ? r.json() : {})).catch(() => ({})), paint ? loadPaint(paint, paintOnly) : null, lp ? gl.loadAsync(lp) : null]);
-  const holder = new THREE.Group(), body = g.scene; body.rotation.y = Math.PI; holder.add(body); scene.add(holder); // the model faces +z; the page's walker faces -z
+  const holder = new THREE.Group(), body = g.scene; body.rotation.y = Math.PI; holder.add(body); holder.visible = !hidden; scene.add(holder); // the model faces +z; the page's walker faces -z
   body.traverse((o) => { if (o.isMesh) { const side = o.name === 'Body' || o.name === 'Eyes' ? THREE.FrontSide : THREE.DoubleSide; // cloth is open-ended (collar, cuffs): draw its inside too
     o.material = P ? (P[o.name] || !tone || !tone.pilot ? paintedMat(o.name, P[o.name], exposure, side, tone) : ownMat(o.material, o.name, exposure, side)) // pilot: parts with no painting (jeans, shoes) keep their own colours
       : own ? ownMat(o.material, o.name, exposure, side) // the model's own colours (v2 avatar, before its paint), in the same painted light

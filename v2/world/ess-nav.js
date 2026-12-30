@@ -3,11 +3,11 @@ const PAGES = [['About', './'], ['Introspection', './introspection.html'], ['Sys
 const painted = document.body.classList.contains("painted");
 const here = painted ? "" : location.pathname.replace(/index\.html$/, '').split('/').pop(), home = here === '', at = document.body.dataset.in || here, nav = document.createElement('nav'), still = matchMedia('(prefers-reduced-motion: reduce)');
 nav.id = 'menu'; nav.setAttribute('aria-label', 'Site'); if (home) document.body.classList.add('story');
-nav.innerHTML = `<ol>${PAGES.map(([t, h], i) => `<li><a href="${h}"${h.replace('./', '') === at ? ' aria-current="page"' : ''}><span>0${i + 1}</span>${t}</a></li>`).join('')}</ol><a class="orig" href="/?nointro">Back to the original site</a>`;
+nav.innerHTML = `<ol>${PAGES.map(([t, h], i) => `<li><a href="${h}"${h.replace('./', '') === at ? ' aria-current="page"' : ''}><span>0${i + 1}</span>${t}</a></li>`).join('')}</ol><a class="orig" href="/?nointro">Back to the minimalistic site</a>`;
 if (painted) {
   const back = nav.querySelector('.orig');
-  back.textContent = 'Original site';
-  back.setAttribute('aria-label', 'Back to the original site');
+  back.textContent = 'Minimalistic site';
+  back.setAttribute('aria-label', 'Back to the minimalistic site');
   // The standalone preview and the Digital Garden run on separate local ports.
   if (location.port === '3200' && location.pathname === '/pilot.html') {
     const garden = new URL('/', location.href);

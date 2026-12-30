@@ -291,7 +291,7 @@ export function rowanMode({ people, scene, camera, renderer, snd = null, reduce 
     place.position.set(feet.x, feet.y + rise, feet.z);
     // 0-0.3 settle, head lowers, a pulse runs up the stick; 0.3-0.7 the stick becomes the staff, lines of light climbing it
     rowanPose(dt, reduced ? 0 : ss(0, .3, u) * (1 - ss(.6, 1.0, u)));
-    U.cane.uPulse.value = u < .32 ? lerp(-.96, 0, ss(0, .3, u)) : -99;
+    U.cane.uPulse.value = u < .32 ? lerp(-.84, 0, ss(0, .3, u)) : -99;
     const grow = ss(.3, .7, u);
     U.cane.uCut.value = lerp(-1.05, .2, grow); U.wStaff.uCut.value = lerp(-1.05, .7, grow);
     // 0.7-1.2 he rises; the armour and mantle grow in from the feet up while the traveller goes

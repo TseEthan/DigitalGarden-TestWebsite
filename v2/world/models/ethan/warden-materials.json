@@ -137,7 +137,14 @@
   "normalMap": "../ethan/tex/head_nor.webp",
   "ormMap": "../ethan/tex/head_orm.webp",
   "roughness": 1,
-  "metalness": 1
+  "metalness": 1,
+  "emissiveMap": "../ethan/tex/head_skin.webp",
+  "emissive": [
+   0.8,
+   0.93,
+   1.0
+  ],
+  "emissiveIntensity": 0.2
  },
  "WardenBody": {
   "map": "../ethan/tex/warden_col.webp",
@@ -151,6 +158,13 @@
   "normalMap": "../ethan/tex/body_nor.webp",
   "ormMap": "../ethan/tex/body_orm.webp",
   "roughness": 1,
-  "metalness": 1
+  "metalness": 1,
+  "emissiveMap": "../ethan/tex/body_skin.webp",
+  "emissive": [
+   0.8,
+   0.93,
+   1.0
+  ],
+  "emissiveIntensity": 0.2
  }
 }

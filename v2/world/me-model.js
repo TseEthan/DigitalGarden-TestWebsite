@@ -184,11 +184,13 @@ export async function loadMe(scene, { url = 'models/me-essays.glb', meta = 'mode
   // Each foot is either swinging (the clip moves it), locked (pinned where it landed), or taking a small procedural step (when the
   // body turns or shifts on the spot and a locked foot falls too far behind where the pose wants it).
   let landed = false, sinceFoot = 9; // cp13: a procedural foot-lock step (starts, stops, turns) landed this frame / seconds since the last footstep
+  let TABR = null; // the same table for the run, only for a model whose meta says its run has its own footfalls (Ethan: the walk's table pinned a boot in mid-air)
   let TAB = null; // the walk clip read at 64 phases: which feet are flat on the floor, and how far apart the ankles are
-  function readWalk() {
-    if (!A.walk) return; holder.updateMatrixWorld(true); const keep = NAMES.map((n) => A[n] && [A[n].getEffectiveWeight(), A[n].time]), rows = [];
-    for (const n of NAMES) if (A[n]) A[n].setEffectiveWeight(n === 'walk' ? 1 : 0);
-    for (let i = 0; i < 64; i++) { A.walk.time = i / 64 * dur('walk'); mixer.update(0); holder.updateMatrixWorld(true);
+  function readWalk() { TAB = readGait('walk'); if (A.run && info('run').own_contacts) TABR = readGait('run'); }
+  function readGait(gait) {
+    if (!A[gait]) return null; holder.updateMatrixWorld(true); const keep = NAMES.map((n) => A[n] && [A[n].getEffectiveWeight(), A[n].time]), rows = [];
+    for (const n of NAMES) if (A[n]) A[n].setEffectiveWeight(n === gait ? 1 : 0);
+    for (let i = 0; i < 64; i++) { A[gait].time = i / 64 * dur(gait); mixer.update(0); holder.updateMatrixWorld(true);
       rows.push(LEG.map((L) => [holder.worldToLocal(L.ft.getWorldPosition(v1)).toArray(), holder.worldToLocal(L.ba.getWorldPosition(v1)).y])); }
     NAMES.forEach((n, k) => { if (keep[k]) { A[n].setEffectiveWeight(keep[k][0]); A[n].time = keep[k][1]; } }); mixer.update(0);
     const a0 = Math.min(...rows.flatMap((r) => r.map((f) => f[0][1]))), b0 = Math.min(...rows.flatMap((r) => r.map((f) => f[1])));
@@ -197,7 +199,7 @@ export async function loadMe(scene, { url = 'models/me-essays.glb', meta = 'mode
     const rest = []; for (let i = 0; i < 64; i++) { const p = gap[(i + 63) % 64], n = gap[(i + 1) % 64]; if (gap[i] <= p && gap[i] < n) rest.push(i / 64); } // the feet pass each other here
     // heel strikes: the phases where an ankle reaches the floor (the clip has two full cycles, so four per loop): footsteps fire here
     const strikes = []; for (let i = 0; i < 64; i++) for (let f = 0; f < 2; f++) { const lo = (k) => rows[(k + 64) % 64][f][0][1] < a0 + .03; if (lo(i) && !lo(i - 1)) strikes.push(i / 64); }
-    TAB = { flat, rest: rest.length ? rest : [0, .5], strikes: strikes.sort((x, y) => x - y) };
+    return { flat, rest: rest.length ? rest : [0, .5], strikes: strikes.sort((x, y) => x - y) };
   }
   const nextRest = (p) => { const f = ((p % 1) + 1) % 1; let best = 1; for (const r of TAB.rest) for (const k of [0, 1]) { const dd = r + k - f; if (dd >= -1e-6 && dd < best) best = dd; } return best; };
   function footLock(d, allow, plant, slow, sitting = false) {
@@ -258,10 +260,10 @@ export async function loadMe(scene, { url = 'models/me-essays.glb', meta = 'mode
       if (TAB) { // motion 2: start walking from, and finish on, the point of the stride where the feet pass each other (no skating crossfade)
         if (W.walk + W.run < .03 && still < .97) { const f = phase - Math.floor(phase), nr = nextRest(f); phase = Math.floor(phase) + f + nr; }
         if (still > .5 && W.walk > .04) { const nr = nextRest(phase); if (nr > .004 && nr < .26) { phase += Math.min(nr, d / dur('walk')); want.walk = Math.max(want.walk, W.walk + .001); want.idle = 1 - want.walk; } }
-        const wk = W.walk + W.run, bin = Math.floor(((phase % 1) + 1) % 1 * 64) % 64; plantNow = wk < .5 ? [true, true] : TAB.flat[bin]; }
+        const wk = W.walk + W.run, bin = Math.floor(((phase % 1) + 1) % 1 * 64) % 64; plantNow = wk < .5 ? [true, true] : (TABR && W.run > W.walk ? TABR : TAB).flat[bin]; }
       T.walk = (phase % 1) * dur('walk'); T.run = (phase % 1) * dur('run');
       idleT += d; T.idle = idleT % dur('idle');
-      if (still < .5) { if (TAB && TAB.strikes.length) { const a = ((was % 1) + 1) % 1, b = a + (phase - was); for (const s of TAB.strikes) if ((s > a && s <= b) || (s + 1 > a && s + 1 <= b)) foot = 'floor'; } // motion 2: on each heel strike
+      if (still < .5) { if (TAB && TAB.strikes.length) { const a = ((was % 1) + 1) % 1, b = a + (phase - was); for (const s of (TABR && W.run > W.walk ? TABR : TAB).strikes) if ((s > a && s <= b) || (s + 1 > a && s + 1 <= b)) foot = 'floor'; } // motion 2: on each heel strike
         else if (Math.floor(was * 2) !== Math.floor(phase * 2)) foot = 'floor'; }
     }
     const k = snap ? 1 - Math.exp(-d * 18) : 1 - Math.exp(-d * 9);

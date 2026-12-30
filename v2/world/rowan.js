@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { loadMe } from './me-model.js';
 
 export const ROWAN = {
-  speed: { walk: 1.45, shift: 3.0, dash: 3.6, far: 1.6, stair: 1.0 },   // m/s: walk +31%, fast +25% (jog), for the page's SPD table
+  speed: { walk: 1.35, shift: 2.85, dash: 3.3, far: 1.5, stair: .95 },   // m/s, close to the pace his clips were made for, for the page's SPD table
   accel: .28, decel: .24,                                                  // seconds to reach / lose most of the target speed
   cane: { length: 0, side: .24, ahead: .05, palmFwd: -.25, gripOut: .07, carryBack: .55, lift: .065, carryFrom: 2.05, carryTo: 2.3 },
   spring: { hem: [38, 5.5, .055], satchel: [22, 3.2, .09], hair: [55, 7, .02] },   // stiffness, damping, gain (rad per m/s^2)
@@ -43,6 +43,7 @@ export async function loadRowan(scene, { base = 'models/ethan/', snd = null, red
     if (e.map) p.map = await tex(e.map, true, !!e.repeat);
     if (e.normalMap) { p.normalMap = await tex(e.normalMap, false, !!e.repeat); p.normalScale = new THREE.Vector2(.7, .7); }
     if (e.ormMap) { p.roughnessMap = p.metalnessMap = await tex(e.ormMap, false, !!e.repeat); }
+    if (e.emissiveMap) { p.emissiveMap = await tex(e.emissiveMap, true, false); p.emissive = new THREE.Color().setRGB(...e.emissive, THREE.SRGBColorSpace); p.emissiveIntensity = e.emissiveIntensity; }   /* a faint lift on his skin only: the lamps are deep orange */
     if (e.alphaTest) Object.assign(p, { alphaTest: e.alphaTest, transparent: part === 'Brows' || part === 'Lashes', depthWrite: false });
     if (part === 'Body' || part === 'Eyes') p.side = THREE.FrontSide; else p.side = THREE.DoubleSide;
     mats[part] = new THREE.MeshStandardMaterial(p);
@@ -56,7 +57,7 @@ export async function loadRowan(scene, { base = 'models/ethan/', snd = null, red
   const thumb = [1, 2, 3].map((k) => bone(`thumb_0${k}_r`)).filter(Boolean);
   // rest-pose measurements (the skeleton's bind pose): the fist centre and the cane's axis in the hand's frame, finger curl axes
   const skinned = []; holder.traverse((o) => { if (o.isSkinnedMesh) skinned.push(o); });
-  const sk = skinned[0].skeleton; const saved = sk.bones.map((b) => [b.position.clone(), b.quaternion.clone()]); sk.pose(); holder.updateMatrixWorld(true);
+  const sk = skinned[0].skeleton; const saved = sk.bones.map((b) => [b.position.clone(), b.quaternion.clone()]); sk.pose(); for (const b of sk.bones) b.scale.set(1, 1, 1); holder.updateMatrixWorld(true);   /* pose() also writes the packed file's size factor into the root bone (it made him 17% too big): undo it */
   const wp = (o) => o.getWorldPosition(V()), wpInto = (o, v) => o.getWorldPosition(v), hInv = new THREE.Matrix4().copy(B.hd.matrixWorld).invert();
   const iK = wp(bone('index_01_r')), pK = wp(bone('pinky_01_r')), mT = wp(bone('middle_02_r')), hP = wp(B.hd);
   const palm = V().subVectors(pK, iK).cross(V().subVectors(mT, hP)).normalize();     // toward the palm side (sign fixed below)
@@ -77,6 +78,7 @@ export async function loadRowan(scene, { base = 'models/ethan/', snd = null, red
   const caneLen = +(ROWAN.cane.length || player.meta?.cane?.length || .95);
   const cane = new THREE.Group(); cane.name = 'rowan-cane';
   for (const n of ['Cane', 'Ferrule']) { const o = holder.getObjectByName(n); if (o) { o.removeFromParent(); cane.add(o); /* both parts sit at the stick's own origin; a packed file keeps its size and offset on the node, so leave them */ } }
+  if (player.meta?.cane?.model_length) cane.scale.setScalar(caneLen / player.meta.cane.model_length);
   scene.add(cane);
   // ---- state
   const S = { tip: V(), planted: false, have: false, lastL: V(), lastPel: V(), vPel: V(), aPel: V(), lFlat: false, lMin: 0, mode: 'walk', lean: V(), held: 1, k: 0,

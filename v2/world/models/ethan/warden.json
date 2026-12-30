@@ -4,16 +4,16 @@
    "frames": 35,
    "duration": 1.15,
    "loop": true,
-   "natural_speed": 1.294,
-   "stride": 1.4881,
+   "natural_speed": 1.239,
+   "stride": 1.4248,
    "source": "Tripo preset walk, one cycle"
   },
   "run": {
    "frames": 24,
    "duration": 0.7667,
    "loop": true,
-   "natural_speed": 3.5,
-   "stride": 2.9593,
+   "natural_speed": 2.836,
+   "stride": 2.1889,
    "source": "Tripo preset run, one cycle"
   },
   "idle": {
@@ -166,7 +166,7 @@
   }
  },
  "fps": 24,
- "height": 1.904,
+ "height": 1.808,
  "sole_z": -0.0864,
  "tris_total": 80278,
  "staff": {

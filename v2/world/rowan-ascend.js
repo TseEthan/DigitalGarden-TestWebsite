@@ -37,7 +37,7 @@ function verdigris(m) {
 /* round brass goggles over his own eyes (built here, in the model's rest pose, then hung from the head bone) */
 function goggles(root, byName) {
   const rings = new THREE.Group(), lenses = new THREE.Group(); rings.name = 'LensRings'; lenses.name = 'Lenses';
-  const cx = -.006, y = 1.6945, z = .161, half = .0352, R = .0205, add = (g, geo, f) => { const m = new THREE.Mesh(geo); if (f) f(m); g.add(m); return m; };
+  root.updateMatrixWorld(true); const cx = -.006, y = byName.head.getWorldPosition(new THREE.Vector3()).y - root.getWorldPosition(new THREE.Vector3()).y + .0365, z = .161, half = .0352, R = .0205, add = (g, geo, f) => { const m = new THREE.Mesh(geo); if (f) f(m); g.add(m); return m; };
   const tube = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 24, r, 8);
   for (const s of [-1, 1]) {
     const at = (m) => { m.position.set(cx + s * half, y, z - .002); m.rotation.y = s * .2; };

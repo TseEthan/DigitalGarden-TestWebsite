@@ -31,7 +31,7 @@ const ICON = { Today: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3
 const el = document.createElement('div'); el.id = 'dash'; el.hidden = true; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'HORUS dashboard preview');
 const esc = t => t.replace('&', '&amp;');
 el.innerHTML = `<div class="rig"><div class="part slab"></div>
-  <div class="part side"><h2>HORUS</h2><p class="by">Habits, Objectives, Routines, Utilization, Synthesis</p><div class="tabs" role="tablist" aria-orientation="vertical">${Object.keys(TABS).map((t, i) => `<button role="tab" data-tab="${esc(t)}" aria-selected="${!i}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t]}</svg>${esc(t)}</button>`).join('')}</div><div class="more"><button data-again>Take it apart</button><p class="sample">Powered by Claude and Notion (Sample data)</p></div></div>
+  <div class="part side"><h2>HORUS</h2><p class="by">Habits, Objectives, Routines, Utilization, Synthesis</p><div class="tabs" role="tablist" aria-orientation="vertical">${Object.keys(TABS).map((t, i) => `<button role="tab" data-tab="${esc(t)}" aria-selected="${!i}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t]}</svg>${esc(t)}</button>`).join('')}<span class="bead" aria-hidden="true"><i></i></span></div><div class="more"><button data-again>Take it apart</button><p class="sample">Powered by Claude and Notion (Sample data)</p></div></div>
   <div class="part p0"></div><div class="part p1"></div><div class="part p2"></div><div class="part p3"></div><div class="part p4"></div></div>`;
 document.querySelector('main').append(el);
 const rig = el.querySelector('.rig'), q = s => el.querySelector(s); let tab = 'Today', live = [];
@@ -47,7 +47,26 @@ function crewDraw() { crew.forEach((_, i) => paint(i)); const w = crew.filter(c 
 function step() { beat++; const i = beat * 3 % 8, c = crew[i]; crew.forEach(k => { if (!k.wait && !k.done) k.n = Math.min(.92, k.n + .16); }); if (!c.wait) { delete c.said; c.n = 0; if (c.done) { c.done = false; c.s = 0; } else if (++c.s > 2) { c.s = 2; c.n = 1; c.done = true; c.said = 'Done. Saved to your notes.'; } if (i === 3 && c.s === 2 && !c.done) c.wait = true; } crewDraw(); }
 const run = () => { clearInterval(clock); clock = 0; if (tab === 'Agents' && !el.hidden) { crewDraw(); if (!still) clock = setInterval(() => document.hidden || el.matches(':has(.ask button:focus-visible)') || step(), 1500); } };
 
-const fill = () => { rig.dataset.tab = tab; TABS[tab]().forEach((h, i) => { q('.p' + i).innerHTML = h; }); el.querySelectorAll('[role=tab]').forEach(b => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && innerWidth <= 900) b.parentNode.scrollTo({ left: b.offsetLeft - 60, behavior: still ? 'auto' : 'smooth' }); }); run(); }; fill();
+// the open tab is a bead of glass: it sinks, slides along the rail as a stretched drop, and settles at the next tab
+const tabs = q('.tabs'), bead = q('.bead'); let at = null;
+function slide(jump) {
+  const b = tabs.querySelector('[aria-selected=true]'); if (!b || !b.offsetWidth) return;
+  const to = { x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight, n: b.dataset.tab }, was = at; at = to;
+  if (was && was.n === to.n && was.x === to.x && was.y === to.y && was.w === to.w && was.h === to.h) return;
+  const m = new DOMMatrix(getComputedStyle(bead).transform), W0 = bead.offsetWidth, H0 = bead.offsetHeight, a = { x: m.e + W0 / 2, y: m.f + H0 / 2, w: W0 * m.a, h: H0 * m.d };
+  bead.getAnimations({ subtree: true }).forEach(n => n.cancel()); Object.assign(bead.style, { width: to.w + 'px', height: to.h + 'px', transform: `translate(${to.x}px,${to.y}px)` });
+  if (jump || still || !was || was.n === to.n) return;
+  const X = to.x + to.w / 2, Y = to.y + to.h / 2, up = Math.abs(Y - a.y) > Math.abs(X - a.x), far = up ? Math.abs(Y - a.y) / to.h : Math.abs(X - a.x) / to.w, ms = far < 1.6 ? 620 : far < 4 ? 760 : 880;
+  const F = [], ease = u => u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2;
+  for (let i = 0; i <= 30; i++) { const t = i / 30, k = Math.min(1, t / .74), u = ease(k), dive = Math.sin(Math.PI * k), z = Math.max(0, t - .74) / .26, hop = z ? .045 * Math.exp(-3.2 * z) * Math.sin(z * 11) : 0, long = 1 + dive * Math.min(.85, .3 + far * .14), thin = 1 - dive * .3;
+    const sx = (a.w + (to.w - a.w) * u) / to.w * ((up ? thin : long) + hop), sy = (a.h + (to.h - a.h) * u) / to.h * ((up ? long : thin) + hop); F.push({ transform: `translate(${a.x + (X - a.x) * u - to.w / 2}px,${a.y + (Y - a.y) * u - to.h / 2}px) scale(${sx},${sy})`, opacity: 1 - dive * .28 }); }
+  bead.animate(F, { duration: ms }); bead.firstChild.animate([{ transform: 'translateX(-130%) skewX(-18deg)', opacity: 0 }, { opacity: 1, offset: .45 }, { transform: 'translateX(330%) skewX(-18deg)', opacity: 0 }], { duration: 850, delay: ms * .7, easing: 'ease-in-out', fill: 'backwards' });
+  const all = [...tabs.querySelectorAll('[role=tab]')], i0 = all.findIndex(n => n.dataset.tab === was.n), i1 = all.indexOf(b), dir = Math.sign(i1 - i0);
+  for (let i = i0 + dir; i !== i1; i += dir) all[i].firstElementChild.animate([{ transform: 'none' }, { transform: up ? 'translateX(4px)' : 'translateY(-3px)' }, { transform: 'none' }], { duration: 300, delay: ms * .74 * Math.abs(i - i0) / Math.abs(i1 - i0) - 110, easing: 'ease-in-out' });
+  b.firstElementChild.querySelectorAll('path,circle,rect,line,polyline').forEach(n => { n.setAttribute('pathLength', 1); n.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 560, delay: ms * .42, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); });
+}
+new ResizeObserver(() => slide(true)).observe(tabs);
+const fill = () => { rig.dataset.tab = tab; TABS[tab]().forEach((h, i) => { q('.p' + i).innerHTML = h; }); el.querySelectorAll('[role=tab]').forEach(b => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && innerWidth <= 900) b.parentNode.scrollTo({ left: b.offsetLeft - 60, behavior: still ? 'auto' : 'smooth' }); }); slide(); run(); }; fill();
 el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tab) { tab = b.dataset.tab; fill(); } else if ('rec' in b.dataset) { rec = (rec + 1) % RECS.length; fill(); q('[data-rec]').focus(); } else if (b.dataset.say) { Object.assign(crew[3], { wait: false, done: true, said: `Going with the ${b.dataset.say.toLowerCase()} one. Thanks.` }); crewDraw(); } });
 el.addEventListener('keydown', e => { const n = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!n || e.target.getAttribute('role') !== 'tab') return; e.preventDefault(); const k = Object.keys(TABS); tab = k[(k.indexOf(tab) + n + k.length) % k.length]; fill(); q('[aria-selected=true]').focus(); });
 // what Ask HORUS is allowed to see: exactly what is on the screen, and nothing else

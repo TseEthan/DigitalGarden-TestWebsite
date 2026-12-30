@@ -34,13 +34,72 @@
   "normalMap": "../ethan/tex/body_nor.webp",
   "ormMap": "../ethan/tex/body_orm.webp",
   "roughness": 1,
-  "metalness": 1
+  "metalness": 1,
+  "emissiveMap": "../ethan/tex/body_skin.webp",
+  "emissive": [
+   0.8,
+   0.93,
+   1.0
+  ],
+  "emissiveIntensity": 0.2
  },
  "EthanHead": {
   "map": "../ethan/tex/head_col.webp",
   "normalMap": "../ethan/tex/head_nor.webp",
   "ormMap": "../ethan/tex/head_orm.webp",
   "roughness": 1,
-  "metalness": 1
+  "metalness": 1,
+  "emissiveMap": "../ethan/tex/head_skin.webp",
+  "emissive": [
+   0.8,
+   0.93,
+   1.0
+  ],
+  "emissiveIntensity": 0.2
+ },
+ "Satchel": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.9,
+  "metalness": 0.0,
+  "map": "../rowan/tex/rowan_canvas.webp",
+  "normalMap": "../rowan/tex/rowan_canvas_n.webp",
+  "repeat": true
+ },
+ "SatchelTrim": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.68,
+  "metalness": 0.0,
+  "map": "../rowan/tex/rowan_leather.webp",
+  "normalMap": "../rowan/tex/rowan_leather_n.webp",
+  "repeat": true
+ },
+ "Strap": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roughness": 0.68,
+  "metalness": 0.0,
+  "map": "../rowan/tex/rowan_leather.webp",
+  "normalMap": "../rowan/tex/rowan_leather_n.webp",
+  "repeat": true
+ },
+ "Buckles": {
+  "color": [
+   0.55,
+   0.38,
+   0.13
+  ],
+  "roughness": 0.38,
+  "metalness": 0.9
  }
 }

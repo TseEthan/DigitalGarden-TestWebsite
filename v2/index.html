@@ -172,6 +172,17 @@ p{margin:0 0 var(--s3); color:var(--ink-2); text-wrap:pretty}
 .go{font-size:.8rem; letter-spacing:.1em; text-transform:uppercase; font-weight:600; color:var(--moss-deep); display:inline-flex; align-items:center; gap:.55rem; white-space:nowrap}
 .go .arr{transition:transform .3s ease; display:inline-block}
 .entry:hover .go .arr,.fw:hover .go .arr{transform:translateX(5px)}
+/* Learning: two shelves. Essays (Substack joins them), then how a project is put together (same words as world/essays.html) */
+.shelf-h{font-size:clamp(1.5rem,2.6vw,1.9rem); line-height:1.1; margin:var(--s6) 0 0}
+.index.shelf{margin-top:var(--s4)}
+.entry.soon,.entry.soon:hover{cursor:default; background:none} .entry.soon:hover > div,.entry.soon:active{transform:none} .entry.soon h3,.entry.soon:hover h3,.entry.soon .go,.shelf-top .go{color:var(--ink-2)}
+.shelf-top{display:flex; align-items:baseline; justify-content:space-between; gap:var(--s4); margin-top:var(--s6); padding-right:var(--s2); scroll-margin-top:5rem} .shelf-top .shelf-h{margin-top:0}
+.kit{margin-top:var(--s5); padding:1.5rem; border-radius:14px; background:var(--moss-deep); color:#f4f7f2; max-width:44rem} .page .kit p{margin:0; max-width:none; color:inherit} .page .kit-in .kit-t{color:var(--ink-2)} .shelf-top + .prose{margin-top:var(--s3)}
+.kit-k{font-family:var(--display); font-size:1.4rem; line-height:1.2} .kit-t{margin-top:.3rem !important; line-height:1.5}
+.kit-in{margin-top:1rem; padding:1.1rem 1.25rem; border-radius:9px; background:var(--ground); color:var(--ink)} .kit-in .kit-k{font-size:1.2rem}
+.proof{list-style:none; margin:.8rem 0 0; padding:0} .proof li{display:grid; grid-template-columns:10rem 1fr; gap:.2rem 1rem; padding:.55rem 0; border-top:1px solid var(--line-2)} .proof b{font-weight:600} .proof span{color:var(--ink-2)}
+body.night .kit{background:oklch(0.36 0.05 150)}
+@media (max-width:600px){.kit{padding:1.1rem .85rem .85rem} .kit-in{padding:1rem} .proof li{grid-template-columns:7.8rem 1fr; gap:.2rem .7rem}}
 
 /* lessons (categorized learnings) + bullet lists */
 .lesson-group{margin-top:var(--s6); max-width:50rem}
@@ -936,11 +947,19 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
       <!-- ARTICLES index -->
       <section class="page" data-page="articles" aria-labelledby="art-h" tabindex="-1">
         <h2 class="h-section anim" id="art-h">Learning</h2>
-        <div class="index anim d1">
+        <p class="prose anim">Essays to read now. Substack and <a href="#projects-sec" id="toProjects">projects</a> are coming soon.</p>
+        <h3 class="shelf-h anim d1">Essays</h3>
+        <div class="index shelf anim d1">
           <a class="entry" href="/articles/public-health" data-route><div><span class="entry-tag">Origins <span class="entry-date">June 2026</span></span><h3>Why I studied Public Health</h3></div><span class="go">Read <span class="arr">→</span></span></a>
           <a class="entry" href="/articles/unstuck" data-route><div><span class="entry-tag">Life <span class="entry-date">June 2026</span></span><h3>How to get unstuck</h3></div><span class="go">Read <span class="arr">→</span></span></a>
           <a class="entry" href="/articles/force-multiplier" data-route><div><span class="entry-tag">Work <span class="entry-date">July 2026</span></span><h3>Are you a force multiplier?</h3></div><span class="go">Read <span class="arr">→</span></span></a>
+          <div class="entry soon"><div><span class="entry-tag">Substack</span><h3>Shorter pieces on life, business and technology</h3></div><span class="go">Coming soon</span></div>
         </div>
+        <div class="shelf-top anim d2" id="projects-sec"><h3 class="shelf-h">Projects</h3><span class="go">Coming soon</span></div>
+        <p class="prose anim d2">Every project will come with its story and the work that proves it.</p>
+        <div class="kit anim d2"><p class="kit-k">Flagship project</p><p class="kit-t">The main thing I built, and why it matters.</p>
+<div class="kit-in"><p class="kit-k">Case study</p><p class="kit-t">The story of how it came together: the problem, the decisions and the result.</p></div>
+<div class="kit-in"><p class="kit-k">Artifacts</p><p class="kit-t">The working files behind the story. Each one backs up a part of it:</p><ul class="proof"><li><b>Research notes</b><span>Show the problem is real</span></li><li><b>Financial model</b><span>Shows the numbers work</span></li><li><b>Prototype</b><span>Shows it can be built</span></li><li><b>Slide deck</b><span>Shows how I made the case</span></li></ul></div></div>
       </section>
 
       <!-- ARTICLE readers (editable) -->
@@ -1859,6 +1878,8 @@ body.night .horus-note{background:oklch(0.258 0.020 152 / .84)}
   else { (document.readyState==='loading') ? document.addEventListener('DOMContentLoaded', runIntro) : runIntro(); }
 })();
 
+/* Learning: the word "projects" jumps to that shelf (the router owns the address, so scroll by hand) */
+(function () { var a = document.getElementById('toProjects'); if (a) a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); document.getElementById('projects-sec').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }); })();
 /* HORUS dashboard: scaled to the column by script where CSS can't divide lengths yet */
 (function () {
   var box = document.querySelector('.horus-app'), f = box && box.firstElementChild; if (!f || !window.ResizeObserver) return;

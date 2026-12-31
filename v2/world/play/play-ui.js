@@ -14,7 +14,7 @@ export function makeUI(ctx, state) {
   const intro = el('section', 'play-intro'); intro.setAttribute('aria-label', 'Welcome');
   intro.innerHTML = `<h2>The Reading Room</h2><p>Three essays are waiting under the lamps. Walk over, look closer, pick one up, or skip straight to the list.</p>
     <p class="play-keys">${touch ? 'Left thumb to move · drag to look · tap to use' : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · drag to look · <kbd>E</kbd> use · <kbd>T</kbd> transform'}</p>
-    <div class="play-row"><button type="button" data-a="explore">Look around</button><button type="button" data-a="list">Essay list</button><button type="button" data-a="continue" hidden></button></div>`;
+    <div class="play-row"><button type="button" data-a="explore">Look around</button><button type="button" data-a="list">Essays</button><button type="button" data-a="continue" hidden></button></div>`;
   document.body.append(intro);
   const cont = el('button', 'play-continue'); cont.type = 'button'; cont.hidden = true; document.body.append(cont);
   function refreshContinue() {

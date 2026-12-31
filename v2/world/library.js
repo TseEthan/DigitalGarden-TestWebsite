@@ -122,7 +122,7 @@ for (const s of [1, -1]) {
   for (const z of [-20, -12, -4, 4, 12, 20]) { // piers between the bays
     box('brick', s * (W - .1), 2.75, z, .36, 3.9, 1.5); box('trim', s * (W - .14), .42, z, .5, .84, 1.7); box('trim', s * (W - .14), 4.72, z, .52, .26, 1.75); box('brick', s * (W - .03), 12.05, z, .14, 2.6, 1.9); box('brick', s * (W - .03), 5.85, z, .12, 1, 2.0); box('brick', s * (W - .03), 8.4, z, .1, 2.4, 1.1);
   }
-  for (const [y, h, d] of [[5.1, .3, .5], [5.28, .12, .7], [6.55, .22, .4], [10.15, .34, .6], [10.4, .16, .95], [13.75, .3, .7], [13.95, .14, 1]]) box('trim', s * (W + .2 - d / 2), y, 0, d, h, 2 * L);
+  for (const [y, h, d] of [[5.1, .3, .5], [5.28, .12, .7], [6.55, .22, .4], [10.15, .34, .6], [10.4, .16, .95], [13.75, .3, .7], [13.95, .14, 1]]) { const dd = s > 0 && y === 5.28 ? .3 : d; /* on the gallery's side this ledge ended exactly at the bookcases' fronts, and the two flickered: it stays behind them */ box('trim', s * (W + .2 - dd / 2), y, 0, dd, h, 2 * L); }
   for (let z = -L + .25; z < L; z += .5) box('trim', s * (W - .22), 9.88, z, .36, .2, .24);
 }
 const HALLCH = [], HALLLAMP = [], HALLWALL = [], HALLPEND = [], GLY = 5.2; // GLY: the height of every upper floor

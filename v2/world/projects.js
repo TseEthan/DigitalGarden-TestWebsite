@@ -1,5 +1,6 @@
-// The Projects button and its dialog (essays.html). Nothing is in it yet: add the case studies, artifacts and flagship
-// projects to #projects in essays.html. While it is open the room's own keys (walking, transform, view) stay quiet.
+// The Projects button and its dialog (essays.html). No real project is in it yet: the card shows how one is put together
+// (flagship project > case study + artifacts). Keep it in step with #projects-sec in the original site (v2/index.html).
+// While it is open the room's own keys (walking, transform, view) stay quiet.
 const dlg = document.getElementById('projects'), btn = document.getElementById('projBtn');
 if (dlg && btn) {
   btn.onclick = () => { if (!document.querySelector('dialog[open]')) dlg.showModal(); };

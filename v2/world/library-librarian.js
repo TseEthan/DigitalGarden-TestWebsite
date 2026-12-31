@@ -17,10 +17,10 @@ export const STATION = { x: -5.75, z: 16.2, box: [-6.75, -5.25, 14.9, 17.5], sea
 // in `recommend`, {title}, {tag} and {time} come from the essay list (only essays with a lit desk are recommended).
 export const LINES = {
   name: 'Margaret, the librarian',
-  greeting: 'Welcome! This is where the owner keeps his writing and learnings: essays, Substack pieces on life, business, technology and more, and the projects he’s building. He’s always adding to the shelves, so do come back.',
+  greeting: 'Welcome! This is where the owner keeps his writing and learnings: his essays, with Substack pieces and the projects he’s building on the way. He’s always adding to the shelves, so do come back.',
   choices: [
     { id: 'recommend', label: 'What would you recommend?' },
-    { id: 'here', label: 'What’s here?', say: 'Three lamps are lit on the reading desks, each over an essay: {desks}. The Essay list at the top left has all of them, and the Projects button under it is where his case studies and bigger projects will go. That shelf is still being filled.' },
+    { id: 'here', label: 'What’s here?', say: 'Three lamps are lit on the reading desks, each over an essay: {desks}. The Essays button has all of them, and his Substack pieces will join them soon. The Projects button is for his flagship projects, each with its case study and the artifacts behind it. That shelf is still being filled.' },
     { id: 'start', label: 'Where should I start?', say: 'The nearest lit desk is “{nearest}”. Walk up to the lamp and pick it up.', resume: 'You were partway through “{resume}”. You can carry on where you left off.' },
     { id: 'new', label: 'Anything new?', say: 'Do come back. The owner of this library is always adding new things to the shelves.' },
     { id: 'bye', label: 'Goodbye', say: 'Do come back. The owner of this library is always adding new things to the shelves.', close: true },
@@ -222,7 +222,7 @@ export function buildStation(parent) {
     if (c.id === 'recommend') return recommend();
     const r = window.__play?.state?.resume, resumable = c.resume && r && window.__play?.ctx?.ESSAYS?.some((e) => e.slug === r.slug);
     const extra = [];
-    if (c.id === 'here') extra.push({ id: 'list', label: 'Open the essay list', run: () => { close(); document.getElementById('listBtn')?.click(); } });
+    if (c.id === 'here') extra.push({ id: 'list', label: 'Open the essays', run: () => { close(); document.getElementById('listBtn')?.click(); } });
     if (resumable) extra.push({ id: 'resume', label: 'Continue reading', run: () => { close(); document.querySelector('.play-continue')?.click(); } });
     render(fill(resumable ? c.resume : c.say), c.close ? [{ id: 'ok', label: 'Close', run: close }] : extra.concat(others(c.id)).slice(0, 4));
   }

@@ -137,3 +137,14 @@ body.play.play-operating #projBtn{opacity:0;pointer-events:none}body.play-talkin
 @media(max-width:900px) and (min-height:501px),(max-width:900px) and (orientation:portrait){html .rw-guide.rw-touch{top:14.25rem}}
 @media(min-width:901px) and (min-height:501px){html .rw-guide.rw-touch{top:calc(clamp(1.25rem,4vh,2.6rem) + 14.9rem)}}
 @media(max-height:500px) and (orientation:landscape){header p{display:none}html .rw-guide.rw-touch{left:calc(var(--cl,1rem) + 12.5rem)}}
+
+/* Essays and Projects dialogs: what can be opened says so, Substack waits under the essays, and a project shows what sits inside it */
+#listBtn{min-width:7rem;text-align:left}#list .sub,#projects .sub{margin:.5rem 0 0;color:var(--ink-2);line-height:1.5}
+#list,#projects{max-height:calc(100dvh - 2rem);overflow:auto}#list ul{margin-bottom:0}#list li button{position:relative;padding-right:4.5rem}#list li button::after{content:'Read';position:absolute;right:.1rem;top:50%;transform:translateY(-50%);font:600 1rem/1 var(--body);color:var(--brick)}#list li button:hover::after{text-decoration:underline;text-underline-offset:.25em}
+.soon{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:0 0 1.4rem;padding:1rem 0;border-bottom:1px solid var(--line)}.soon b{font-family:var(--display);font-size:1.25rem;font-weight:400;color:var(--ink-2)}.soon p{margin:.25rem 0 0;color:var(--ink-2)}.soon>span,.ph>span{flex:none;font-weight:600;color:var(--ink-2)}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+.kit{margin:1.2rem 0 1.4rem;padding:1.1rem 1.2rem 1.2rem;border-radius:12px;background:oklch(.29 .035 45);color:oklch(.95 .015 85)}#projects .kit p{margin:0;color:inherit}#projects .kit .kit-k{font-family:var(--display);font-size:1.25rem}#projects .kit .kit-t{margin-top:.2rem;line-height:1.45}
+.kit-in{margin-top:.8rem;padding:.9rem 1rem;border-radius:8px;background:var(--paper);color:var(--ink)}#projects .kit-in .kit-k{font-size:1.1rem}#projects .kit-in .kit-t{color:var(--ink-2)}
+#projects .proof{margin:.6rem 0 0;border:0}#projects .proof li{display:grid;grid-template-columns:9rem 1fr;gap:.2rem 1rem;padding:.45rem 0;border:0;border-top:1px solid var(--line);font-family:var(--body);font-size:1rem}#projects .proof b{font-weight:600}#projects .proof span{font-size:1rem;font-weight:400;color:var(--ink-2)}
+@media(max-width:600px){#list,#projects{padding:1.4rem 1.2rem}.kit{padding:1rem .8rem .8rem}#projects .proof li{grid-template-columns:7.6rem 1fr;gap:.2rem .6rem}}
+@media(max-width:900px){#listBtn{text-align:center}}

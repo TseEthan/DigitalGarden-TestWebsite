@@ -101,11 +101,11 @@ const breathe = (m) => { m.onBeforeCompile = (sh) => { sh.uniforms.uBreath = BRE
 const HELLO = { go: [[2.6, (t) => wave(t), 9], [1.2, smile(), 5]] }, GLANCE = { go: [[2, smile({ mw: .17 }), 5]] }, HI = { go: [[2.3, (t) => wave(t, { mo: 0 }), 7], [.8, smile(), 5]] }, SIP = { go: [[1.1, { hy: -.35, hx: -.02, Lx: .1, mc: .4, lx: -.4, twist: -.08, Ry: T + .05, Ly: T + .05 }, 4], [1.6, { hy: -.75, hx: -.04, mc: .45, lx: -.5, twist: -.15, Ry: T + .05, Ly: T + .05 }, 3]] }; // looks out at the street
 
 /* ---------- the pop ---------- */
-// the pop: 3.5 seconds of stock-footage explosion over the whole page, then he's back, singed. With reduced motion, or if the clip can't play, the chair is simply empty for a moment
+// the pop: the full 6 seconds of stock-footage explosion over the whole page, then he's back, singed. With reduced motion, or if the clip can't play, the chair is simply empty for a moment
 let film = null, filmAt = 0; const boomV = Object.assign(document.createElement('video'), { id: 'boom', src: './media/pop.mp4', preload: 'none', playsInline: true, volume: .6 }); boomV.setAttribute('aria-hidden', 'true'); document.body.append(boomV);
 const endFilm = () => { if (!film) return; boomV.classList.remove('on'); setTimeout(() => { boomV.pause(); }, 260); if (filmAt < 0) return; filmAt = -1; at = 2.3; explode(clock); };
 boomV.onended = endFilm; boomV.onclick = endFilm; addEventListener('keydown', (e) => { if (e.key === 'Escape') endFilm(); });
-function pop() { if (still || boomV.error || boomV.readyState < 3) { film = null; at = 1.6; explode(clock); return; } film = boomV; filmAt = 1; me.root.visible = false; meShown = false; boomV.currentTime = 0; boomV.classList.add('on'); boomV.play().catch(() => { film = null; filmAt = 0; boomV.classList.remove('on'); at = 1.6; explode(clock); }); }
+function pop() { if (still || boomV.error || boomV.readyState < 3) { film = null; at = 1.6; explode(clock); return; } film = boomV; filmAt = 1; me.root.visible = false; meShown = false; boomV.currentTime = 0; boomV.muted = false; boomV.classList.add('on'); setTimeout(() => { if (film && boomV.currentTime < .05) boomV.muted = true; }, 1200); /* stuck sound must not freeze the page */ boomV.play().catch(() => { film = null; filmAt = 0; boomV.classList.remove('on'); at = 1.6; explode(clock); }); }
 let hop = 0, boom = 0, soot = 0; const C = new THREE.Vector3(), Q = new THREE.Quaternion(), MM = new THREE.Matrix4(), S3 = new THREE.Vector3();
 function explode(t) {
   boom = t; me.root.visible = false; meShown = false; hop = 1;

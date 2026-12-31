@@ -26,8 +26,8 @@ setTimeout(function(){v.classList.add('off');window.__veilOpen=false;setTimeout(
 window.__veilOpen=true;setTimeout(function(){window.__veil.done();},25000);})();</script>
 <canvas id="room" aria-hidden="true"></canvas>
 <div id="labels"></div>
-<header><h1>Learning</h1><p>Essays, Substack pieces and projects. More added regularly.</p></header>
-<button id="listBtn" type="button" aria-haspopup="dialog">Essay list</button>
+<header><h1>Learning</h1><p>Essays to read now. Substack and projects are coming soon.</p></header>
+<button id="listBtn" type="button" aria-haspopup="dialog">Essays</button>
 <button id="projBtn" type="button" aria-haspopup="dialog">Projects</button>
 <div id="characterBar" class="char-select" data-current="rowan" hidden>
   <button type="button" id="charTransform" class="char-transform" aria-label="Transform" title="Transform" aria-keyshortcuts="T" hidden>
@@ -53,8 +53,10 @@ window.__veilOpen=true;setTimeout(function(){window.__veil.done();},25000);})();
   <button type="button" class="altitude lower" data-k="KeyQ" aria-label="Lower, Q" title="Lower (Q)" hidden><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7M12 16V3M5 21h14"/></svg><span>Lower</span><kbd>Q</kbd></button>
 </div>
 <p id="hint">Click anywhere to walk there, or use the arrow keys. Hold space to run. Drag to look around.</p>
-<dialog id="list" aria-labelledby="listH"><h2 id="listH">Essays</h2><ul></ul><button class="close" type="button">Close</button></dialog>
-<dialog id="projects" aria-labelledby="projH"><h2 id="projH">Projects</h2><p>This shelf is still being filled. Here’s what’s on the way:</p><ul><li>Flagship projects<span>Coming soon</span></li><li>Case studies<span>Coming soon</span></li><li>Artifacts<span>Coming soon</span></li></ul><p class="back">Come back soon.</p><button class="close" type="button">Close</button></dialog>
+<dialog id="list" aria-labelledby="listH"><h2 id="listH">Essays</h2><p class="sub">Open one here, or walk to a lit desk to find it in the library.</p><ul></ul><div class="soon"><div><b>Substack</b><p>Shorter pieces on life, business and technology.</p></div><span>Coming soon</span></div><button class="close" type="button">Close</button></dialog>
+<dialog id="projects" aria-labelledby="projH"><div class="ph"><h2 id="projH">Projects</h2><span>Coming soon</span></div><p class="sub">Every project will come with its story and the work that proves it.</p><div class="kit"><p class="kit-k">Flagship project</p><p class="kit-t">The main thing I built, and why it matters.</p>
+<div class="kit-in"><p class="kit-k">Case study</p><p class="kit-t">The story of how it came together: the problem, the decisions and the result.</p></div>
+<div class="kit-in"><p class="kit-k">Artifacts</p><p class="kit-t">The working files behind the story. Each one backs up a part of it:</p><ul class="proof"><li><b>Research notes</b><span>Show the problem is real</span></li><li><b>Financial model</b><span>Shows the numbers work</span></li><li><b>Prototype</b><span>Shows it can be built</span></li><li><b>Slide deck</b><span>Shows how I made the case</span></li></ul></div></div><button class="close" type="button">Close</button></dialog>
 <dialog id="reader" aria-labelledby="readH"><button class="close" type="button">Back to the library</button><article><p class="meta"></p><h2 id="readH"></h2><div class="reader-body"></div></article></dialog>
 <script type="module" src="./ess-nav.js"></script>
 <script type="module" src="./library.js"></script>

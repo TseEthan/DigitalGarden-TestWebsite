@@ -188,6 +188,14 @@ export function buildStation(parent) {
     const target = headV.clone().lerp(eyeV, .15); target.y = headV.y - .08;
     P.cams.to(pos, target, .9, 42); talkCam = true;
   }
+  // her recorded voice (media/margaret): she says the line on screen; the button in her panel turns it off and is remembered
+  let voice = null, voiceOn = true; try { voiceOn = localStorage.getItem('margaret-voice') !== '0'; } catch { /* private mode */ }
+  const TAKES = { 'public-health': 1, unstuck: 1, 'force-multiplier': 1 };
+  function hush() { if (voice) { voice.pause(); voice = null; } }
+  function speak(id, slug) { hush(); last = [id, slug]; if (!voiceOn || (slug !== undefined && !TAKES[slug])) return; const v = voice = new Audio(`./media/margaret/${id}${slug ? '-' + slug : ''}.mp3`); v.volume = .95; v.play().catch(() => {}); }
+  let last = [];
+  function showVoice() { const b = panel?.querySelector('.lib-v'); if (!b) return; b.setAttribute('aria-pressed', String(voiceOn)); b.textContent = voiceOn ? 'Voice on' : 'Voice off'; }
+  const nearest = () => { const c = window.__play?.ctx, pos = c?.pos || talkAt, lit = litList(); return lit.reduce((a, o) => (!a || Math.hypot(o.x - pos.x, o.z - pos.z) < Math.hypot(a.x - pos.x, a.z - pos.z) ? o : a), null); };
   function render(text, list) {
     panel.querySelector('[data-say]').textContent = text;
     const row = panel.querySelector('.lib-choices'); row.innerHTML = '';
@@ -203,8 +211,9 @@ export function buildStation(parent) {
   }
   const others = (id) => LINES.choices.filter((x) => x.id !== id);
   function recommend() {
-    const lit = litList(); if (!lit.length) return render(fill(LINES.choices.find((c) => c.id === 'here').say), others('recommend').slice(0, 4));
+    const lit = litList(); if (!lit.length) return hush(), render(fill(LINES.choices.find((c) => c.id === 'here').say), others('recommend').slice(0, 4));
     const o = lit[rec % lit.length], e = o.essay;
+    speak('rec', e.slug || '');
     render(LINES.recommend.replace('{title}', e.title).replace('{tag}', (e.tag || 'Essays')).replace('{time}', e.time || 'short read'), [
       { id: 'guide', label: 'Show me the way', run: () => guide(o) },
       { id: 'read', label: 'Open it here', run: () => { close(); window.__play?.ctx?.openEssay?.(e); } },
@@ -212,7 +221,7 @@ export function buildStation(parent) {
       { id: 'bye2', label: 'Goodbye', run: () => choose(LINES.choices.find((c) => c.id === 'bye')) }]);
   }
   function guide(o) { // she looks toward the desk, then the visitor walks there along a path (the room's own ring marks it)
-    panel.querySelector('[data-say]').textContent = LINES.guide;
+    panel.querySelector('[data-say]').textContent = LINES.guide; speak('guide');
     const spot = new THREE.Vector3(o.x - (o.s || 1) * 1.2, 1, o.z);
     npc()?.lookAt?.(spot); if (person?.glance) person.glance.st.want = 0;
     setTimeout(() => { close(); const c = window.__play?.ctx, ok = c?.free ? c.free(spot.x, spot.z) : true; window.__lib?.walkTo?.(ok ? spot.x : o.x - (o.s || 1) * 1.5, spot.z); }, window.__play?.ctx?.reduce ? 200 : 1100);
@@ -224,6 +233,7 @@ export function buildStation(parent) {
     const extra = [];
     if (c.id === 'here') extra.push({ id: 'list', label: 'Open the essays', run: () => { close(); document.getElementById('listBtn')?.click(); } });
     if (resumable) extra.push({ id: 'resume', label: 'Continue reading', run: () => { close(); document.querySelector('.play-continue')?.click(); } });
+    if (resumable) speak('resume', r.slug); else if (c.id === 'start') speak('start', nearest()?.essay.slug || ''); else speak(c.id === 'new' ? 'bye' : c.id);
     render(fill(resumable ? c.resume : c.say), c.close ? [{ id: 'ok', label: 'Close', run: close }] : extra.concat(others(c.id)).slice(0, 4));
   }
   function releaseKeys() { // keys held when she started talking must not keep walking you once the panel has focus
@@ -234,12 +244,13 @@ export function buildStation(parent) {
     if (panel?.open) return; if (!panel) build();
     back = document.activeElement; releaseKeys();
     person?.glance && (person.glance.st.want = 1); npc()?.attend?.(true);
-    render(fill(LINES.greeting), LINES.choices.slice(0, 5)); panel.showModal(); document.body.classList.add('play-talking');
+    speak('greeting'); render(fill(LINES.greeting), LINES.choices.slice(0, 5)); panel.showModal(); document.body.classList.add('play-talking');
     panel.querySelector('.lib-choices button')?.focus({ preventScroll: true });
     frameTalk(); dispatchEvent(new CustomEvent('talk-open', { detail: { who: 'librarian' } }));
   }
   function close() { if (panel?.open) panel.close(); }
   function onClosed() {
+    if (last[0] !== 'guide' && last[0] !== 'bye') hush(); // her goodbye and directions finish as you walk off
     document.body.classList.remove('play-talking'); if (person?.glance) person.glance.st.want = 0;
     const n = npc(); if (n?.attend) setTimeout(() => n.attend(false), 1600);
     if (talkCam) { talkCam = false; window.__play?.cams?.release(.8); }
@@ -251,17 +262,20 @@ export function buildStation(parent) {
       .lib-talk { position: fixed; inset: auto 0 max(1.25rem, env(safe-area-inset-bottom)) 0; margin: 0 auto; width: min(31rem, calc(100% - 2rem)); max-height: min(60vh, 26rem); overflow: auto; padding: 1.05rem 1.2rem 1rem;
         border: 0; border-radius: 12px; background: #f4ead4f2; color: #3a2616; font: 400 1.02rem/1.55 'Young Serif', Georgia, serif; box-shadow: 0 12px 40px #0008; z-index: 30; }
       .lib-talk::backdrop { background: transparent; }
-      .lib-talk h2 { margin: 0 2rem .35rem 0; font: 600 .78rem/1.2 'Hanken Grotesk', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #7a5532; }
+      .lib-talk h2 { margin: .1rem 8rem .7rem 0; font: 600 .78rem/1.2 'Hanken Grotesk', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #7a5532; }
       .lib-talk p { margin: 0 0 .8rem; }
       .lib-choices { display: flex; flex-wrap: wrap; gap: .45rem; }
       .lib-choices button, .lib-talk .lib-x { padding: .5rem .85rem; border: 0; border-radius: 8px; background: #3a26161a; color: inherit; font: 600 .92rem 'Hanken Grotesk', sans-serif; cursor: pointer; min-height: 2.75rem; }
       .lib-choices button:hover, .lib-choices button:focus-visible { background: #3a26162e; outline: 2px solid #7a5532; outline-offset: 1px; }
       .lib-talk .lib-x { position: absolute; top: .35rem; right: .4rem; min-width: 2.75rem; padding: .25rem .55rem; background: transparent; font-size: 1.25rem; line-height: 1; }
+      .lib-talk .lib-v { position: absolute; top: .45rem; right: 3.1rem; min-height: 2.5rem; padding: .25rem .5rem; border: 0; border-radius: 8px; background: transparent; color: #7a5532; font: 600 .82rem 'Hanken Grotesk', sans-serif; cursor: pointer; }
+      .lib-talk .lib-v:hover { background: #3a26161a; } .lib-talk .lib-v:focus-visible { outline: 2px solid #7a5532; }
       .lib-talk .lib-x:focus-visible { outline: 2px solid #7a5532; }
       @media (max-width: 600px) { .lib-talk { font-size: .95rem; padding: .9rem 1rem .85rem; } .lib-choices button { flex: 1 1 auto; } }`; document.head.append(st); }
     panel = document.createElement('dialog'); panel.className = 'lib-talk'; panel.setAttribute('aria-labelledby', 'libTalkH'); panel.setAttribute('aria-describedby', 'libTalkSay');
-    panel.innerHTML = `<h2 id="libTalkH">${LINES.name}</h2><p id="libTalkSay" data-say aria-live="polite"></p><div class="lib-choices" role="group" aria-label="Reply"></div><button type="button" class="lib-x" aria-label="Close">×</button>`;
-    panel.querySelector('.lib-x').onclick = close;
+    panel.innerHTML = `<h2 id="libTalkH">${LINES.name}</h2><p id="libTalkSay" data-say aria-live="polite"></p><div class="lib-choices" role="group" aria-label="Reply"></div><button type="button" class="lib-v" aria-label="Margaret’s voice"></button><button type="button" class="lib-x" aria-label="Close">×</button>`;
+    panel.querySelector('.lib-x').onclick = close; showVoice();
+    panel.querySelector('.lib-v').onclick = () => { voiceOn = !voiceOn; try { localStorage.setItem('margaret-voice', voiceOn ? '1' : '0'); } catch { /* private mode */ } showVoice(); if (voiceOn) speak(...last); else hush(); };
     // keys: Escape and E close; nothing reaches the room's walking keys while she talks (key-ups do, so held keys let go)
     panel.addEventListener('keydown', (e) => { if (e.key === 'Escape' || (e.code === 'KeyE' && !e.repeat)) { e.preventDefault(); close(); } e.stopPropagation(); });
     panel.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
